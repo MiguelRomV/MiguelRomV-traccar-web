@@ -83,7 +83,9 @@ const ReplayPage = () => {
     try {
       const [positionsResponse, eventsResponse] = await Promise.all([
         fetchOrThrow(`/api/positions?${query}`),
-        fetchOrThrow(`/api/reports/events?${query}`),
+        fetchOrThrow(`/api/reports/events?${query}`, {
+          headers: { Accept: "application/json" },
+        }),
       ]);
       setPositions(await positionsResponse.json());
       setEvents(await eventsResponse.json());

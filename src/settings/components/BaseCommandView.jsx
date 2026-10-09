@@ -128,8 +128,8 @@ const BaseCommandView = ({
             ? option.description
             : t(prefixString("command", option.type))
         }
-        renderOption={(props, option) => (
-          <li key={option.key} {...props}>
+        renderOption={({ key, ...props }, option) => (
+          <li key={option.key || key} {...props}>
             {option.optionType === "saved"
               ? option.description
               : t(prefixString("command", option.type))}

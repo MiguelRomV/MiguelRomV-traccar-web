@@ -476,6 +476,23 @@ export function createApp({ pool, config, request = fetch }) {
     "positionSingle",
     "rebootDevice",
   ]);
+  app.get("/api/commands/send", authenticate, async (req, res) => {
+    const deviceId = id(req.query.deviceId);
+    const devices = await traccar("/api/devices", req.auth);
+    if (!devices.some((device) => device.id === deviceId))
+      throw failure(403, "Device access denied");
+    const commands = await traccar(
+      "/api/commands/send?deviceId=" + deviceId,
+      req.auth,
+    );
+    res.json(
+      req.user.administrator
+        ? commands
+        : commands.filter(
+            (command) => quickTypes.has(command.type) && !command.textChannel,
+          ),
+    );
+  });
   app.post("/api/commands/send", authenticate, async (req, res) => {
     const deviceId = id(req.body.deviceId),
       type = text(req.body.type, 64);

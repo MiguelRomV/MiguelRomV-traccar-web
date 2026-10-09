@@ -83,3 +83,25 @@ Los 13 untracked previos se conservaron sin modificar ni incluir en commits; pue
 **Límite de verificación:** la última prueba UI llegó a detectar vehículos y geocercas renderizados, pero su segunda consulta de features devolvió cero en otro frame y la aserción final falló. Se cambió el harness para conservar el conteo del mismo frame que cumple la espera. No se declara pasada la corrida integral: el operador detuvo Computer Use con Escape y no se retomó el control de Chrome. Queda pendiente repetir esa comprobación y la inspección manual de Console/Network en la sesión real de Miguel. DevTools estuvo abierto en el Chrome de pruebas; no se obtuvo una captura conjunta de Console/Network.
 
 Commit separado solicitado: `Fix: mapa crashea por geofenceToFeature con atributo undefined`. Sin push ni deploy. Los 13 untracked protegidos permanecen intactos.
+
+## Revisión en la sesión real de Miguel — 09/10/2026
+
+Miguel abrió la sesión autenticada en el navegador integrado y autorizó continuar la revisión. Esta verificación utiliza `traccar_local` y datos del respaldo, sin fixtures ni mocks de red. Sustituye la limitación anterior de no poder inspeccionar la sesión real; la prueba sintética sigue siendo una evidencia separada.
+
+- Mapa estable: tres dispositivos listados, marcadores visibles, selección de VT900 PRUEBA/NUEVO, zoom y desplazamiento. Cuatro geocercas existentes cargadas en el editor; selección de Casa y apertura/cancelación de herramientas sin guardar. No reapareció geofenceToFeature ni localeCompare.
+- Cuenta e historial cargan. Usuarios muestra las cuatro cuentas; el wizard abre y valida el primer paso sin crear usuarios. El error observado durante el reinicio del sidecar desapareció al repetir la consulta con servicio disponible.
+- Comandos carga vehículos reales y deshabilita acciones de dispositivos offline. No se envió ningún comando.
+- Cobro muestra tres clientes existentes y ausencia de suscripciones; Notificaciones carga sus opciones. No se alteraron pagos, cuentas, alertas ni permisos.
+- Reportes de Eventos, Viajes y Geocercas cargan filtros/tablas. No se declara probado cada rango/exportación.
+- Video: En vivo, Eventos, Historial y Configuración cargan con sus estados vacíos previstos.
+- Replay: consulta de VT900 PRUEBA del 8 de octubre muestra recorrido, tramos de paradas/movimiento, gráfica y mensajes reales del respaldo.
+
+### Fallos detectados y corregidos durante esta revisión
+
+1. La ficha del mapa consultaba `GET /api/commands/send?deviceId=...`; Vite lo enviaba al sidecar, que solo implementaba POST, causando 404. Se añadió GET autenticado, validación de acceso al dispositivo y reenvío de consulta a Traccar. Clientes reciben únicamente comandos rápidos por GPRS. Pruebas cubren 401, dispositivo ajeno 403, filtro cliente y respuesta admin. La lista de tipos volvió a cargar en la ficha real sin 404.
+2. Replay pedía eventos sin `Accept: application/json`; Traccar devolvía XLSX (cabecera PK), que fallaba al parsear JSON. Se añadió el header igual que en los reportes existentes; tras recargar, la pestaña Mensajes muestra los eventos del recorrido sin el error.
+3. El render de opciones de BaseCommandView propagaba `key` dentro de props. Se separó la key antes del spread. Tras recargar y abrir de nuevo el selector, no aparecieron mensajes nuevos de ese error; el registro histórico conserva la advertencia anterior.
+
+Doce pruebas backend/conversor aprobadas y lint/build globales antes del commit. Persisten avisos no fatales de sprites/cartografía e imágenes de vehículos que se cargan de forma asíncrona. El navegador integrado permite revisar logs; no se afirma haber capturado un panel Network de Chrome externo.
+
+Pendientes de producto observados: el formulario de comandos de la ficha del mapa sigue siendo legacy y debe unificarse con las confirmaciones de Comandos; al recargar un enlace de Replay con fechas, el filtro visual puede indicar Hoy aunque la URL consulte otro período. Se documentan sin ampliar esta corrección a una reescritura de flujos. Sin push ni deploy; producción y archivos protegidos intactos.

@@ -30,6 +30,11 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
         { type: "positionSingle" },
         { type: "custom" },
       ]);
+    if (url.includes("/api/commands/send?deviceId="))
+      return Response.json([
+        { id: 1, type: "positionSingle" },
+        { id: 2, type: "custom" },
+      ]);
     return new Response(null, { status: 202 });
   };
   const app = createApp({
@@ -49,6 +54,21 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
       body: JSON.stringify(body),
     });
   try {
+    const available = (token, deviceId = 7) =>
+      fetch(
+        "http://127.0.0.1:" +
+          server.address().port +
+          "/api/commands/send?deviceId=" +
+          deviceId,
+        { headers: token ? { Authorization: "Bearer " + token } : {} },
+      );
+    assert.equal((await available("")).status, 401);
+    assert.equal((await available("client", 99)).status, 403);
+    assert.deepEqual(
+      (await (await available("client")).json()).map((command) => command.type),
+      ["positionSingle"],
+    );
+    assert.equal((await (await available("admin")).json()).length, 2);
     assert.equal(
       (await send("", { deviceId: 7, type: "engineStop" })).status,
       401,
