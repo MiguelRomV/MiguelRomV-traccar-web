@@ -95,6 +95,7 @@ export function createApp({ pool, config, request = fetch }) {
         ),
         { upstreamStatus: response.status },
       );
+    if (route === "/api/commands/send") return { accepted: true };
     return response.status === 204 ? null : response.json();
   };
   const authenticate = async (req, _res, next) => {
@@ -446,6 +447,116 @@ export function createApp({ pool, config, request = fetch }) {
     );
     res.json({ items, total, limit, offset });
   });
+  const quickTypes = new Set([
+    "engineStop",
+    "engineResume",
+    "positionSingle",
+    "rebootDevice",
+  ]);
+  app.post("/api/commands/send", authenticate, async (req, res) => {
+    const deviceId = id(req.body.deviceId),
+      type = text(req.body.type, 64);
+    const advanced = !quickTypes.has(type) || Boolean(req.body.textChannel);
+    if (advanced && !req.user.administrator) {
+      await pool.query(
+        "INSERT INTO tc_login_audit(user_id,device_type,success,user_agent) VALUES($1,$2,false,$3)",
+        [
+          req.user.id,
+          deviceType(String(req.headers["user-agent"] || "")),
+          "Blocked advanced command",
+        ],
+      );
+      throw failure(403, "Advanced commands require administrator");
+    }
+    if (req.user.readonly || req.user.limitCommands)
+      throw failure(403, "Commands not permitted");
+    const devices = await traccar("/api/devices", req.auth);
+    const device = devices.find((d) => d.id === deviceId);
+    if (!device || device.disabled) throw failure(403, "Device access denied");
+    if (!req.body.textChannel && device.status !== "online")
+      throw failure(409, "Device is offline");
+    if (
+      advanced &&
+      ![
+        "custom",
+        "positionPeriodic",
+        "setConnection",
+        "setSpeedLimit",
+      ].includes(type)
+    )
+      throw failure(400, "Unsupported advanced command");
+    const attributes = req.body.attributes || {};
+    if (typeof attributes !== "object" || Array.isArray(attributes))
+      throw failure(400, "Invalid attributes");
+    if (type === "custom") text(attributes.data, 2048);
+    if (
+      type === "positionPeriodic" &&
+      (!Number.isInteger(attributes.frequency) ||
+        attributes.frequency < 10 ||
+        attributes.frequency > 86400)
+    )
+      throw failure(400, "Invalid frequency");
+    if (
+      type === "setConnection" &&
+      (!/^(?=.{1,253}$)[a-z\d]+(?:[.-][a-z\d]+)*$/i.test(
+        attributes.server || "",
+      ) ||
+        !Number.isInteger(attributes.port) ||
+        attributes.port < 1 ||
+        attributes.port > 65535)
+    )
+      throw failure(400, "Invalid server");
+    if (
+      type === "setSpeedLimit" &&
+      (!Number.isFinite(attributes.speed) ||
+        attributes.speed <= 0 ||
+        attributes.speed > 200)
+    )
+      throw failure(400, "Invalid speed");
+    const types = await traccar(
+      "/api/commands/types?deviceId=" +
+        deviceId +
+        "&textChannel=" +
+        Boolean(req.body.textChannel),
+      req.auth,
+    );
+    if (!types.some((t) => t.type === type))
+      throw failure(400, "Command not supported by device");
+    const saved = await pool.query(
+      "INSERT INTO tc_command_history(user_id,device_id,command_text,sent_by,method,status) VALUES($1,$2,$3,$4,$5,'pending') RETURNING id",
+      [
+        req.user.id,
+        deviceId,
+        type === "custom" ? attributes.data : type,
+        String(req.user.name || "User").slice(0, 254),
+        req.body.textChannel ? "sms" : "gprs",
+      ],
+    );
+    try {
+      await traccar("/api/commands/send", req.auth, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId,
+          type,
+          textChannel: Boolean(req.body.textChannel),
+          attributes: { ...attributes, noQueue: true },
+        }),
+      });
+      await pool.query(
+        "UPDATE tc_command_history SET status='sent' WHERE id=$1",
+        [saved.rows[0].id],
+      );
+      res.json({ historyId: saved.rows[0].id, status: "sent" });
+    } catch (e) {
+      await pool.query(
+        "UPDATE tc_command_history SET status='failed' WHERE id=$1",
+        [saved.rows[0].id],
+      );
+      throw e;
+    }
+  });
+
   app.use("/api/commands/history", authenticate);
   const allowedDevices = (req) => traccar("/api/devices", req.auth);
   app.post("/api/commands/history", async (req, res) => {
@@ -507,15 +618,15 @@ export function createApp({ pool, config, request = fetch }) {
     const { limit, offset } = pageArgs(req.query);
     const items = (
       await pool.query(
-        "SELECT * FROM tc_command_history WHERE device_id=ANY($1::int[]) ORDER BY created_at DESC LIMIT $2 OFFSET $3",
-        [ids, limit, offset],
+        "SELECT * FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($4::boolean OR user_id=$5) ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+        [ids, limit, offset, req.user.administrator === true, req.user.id],
       )
     ).rows;
     const total = Number(
       (
         await pool.query(
-          "SELECT count(*) FROM tc_command_history WHERE device_id=ANY($1::int[])",
-          [ids],
+          "SELECT count(*) FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($2::boolean OR user_id=$3)",
+          [ids, req.user.administrator === true, req.user.id],
         )
       ).rows[0].count,
     );

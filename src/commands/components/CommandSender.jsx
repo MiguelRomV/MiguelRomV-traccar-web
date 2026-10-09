@@ -1,22 +1,30 @@
 import { useState } from "react";
 import {
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
   Alert,
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Tab,
-  Tabs,
   TextField,
   Tooltip,
+  Tab,
+  Tabs,
+  Typography,
+  Stack,
 } from "@mui/material";
+import StopCircleOutlined from "@mui/icons-material/StopCircleOutlined";
+import RestartAlt from "@mui/icons-material/RestartAlt";
+import LocationSearching from "@mui/icons-material/LocationSearching";
+import PowerSettingsNew from "@mui/icons-material/PowerSettingsNew";
+import ExpandMore from "@mui/icons-material/ExpandMore";
+import Modal from "../../common/components/v2/Modal";
+import EmptyState from "../../common/components/v2/EmptyState";
 const quick = [
-  ["engineStop", "Apagar motor"],
-  ["engineResume", "Restablecer motor"],
-  ["positionSingle", "Localizar ahora"],
-  ["rebootDevice", "Reiniciar GPS"],
+  ["engineStop", "Apagar Motor", "#E53935", StopCircleOutlined],
+  ["engineResume", "Restablecer Motor", "#1E88FF", RestartAlt],
+  ["positionSingle", "Localizar ahora / Ping", "#16A34A", LocationSearching],
+  ["rebootDevice", "Reiniciar GPS", "#D97706", PowerSettingsNew],
 ];
 export default function CommandSender({
   types = [],
@@ -28,54 +36,73 @@ export default function CommandSender({
 }) {
   const [tab, setTab] = useState(0),
     [raw, setRaw] = useState(""),
-    [pending, setPending] = useState(),
+    [pending, setPending] = useState(null),
     [confirmation, setConfirmation] = useState(""),
     [frequency, setFrequency] = useState("60"),
-    [server, setServer] = useState(""),
-    [port, setPort] = useState("");
-  const supported = (type) => devices.length > 0 && types.includes(type);
-  const send = (payload) => {
-    if (payload.type === "engineStop") {
-      setPending(payload);
-      setConfirmation("");
-    } else onSend(payload);
+    [host, setHost] = useState(""),
+    [port, setPort] = useState(""),
+    [serverModal, setServerModal] = useState(false);
+  const supported = (type) => types.includes(type);
+  const offline = devices.some((d) => d.status !== "online");
+  const prepare = (payload) => {
+    setPending(payload);
+    setConfirmation("");
   };
-  const phrase =
-    devices.length === 1 ? devices[0].name : "APAGAR " + devices.length;
-  const configure = (payload) => {
-    if (
-      window.confirm(
-        "Cambiar esta configuración puede afectar la conexión del GPS. ¿Continuar?",
-      )
-    )
-      onSend(payload);
-  };
+  if (!devices.length)
+    return (
+      <EmptyState
+        title="Selecciona un vehículo"
+        subtitle="Elige un vehículo de la lista para consultar acciones e historial."
+      />
+    );
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gap: 3 }}>
       <Alert severity="warning">
         El apagado de motor es una acción crítica. Úselo con precaución.
       </Alert>
-      <Tabs value={tab} onChange={(_e, v) => setTab(v)}>
-        <Tab label="Rápidos" />
-        <Tab label="Personalizados" />
-      </Tabs>
-      {tab === 0 ? (
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          {quick.map(([type, label]) => (
+      {admin && (
+        <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+          <Tab label="Comandos Rápidos" />
+          <Tab label="Personalizados" />
+        </Tabs>
+      )}
+      {!admin || tab === 0 ? (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+            gap: 2,
+          }}
+        >
+          {quick.map(([type, label, color, Icon]) => (
             <Tooltip
               key={type}
               title={
-                supported(type)
-                  ? label
-                  : "El protocolo no admite este comando en todos los vehículos seleccionados"
+                !supported(type)
+                  ? "No soportado por este dispositivo en Traccar 6.15.3"
+                  : offline
+                    ? "El vehículo está fuera de línea"
+                    : label
               }
             >
               <span>
                 <Button
+                  fullWidth
                   variant="contained"
-                  color={type === "engineStop" ? "error" : "primary"}
-                  disabled={disabled || !supported(type)}
-                  onClick={() => send({ type, attributes: {} })}
+                  startIcon={<Icon sx={{ fontSize: 24 }} />}
+                  sx={{
+                    height: 72,
+                    bgcolor: color,
+                    justifyContent: "flex-start",
+                    px: 3,
+                    "&:hover": {
+                      bgcolor: color,
+                      filter: "brightness(.95)",
+                      boxShadow: "0 4px 12px rgba(10,25,47,.16)",
+                    },
+                  }}
+                  disabled={disabled || offline || !supported(type)}
+                  onClick={() => prepare({ type, attributes: {} })}
                 >
                   {label}
                 </Button>
@@ -85,26 +112,26 @@ export default function CommandSender({
         </Box>
       ) : (
         <>
+          <Alert severity="error">
+            Los comandos personalizados pueden desconfigurar el dispositivo.
+          </Alert>
           <TextField
             label="Comando RAW"
+            placeholder="Introduce el comando validado por el fabricante"
             multiline
+            minRows={3}
             value={raw}
-            disabled={!admin}
             onChange={(e) => setRaw(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 2048 } }}
           />
-          {!admin && (
-            <Alert severity="info">
-              RAW disponible solo para administradores.
-            </Alert>
-          )}
-          <Box sx={{ display: "flex", gap: 1 }}>
+          <Stack direction="row" gap={2}>
             <Button
+              variant="contained"
               disabled={
-                disabled || !admin || !raw.trim() || !supported("custom")
+                disabled || offline || !raw.trim() || !supported("custom")
               }
               onClick={() =>
-                send({
+                prepare({
                   type: "custom",
                   attributes: { data: raw },
                   textChannel: false,
@@ -114,19 +141,19 @@ export default function CommandSender({
               Enviar por GPRS
             </Button>
             <Tooltip
-              title={textEnabled ? "Enviar por SMS" : "SMS no está configurado"}
+              title={textEnabled ? "Enviar SMS" : "SMS no está configurado"}
             >
               <span>
                 <Button
+                  variant="outlined"
                   disabled={
                     disabled ||
-                    !admin ||
                     !textEnabled ||
                     !raw.trim() ||
                     !supported("custom")
                   }
                   onClick={() =>
-                    send({
+                    prepare({
                       type: "custom",
                       attributes: { data: raw },
                       textChannel: true,
@@ -137,117 +164,166 @@ export default function CommandSender({
                 </Button>
               </span>
             </Tooltip>
-          </Box>
+          </Stack>
         </>
       )}
-      <Box sx={{ display: "grid", gap: 1 }}>
-        <TextField
-          type="number"
-          label="Tiempo de reporte (segundos)"
-          value={frequency}
-          onChange={(e) => setFrequency(e.target.value)}
-        />
-        <Tooltip
-          title={
-            supported("positionPeriodic")
-              ? "Plantilla nativa del protocolo"
-              : "Sin plantilla compatible"
-          }
+      {admin && (
+        <Accordion
+          elevation={0}
+          sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2 }}
         >
-          <span>
+          <AccordionSummary expandIcon={<ExpandMore />}>
+            <Typography fontWeight={600}>Configuraciones Avanzadas</Typography>
+          </AccordionSummary>
+          <AccordionDetails sx={{ display: "grid", gap: 3 }}>
+            <Stack direction="row" gap={2}>
+              <TextField
+                fullWidth
+                type="number"
+                label="Tiempo de reporte (segundos)"
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value)}
+              />
+              <Button
+                disabled={
+                  disabled ||
+                  offline ||
+                  !supported("positionPeriodic") ||
+                  !Number.isInteger(Number(frequency)) ||
+                  Number(frequency) < 10 ||
+                  Number(frequency) > 86400
+                }
+                onClick={() =>
+                  prepare({
+                    type: "positionPeriodic",
+                    attributes: { frequency: Number(frequency) },
+                  })
+                }
+              >
+                Aplicar
+              </Button>
+            </Stack>
+            <Tooltip title="Sin plantilla y unidad de velocidad validadas para este modelo">
+              <span>
+                <TextField disabled label="Velocidad máxima (km/h)" />
+                <Button disabled>Aplicar</Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Traccar no define una plantilla APN universal; requiere protocolo y modelo validados">
+              <span>
+                <Button disabled>Configurar APN</Button>
+              </span>
+            </Tooltip>
             <Button
-              disabled={
-                disabled ||
-                !supported("positionPeriodic") ||
-                !Number.isInteger(Number(frequency)) ||
-                Number(frequency) < 10 ||
-                Number(frequency) > 86400
-              }
-              onClick={() =>
-                configure({
-                  type: "positionPeriodic",
-                  attributes: { frequency: Number(frequency) },
-                })
-              }
+              variant="outlined"
+              disabled={disabled || offline || !supported("setConnection")}
+              onClick={() => setServerModal(true)}
             >
-              Configurar tiempo de reporte
+              Configurar Servidor
             </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title="No hay una plantilla validada por modelo">
-          <span>
-            <Button disabled>Velocidad máxima</Button>
-            <Button disabled>Configurar APN</Button>
-          </span>
-        </Tooltip>
-        <TextField
-          label="Servidor (nombre de host)"
-          value={server}
-          onChange={(e) => setServer(e.target.value)}
-        />
-        <TextField
-          type="number"
-          label="Puerto"
-          value={port}
-          onChange={(e) => setPort(e.target.value)}
-        />
-        <Tooltip
-          title={
-            supported("setConnection")
-              ? "Plantilla nativa del protocolo"
-              : "Sin plantilla compatible"
-          }
-        >
-          <span>
+          </AccordionDetails>
+        </Accordion>
+      )}
+      <Modal
+        open={serverModal}
+        onClose={() => setServerModal(false)}
+        title="Configurar servidor"
+        actions={
+          <>
+            <Button onClick={() => setServerModal(false)}>Cancelar</Button>
             <Button
               disabled={
-                disabled ||
-                !supported("setConnection") ||
-                !/^(?=.{1,253}$)[a-z\d]+(?:[.-][a-z\d]+)*$/i.test(server) ||
+                !/^(?=.{1,253}$)[a-z\d]+(?:[.-][a-z\d]+)*$/i.test(host) ||
                 !Number.isInteger(Number(port)) ||
                 Number(port) < 1 ||
                 Number(port) > 65535
               }
-              onClick={() =>
-                configure({
+              onClick={() => {
+                setServerModal(false);
+                prepare({
                   type: "setConnection",
-                  attributes: { server, port: Number(port) },
-                })
-              }
+                  attributes: { server: host, port: Number(port) },
+                });
+              }}
             >
-              Configurar servidor
+              Revisar comando
             </Button>
-          </span>
-        </Tooltip>
-      </Box>
-      <Dialog open={Boolean(pending)} onClose={() => setPending(undefined)}>
-        <DialogTitle>Confirmar apagado de motor</DialogTitle>
-        <DialogContent>
-          <Alert severity="error">
-            {devices.length} vehículo(s). Escribe exactamente: {phrase}
-          </Alert>
+          </>
+        }
+      >
+        <Stack gap={2} sx={{ mt: 1 }}>
           <TextField
-            autoFocus
+            label="Host"
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+          />
+          <TextField
+            label="Puerto"
+            type="number"
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+          />
+        </Stack>
+      </Modal>
+      <Modal
+        open={Boolean(pending)}
+        onClose={() => setPending(null)}
+        title={
+          pending?.type === "engineStop"
+            ? "Confirmar apagado de motor"
+            : "Confirmar comando"
+        }
+        actions={
+          <>
+            <Button onClick={() => setPending(null)}>Cancelar</Button>
+            <Button
+              variant="contained"
+              color={pending?.type === "engineStop" ? "error" : "primary"}
+              disabled={
+                pending?.type === "engineStop" && confirmation !== "CONFIRMAR"
+              }
+              onClick={() => {
+                onSend(pending);
+                setPending(null);
+              }}
+            >
+              Enviar comando
+            </Button>
+          </>
+        }
+      >
+        <Alert
+          severity={pending?.type === "engineStop" ? "error" : "warning"}
+          sx={{ mb: 2 }}
+        >
+          {devices.map((d) => d.name).join(", ")}.{" "}
+          {pending?.type === "engineStop"
+            ? "Escribe CONFIRMAR para autorizar el apagado."
+            : "Verifica el vehículo y la configuración antes de continuar."}
+        </Alert>
+        {pending?.type === "engineStop" ? (
+          <TextField
             fullWidth
-            label="Confirmación"
+            autoFocus
+            label="Escribe CONFIRMAR"
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
           />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPending(undefined)}>Cancelar</Button>
-          <Button
-            color="error"
-            disabled={confirmation !== phrase}
-            onClick={() => {
-              onSend(pending);
-              setPending(undefined);
+        ) : (
+          <Box
+            component="pre"
+            sx={{
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              p: 2,
+              bgcolor: "background.default",
+              borderRadius: 2,
             }}
           >
-            Confirmar apagado
-          </Button>
-        </DialogActions>
-      </Dialog>
+            {JSON.stringify(pending, null, 2)}
+          </Box>
+        )}
+      </Modal>
     </Box>
   );
 }

@@ -1,3 +1,6 @@
+import PageHeader from "../common/components/v2/PageHeader";
+import EmptyState from "../common/components/v2/EmptyState";
+import { useToast } from "../common/components/v2/Toast";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Alert, Box, Paper, Typography } from "@mui/material";
@@ -8,6 +11,7 @@ import useCommandTracking from "../commands/useCommandTracking";
 import fetchOrThrow from "../common/util/fetchOrThrow";
 
 export default function CommandsPage() {
+  const toast = useToast();
   const devices = useSelector((s) => s.devices.items),
     user = useSelector((s) => s.session.user),
     positions = useSelector((s) => s.session.positions),
@@ -26,12 +30,7 @@ export default function CommandsPage() {
     events,
     onChange: refresh,
   });
-  useEffect(() => {
-    if (!active && list.length) {
-      setActive(list[0].id);
-      setSelected([list[0].id]);
-    }
-  }, [list, active]);
+
   useEffect(() => {
     const ctrl = new AbortController();
     setTypes([]);
@@ -71,34 +70,43 @@ export default function CommandsPage() {
     try {
       for (const deviceId of selected)
         await sendCommand({ ...payload, deviceId });
+      toast("Comando enviado. Pendiente de confirmación del GPS.");
       setFeedback({
         severity: "success",
         message: "Comando enviado. Pendiente de confirmación del GPS.",
       });
     } catch (e) {
+      toast(e.message, "error");
       setFeedback({ severity: "error", message: e.message });
     } finally {
       setSending(false);
     }
   };
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Comandos
-      </Typography>
+    <Box sx={{ p: { xs: 2, md: 5 } }}>
+      <PageHeader
+        title="Comandos"
+        subtitle="Controla tu flota con acciones verificadas y trazables."
+      />
       {feedback && (
         <Alert severity={feedback.severity} sx={{ mb: 2 }}>
           {feedback.message}
         </Alert>
       )}
       {!list.length ? (
-        <Alert severity="info">Sin vehículos disponibles.</Alert>
+        <EmptyState
+          title="Sin vehículos disponibles"
+          subtitle="Asigna un vehículo para comenzar."
+        />
       ) : (
         <Box
           data-testid="commands-layout"
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "30% 70%" },
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "minmax(280px, 3fr) minmax(0,7fr)",
+            },
             gap: 2,
           }}
         >
@@ -107,7 +115,10 @@ export default function CommandsPage() {
               devices={list}
               activeId={active}
               selectedIds={selected}
-              onSelect={setActive}
+              onSelect={(id) => {
+                setActive(id);
+                setSelected([id]);
+              }}
               onToggle={(id) =>
                 setSelected((v) =>
                   v.includes(id) ? v.filter((i) => i !== id) : [...v, id],

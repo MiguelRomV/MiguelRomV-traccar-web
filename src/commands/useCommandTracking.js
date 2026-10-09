@@ -21,31 +21,20 @@ export default function useCommandTracking({ positions, events, onChange }) {
   const send = useCallback(
     async (payload) => {
       let status = "sent";
+      let saved;
       try {
-        await fetchOrThrow("/api/commands/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
+        saved = await (
+          await fetchOrThrow("/api/commands/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          })
+        ).json();
       } catch {
         status = "failed";
       }
-      const saved = await (
-        await fetchOrThrow("/api/commands/history", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            device_id: payload.deviceId,
-            type: payload.type,
-            command_text:
-              payload.type === "custom"
-                ? payload.attributes.data
-                : payload.type,
-            method: payload.textChannel ? "sms" : "gprs",
-            status,
-          }),
-        })
-      ).json();
+      if (!saved) throw new Error("Error al enviar el comando");
+      saved.id = saved.historyId;
       if (status === "sent")
         commandsRef.current.set(saved.id, {
           historyId: saved.id,

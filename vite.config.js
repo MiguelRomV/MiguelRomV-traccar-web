@@ -8,6 +8,7 @@ export default defineConfig(() => ({
   server: {
     port: 3001,
     proxy: {
+      "/api/commands/send": "http://localhost:8090",
       "/api/billing": "http://localhost:8090",
       "/api/commands/history": "http://localhost:8090",
       "/api/socket": { target: "ws://127.0.0.1:18082", ws: true },

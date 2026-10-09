@@ -6,8 +6,8 @@ Cuatro tareas, cuatro commits separados; sin push ni deploy. Los 13 untracked pr
 
 | Tarea | Estado | Evidencia |
 |---|---|---|
-| 2 Diseño | en validación | Tokens, tema claro y 14 componentes v2 con PropTypes; aplicación inicial a Cobro, Notificaciones, Replay y reportes |
-| 4 Comandos | pendiente | Verificación de tipos contra código oficial 6.15.3 |
+| 2 Diseño | completada base | Tokens, tema claro y 14 componentes v2 con PropTypes; Cobro, Notificaciones, Replay y reportes; lint/build verdes |
+| 4 Comandos | parcial | UI por rol, gateway validado, historial propio y test 401/403/offline/tipo; lint/build verdes; APN/velocidad sin plantilla y GPS físico pendientes |
 | 1 Ajustes | pendiente | Cuenta y Usuarios; comprobar alcance real de revocación |
 | 3 Video | pendiente | Stubs admin-only, sin transmisión real |
 
@@ -18,6 +18,8 @@ Cuatro tareas, cuatro commits separados; sin push ni deploy. Los 13 untracked pr
 - Código oficial consultado: https://raw.githubusercontent.com/traccar/traccar/v6.15.3/src/main/java/org/traccar/model/Command.java y SessionResource.java en el mismo directorio api/resource.
 - SessionResource revoca token individual y termina sesión actual; no ofrece cierre global de sesiones web. Un guard sidecar solo protege rutas que atraviesen ese guard; no anunciar revocación global hasta cubrir REST/socket/directo.
 - Retener lógica de tracking/replay/reportes y no enviar avisos reales. DRY_RUN permanece activo.
+- Comandos: Vite enruta send al sidecar; validación de sesión, acceso y dispositivo online, noQueue=true, tipo soportado y control admin de avanzados. Historial creado por backend antes de enviar, enviado/fallido por resultado HTTP, éxito reservado al ACK. Reintentos existentes preservados; un reintento genera registro adicional. Denegación avanzada auditada. Cliente solo ve su propio historial.
+- APN no tiene comando universal. Velocidad máxima requiere unidad/plantilla validada por protocolo; controles deshabilitados y explicados. No se ensaya apagado ni comando real contra dispositivos del respaldo.
 
 ## Pendientes de validación
 
