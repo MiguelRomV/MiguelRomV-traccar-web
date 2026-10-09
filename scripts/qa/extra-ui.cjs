@@ -34,6 +34,11 @@ let browser;
       { form: { email: user.email, password: fixture.password } },
     );
     assert.equal(response.status(), 200);
+    const logged = await ctx.request.post(
+      "http://127.0.0.1:3001/api/billing/auth/log-success",
+      { data: {} },
+    );
+    assert.equal(logged.status(), 201);
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -51,11 +56,14 @@ let browser;
   const { page } = await context(fixture.admin);
   async function shot(route, file, title) {
     await page.goto("http://127.0.0.1:3001" + route);
-    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    await page
+      .getByRole("heading", { name: title, exact: true, level: 1 })
+      .waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(output, file), fullPage: true });
   }
   await shot("/settings/account", "ajustes-cuenta.png", "Mi Cuenta");
+  assert.equal(await page.locator("nav").first().locator("button").count(), 9);
   await shot("/settings/users", "ajustes-usuarios.png", "Usuarios");
   await page
     .getByRole("button", { name: "Nuevo usuario", exact: true })
@@ -132,7 +140,11 @@ let browser;
   await shot("/billing", "cobro-nuevo.png", "Cobro");
   if (!process.env.SKIP_REPLAY) {
     await page.goto("http://127.0.0.1:3001/replay");
-    await page.waitForTimeout(1200);
+    await page
+      .getByRole("tab", { name: "Gráfico", exact: true })
+      .waitFor({ timeout: 45000 });
+    await page.locator("canvas.maplibregl-canvas").waitFor({ timeout: 45000 });
+    await page.waitForTimeout(600);
     await page.screenshot({
       path: path.join(output, "replay-nuevo.png"),
       fullPage: true,
@@ -193,6 +205,16 @@ let browser;
     path: path.join(output, "comandos-cliente.png"),
     fullPage: true,
   });
+  assert.equal(
+    await client.locator("nav").first().locator("button").count(),
+    7,
+  );
+  assert.equal(
+    (
+      await client.request.get("http://127.0.0.1:3001/api/video/devices")
+    ).status(),
+    403,
+  );
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({

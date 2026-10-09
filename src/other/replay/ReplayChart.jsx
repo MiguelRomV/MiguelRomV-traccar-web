@@ -1,4 +1,5 @@
-import { Box, IconButton, Typography } from "@mui/material";
+import { Box, IconButton } from "@mui/material";
+import EmptyState from "../../common/components/v2/EmptyState";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AddIcon from "@mui/icons-material/Add";
@@ -42,9 +43,10 @@ const ReplayChart = ({ positions, index }) => {
 
   if (!data.length) {
     return (
-      <Typography sx={{ p: 3 }} color="text.secondary">
-        Sin datos en el periodo seleccionado
-      </Typography>
+      <EmptyState
+        title="Sin recorrido seleccionado"
+        subtitle="Selecciona un GPS y un período para consultar la velocidad y reproducir su recorrido."
+      />
     );
   }
 

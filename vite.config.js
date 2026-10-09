@@ -8,6 +8,8 @@ export default defineConfig(() => ({
   server: {
     port: 3001,
     proxy: {
+      "/api/crm": "http://localhost:8090",
+      "/api/video": "http://localhost:8090",
       "/api/geofences": "http://localhost:8090",
       "/api/account": "http://localhost:8090",
       "/api/admin": "http://localhost:8090",

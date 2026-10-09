@@ -31,7 +31,10 @@ const BottomMenu = () => {
         }}
       >
         {navigationItems
-          .filter((item) => item.value !== "billing" || user.administrator)
+          .filter(
+            (item) =>
+              !["billing", "video"].includes(item.value) || user.administrator,
+          )
           .map((item) => {
             const Icon = item.icon;
             return (

@@ -153,11 +153,11 @@ const Navigation = () => {
             }
           />
           <Route
-            path="video"
+            path="video/*"
             element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
+              <AdminRoute>
                 <VideoPage />
-              </RoleRoute>
+              </AdminRoute>
             }
           />
           <Route

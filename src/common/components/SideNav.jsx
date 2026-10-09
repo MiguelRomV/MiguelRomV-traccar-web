@@ -10,6 +10,7 @@ import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
 import { sessionActions } from "../../store";
 import { nativePostMessage } from "./NativeInterface";
 import { useTranslation } from "./LocalizationProvider";
@@ -47,6 +48,12 @@ export const navigationItems = [
     href: "/billing",
     label: "navigationBilling",
     icon: AccountBalanceWalletOutlinedIcon,
+  },
+  {
+    value: "video",
+    href: "/video",
+    label: "navigationVideo",
+    icon: VideocamOutlined,
   },
 ];
 
@@ -137,7 +144,10 @@ const SideNav = () => {
       </div>
       <div className={classes.items}>
         {navigationItems
-          .filter((item) => item.value !== "billing" || user.administrator)
+          .filter(
+            (item) =>
+              !["billing", "video"].includes(item.value) || user.administrator,
+          )
           .map((item) => {
             const Icon = item.icon;
             return (

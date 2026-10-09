@@ -187,7 +187,7 @@ export function createApp({ pool, config, request = fetch }) {
     config,
     rate,
   });
-  app.get("/api/billing/health", (_req, res) =>
+  app.get(["/api/billing/health", "/api/crm/health"], (_req, res) =>
     res.json({ ok: true, dryRun: config.dryRun }),
   );
   app.post("/api/billing/auth/check", async (req, res) => {
@@ -592,6 +592,22 @@ export function createApp({ pool, config, request = fetch }) {
   });
 
   app.use("/api/commands/history", authenticate);
+  app.use("/api/video", authenticate, admin);
+  app.get("/api/video/devices", (_req, res) => res.json([]));
+  app.get("/api/video/events", (_req, res) =>
+    res.json({ items: [], total: 0 }),
+  );
+  app.get("/api/video/history", (_req, res) =>
+    res.json({ segments: [], available: false }),
+  );
+  app.get("/api/video/settings/:deviceId", (req, res) => {
+    id(req.params.deviceId);
+    res.json({});
+  });
+  app.put("/api/video/settings/:deviceId", (req, res) => {
+    id(req.params.deviceId);
+    res.status(501).json({ error: "Video configuration is not implemented" });
+  });
   const allowedDevices = (req) => traccar("/api/devices", req.auth);
   app.post("/api/commands/history", async (req, res) => {
     const deviceId = id(req.body.device_id);

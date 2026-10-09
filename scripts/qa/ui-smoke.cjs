@@ -31,12 +31,12 @@ let activeBrowser;
   await page.waitForURL("http://127.0.0.1:3001/");
   await page.locator("nav").first().waitFor();
   const menu = await page.locator("nav").first().locator("button").count();
-  if (menu !== 8) throw Error("Admin menu expected 8, got " + menu);
+  if (menu !== 9) throw Error("Admin menu expected 9, got " + menu);
   for (const route of [
     "/notifications",
     "/commands",
     "/billing",
-    "/settings/preferences",
+    "/settings/account",
     "/reports/events",
     "/reports/geofences",
     "/reports/trips",

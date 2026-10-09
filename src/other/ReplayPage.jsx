@@ -1,4 +1,5 @@
 import EmptyState from "../common/components/v2/EmptyState";
+import Card from "../common/components/v2/Card";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -299,11 +300,13 @@ const ReplayPage = () => {
             {period === "custom" ? t("replayApply") : t("reportShow")}
           </Button>
         </Box>
-        <ReplayTimeline
-          positions={positions}
-          events={events}
-          onSelect={setIndex}
-        />
+        <Card variant="outlined" padding={1} sx={{ mx: 2, mb: 2 }}>
+          <ReplayTimeline
+            positions={positions}
+            events={events}
+            onSelect={setIndex}
+          />
+        </Card>
       </Paper>
 
       <Paper

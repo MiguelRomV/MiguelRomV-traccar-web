@@ -6,10 +6,10 @@ Cuatro tareas, cuatro commits separados; sin push ni deploy. Los 13 untracked pr
 
 | Tarea | Estado | Evidencia |
 |---|---|---|
-| 2 Diseño | completada base | Tokens, tema claro y 14 componentes v2 con PropTypes; Cobro, Notificaciones, Replay y reportes; lint/build verdes |
+| 2 Diseño | completada | Tokens, tema claro y 14 componentes v2 con PropTypes; Cobro, Notificaciones, Replay y reportes; lint/build verdes |
 | 4 Comandos | parcial | UI por rol, gateway validado, historial propio y test 401/403/offline/tipo; lint/build verdes; APN/velocidad sin plantilla y GPS físico pendientes |
 | 1 Ajustes | parcial | Cuenta, contraseña, sesiones y Usuarios wizard/API probados; cierre global no disponible de forma segura |
-| 3 Video | pendiente | Stubs admin-only, sin transmisión real |
+| 3 Video | completada | Event, Live, History y Setting; rutas y menú solo admin; endpoints vacíos y PUT 501 probados; sin transmisión real |
 
 ## Decisiones
 
@@ -26,6 +26,44 @@ Cuatro tareas, cuatro commits separados; sin push ni deploy. Los 13 untracked pr
 - Primer smoke tras reiniciar sidecar encontró 502 transitorios antes de disponibilidad. Health y endpoints revisados después; repetir con servicios listos. Capturas usan exclusivamente DB sintética aislada. Entorno restaurado se volverá a dejar activo al cierre.
 - Smoke repetido con servicios listos: pasado, cero errores de consola, cero comandos reales. Cuenta, Usuarios, wizard pasos 1/3, comandos por rol y confirmación CONFIRMAR capturados; lint global y build/PWA verdes antes del commit de Ajustes.
 
-## Pendientes de validación
+## Validación final
 
-Lint/build por commit, smoke UI con datos sintéticos, capturas requeridas y pruebas de autorización de endpoints nuevos. Despliegue, cámaras y GPS físico quedan a cargo de Miguel después de revisión local.
+- Ocho pruebas backend aprobadas: autorización, auditoría, permisos/historial, DRY_RUN, validación, gateway de comandos y stubs de Video. Adaptadores de envío simulados: ningún comando GPS real.
+- Integración de Cuenta/Usuarios ejecutada contra PostgreSQL y Traccar locales en DB sintética independiente: provisión, permisos, activación, cambios de contraseña y perfil, extensiones, suspensión y eliminación lógica. Sin tocar cuentas del respaldo.
+- Quince capturas Playwright en `docs/screenshots/refactor-v2-extra/`, cero errores de consola. Replay espera controles y canvas montados antes de capturar; se comprobó carga de interfaz, no recorrido físico ni disponibilidad de cartografía externa.
+- Capturas de comandos usan dispositivo sintético marcado online y tipos de comandos simulados para revisar la UI. El endpoint de envío está interceptado durante estas capturas; no constituyen validación física del GPS.
+- Video devuelve datos vacíos deliberadamente. No hay cámaras, grabaciones ni streaming ficticios. Configuración y funciones futuras muestran su estado explícitamente.
+- Lint global sin errores ni warnings y build/PWA correctos antes de cada commit. `build/index.html` y assets generados. Escaneo de cambios para evitar credenciales antes del cierre.
+
+## Riesgos y límites
+
+- Cerrar otras sesiones sigue pendiente: hace falta cubrir todos los accesos REST y WebSocket, además del acceso directo a Traccar. La UI informa el límite; no anuncia éxito. No se implementó una tabla que aparentara revocación sin cubrir esas rutas.
+- Las políticas adicionales por dispositivo y comandos avanzados se aplican en el gateway. Antes de producción hay que impedir que clientes eludan ese gateway accediendo directamente al endpoint nativo de Traccar.
+- Provisión y permisos coordinan Traccar y PostgreSQL sin transacción distribuida. Se conserva el usuario inicialmente deshabilitado y se permite reintentar; revisar fallos intermedios antes de habilitar manualmente una cuenta.
+- La IP mostrada es la observada por el servidor; en local puede corresponder a Docker. Para IP pública correcta en producción debe validarse la cadena de proxies. Primera actividad registrada no equivale a inicio histórico de sesión.
+- APN y velocidad máxima requieren comandos/unidades específicos del protocolo; permanecen deshabilitados. Un envío aceptado mantiene estado enviado hasta confirmación real del dispositivo.
+
+## Pendiente de Miguel y próximos pasos
+
+1. Revisar localmente Cuenta, Usuarios, Comandos, reportes y las cuatro vistas de Video.
+2. Validar comandos en un GPS de pruebas, con condiciones seguras para motor; confirmar ACK, protocolo y unidades antes de habilitar APN/velocidad.
+3. Completar gateway integral y revocación global antes de desplegar. Configurar cámaras y almacenamiento en una fase posterior.
+4. Autorizar un despliegue separado después de la revisión. Esta corrida no hace push ni deploy.
+
+## Commits
+
+- `9e67adfe`: UI v2: sistema de diseño unificado aplicado a todas las secciones.
+- `cb6775f7`: Comandos: vista por rol, funcionalidad real, bloqueo backend de avanzados.
+- `e68c73c0`: Ajustes: simplificado a Cuenta + Usuarios con wizard completo.
+- Cuarto commit: Video: nueva sección con Event/Live/History/Setting (estructura y placeholders), incluye este cierre y capturas finales.
+
+Los 13 untracked previos se conservaron sin modificar ni incluir en commits; puerta de árbol sucio omitida por autorización explícita del operador.
+
+## Entorno entregado
+
+- URL local para Chrome: http://localhost:3001. Vite usa Traccar en http://127.0.0.1:18082, nunca el túnel SSH 8082.
+- PostgreSQL propio y Traccar local 6.15.3 activos con `traccar_local` restaurada. Recuento final conservado: 4 usuarios, 3 dispositivos, 1.177.804 posiciones y 3.554 eventos. Migración 006 aplicada a tablas auxiliares.
+- Sidecar activo en 8090, DRY_RUN=true y Evolution en dirección local inaccesible. `/api/crm/health` es alias del health existente.
+- HTTP 200 comprobado en Traccar `/api/server`, sidecar `/api/crm/health`, Vite `/`, y ambos endpoints a través de Vite.
+- E: conserva 5.275.234.304 bytes libres, sobre el umbral exigido. Se revisó uso Docker; no se ejecutó limpieza ni se modificaron contenedores openintel.
+- Escaneo sin claves privadas, JWT, contraseñas ni teléfonos nuevos. Las coincidencias IPv4 corresponden a loopback de pruebas; fixtures y configuración local sensibles permanecen fuera de Git.
