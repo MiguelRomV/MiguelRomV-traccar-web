@@ -124,7 +124,7 @@ export default function CommandSender({
             onChange={(e) => setRaw(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 2048 } }}
           />
-          <Stack direction="row" gap={2}>
+          <Stack direction="row" spacing={2}>
             <Button
               variant="contained"
               disabled={
@@ -176,7 +176,7 @@ export default function CommandSender({
             <Typography fontWeight={600}>Configuraciones Avanzadas</Typography>
           </AccordionSummary>
           <AccordionDetails sx={{ display: "grid", gap: 3 }}>
-            <Stack direction="row" gap={2}>
+            <Stack direction="row" spacing={2}>
               <TextField
                 fullWidth
                 type="number"
@@ -251,7 +251,7 @@ export default function CommandSender({
           </>
         }
       >
-        <Stack gap={2} sx={{ mt: 1 }}>
+        <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField
             label="Host"
             value={host}

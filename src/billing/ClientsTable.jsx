@@ -66,7 +66,7 @@ export default function ClientsTable({
       key: "actions",
       label: "Acciones",
       render: (c) => (
-        <Stack direction="row" flexWrap="wrap">
+        <Stack direction="row" sx={{ flexWrap: "wrap" }}>
           {[
             ["payment", "Pago"],
             ["extend", "Extender"],

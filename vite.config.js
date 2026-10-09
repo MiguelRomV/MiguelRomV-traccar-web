@@ -8,6 +8,9 @@ export default defineConfig(() => ({
   server: {
     port: 3001,
     proxy: {
+      "/api/geofences": "http://localhost:8090",
+      "/api/account": "http://localhost:8090",
+      "/api/admin": "http://localhost:8090",
       "/api/commands/send": "http://localhost:8090",
       "/api/billing": "http://localhost:8090",
       "/api/commands/history": "http://localhost:8090",

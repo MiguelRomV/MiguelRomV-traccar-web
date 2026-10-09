@@ -1,0 +1,21 @@
+BEGIN;
+ALTER TABLE tc_login_audit ADD COLUMN IF NOT EXISTS session_key CHAR(64);
+CREATE TABLE IF NOT EXISTS tc_user_device_access (
+ user_id INT NOT NULL REFERENCES tc_users(id) ON DELETE CASCADE,
+ device_id INT NOT NULL REFERENCES tc_devices(id) ON DELETE CASCADE,
+ can_command BOOLEAN NOT NULL DEFAULT FALSE,
+ PRIMARY KEY(user_id,device_id)
+);
+CREATE TABLE IF NOT EXISTS tc_user_access_policy (
+ user_id INT PRIMARY KEY REFERENCES tc_users(id) ON DELETE CASCADE,
+ can_command BOOLEAN NOT NULL DEFAULT FALSE,
+ can_geofence BOOLEAN NOT NULL DEFAULT FALSE,
+ can_export BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE IF NOT EXISTS tc_session_registry (
+ session_key CHAR(64) PRIMARY KEY,
+ user_id INT NOT NULL REFERENCES tc_users(id) ON DELETE CASCADE,
+ first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+COMMIT;

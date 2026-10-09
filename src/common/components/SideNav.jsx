@@ -38,7 +38,7 @@ export const navigationItems = [
   },
   {
     value: "settings",
-    href: "/settings/preferences",
+    href: "/settings",
     label: "settingsTitle",
     icon: TuneOutlinedIcon,
   },

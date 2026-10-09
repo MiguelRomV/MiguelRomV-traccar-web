@@ -47,6 +47,11 @@ const ReportFilter = ({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const readonly = useRestriction("readonly");
+  const canExport = useSelector(
+    (state) =>
+      state.session.user.administrator ||
+      state.session.user.attributes?.allowExport !== false,
+  );
 
   const devices = useSelector(
     (state) => state.devices.items,
@@ -109,7 +114,7 @@ const ReportFilter = ({
     const result = {
       json: t("reportShow"),
     };
-    if (onExport && loaded) {
+    if (onExport && loaded && canExport) {
       formats.forEach((format) => {
         result[format] = `${t("reportExport")} (${format.toUpperCase()})`;
       });

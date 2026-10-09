@@ -42,7 +42,7 @@ export default function DataTable({
     [rows, sort],
   );
   return (
-    <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 3 }}>
+    <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: "12px" }}>
       <TableContainer>
         <Table stickyHeader>
           <TableHead>

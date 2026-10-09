@@ -9,7 +9,11 @@ export async function migrate(pool) {
     await client.query(
       "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT NOW())",
     );
-    for (const name of ["003_billing.sql", "004_command_history.sql"]) {
+    for (const name of [
+      "003_billing.sql",
+      "004_command_history.sql",
+      "006_user_access.sql",
+    ]) {
       const prior = await client.query(
         "SELECT 1 FROM schema_migrations WHERE name=$1",
         [name],

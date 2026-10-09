@@ -27,6 +27,7 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
     },
   },
   desktopDrawer: {
+    "&.MuiDrawer-paper": { left: theme.dimensions.sideNavWidth },
     width: miniVariant ? theme.spacing(7) : theme.dimensions.drawerWidthDesktop,
     overflowX: "hidden",
     transition: theme.transitions.create("width", {

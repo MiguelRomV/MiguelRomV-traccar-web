@@ -14,7 +14,7 @@ export default function Card({
       elevation={0}
       sx={{
         p: padding,
-        borderRadius: 3,
+        borderRadius: "12px",
         border: "1px solid",
         borderColor: "divider",
         boxShadow:

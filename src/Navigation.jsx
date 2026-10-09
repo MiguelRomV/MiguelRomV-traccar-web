@@ -1,3 +1,5 @@
+const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
+const AdminUsersPage = lazy(() => import("./settings/v2/UsersPage"));
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -12,57 +14,18 @@ import fetchOrThrow from "./common/util/fetchOrThrow";
 import useCurrentRole from "./common/auth/useCurrentRole";
 import { ADMIN, MANAGER, VIEWER } from "./common/auth/roles";
 
-const ServerPage = lazy(() => import("./settings/ServerPage"));
-const UsersPage = lazy(() => import("./settings/UsersPage"));
-const DevicePage = lazy(() => import("./settings/DevicePage"));
-const UserPage = lazy(() => import("./settings/UserPage"));
-const NotificationsPage = lazy(() => import("./settings/NotificationsPage"));
-const NotificationPage = lazy(() => import("./settings/NotificationPage"));
-const GroupsPage = lazy(() => import("./settings/GroupsPage"));
-const GroupPage = lazy(() => import("./settings/GroupPage"));
 const PositionPage = lazy(() => import("./other/PositionPage"));
 const NetworkPage = lazy(() => import("./other/NetworkPage"));
 const EventReportPage = lazy(() => import("./reports/EventReportPage"));
 const GeofenceReportPage = lazy(() => import("./reports/GeofenceReportPage"));
 const ReplayPage = lazy(() => import("./other/ReplayPage"));
 const TripReportPage = lazy(() => import("./reports/TripReportPage"));
-const DriversPage = lazy(() => import("./settings/DriversPage"));
-const DriverPage = lazy(() => import("./settings/DriverPage"));
-const CalendarsPage = lazy(() => import("./settings/CalendarsPage"));
-const CalendarPage = lazy(() => import("./settings/CalendarPage"));
-const ComputedAttributesPage = lazy(
-  () => import("./settings/ComputedAttributesPage"),
-);
-const ComputedAttributePage = lazy(
-  () => import("./settings/ComputedAttributePage"),
-);
-const MaintenancesPage = lazy(() => import("./settings/MaintenancesPage"));
-const MaintenancePage = lazy(() => import("./settings/MaintenancePage"));
-const CommandsPage = lazy(() => import("./settings/CommandsPage"));
-const CommandPage = lazy(() => import("./settings/CommandPage"));
 const LoginPage = lazy(() => import("./login/LoginPage"));
 const RegisterPage = lazy(() => import("./login/RegisterPage"));
 const ResetPasswordPage = lazy(() => import("./login/ResetPasswordPage"));
 const GeofencesPage = lazy(() => import("./other/GeofencesPage"));
-const GeofencePage = lazy(() => import("./settings/GeofencePage"));
 const EventPage = lazy(() => import("./other/EventPage"));
-const PreferencesPage = lazy(() => import("./settings/PreferencesPage"));
-const AccumulatorsPage = lazy(() => import("./settings/AccumulatorsPage"));
-const CommandDevicePage = lazy(() => import("./settings/CommandDevicePage"));
-const CommandGroupPage = lazy(() => import("./settings/CommandGroupPage"));
 const ChangeServerPage = lazy(() => import("./login/ChangeServerPage"));
-const DevicesPage = lazy(() => import("./settings/DevicesPage"));
-const DeviceConnectionsPage = lazy(
-  () => import("./settings/DeviceConnectionsPage"),
-);
-const GroupConnectionsPage = lazy(
-  () => import("./settings/GroupConnectionsPage"),
-);
-const UserConnectionsPage = lazy(
-  () => import("./settings/UserConnectionsPage"),
-);
-const SharePage = lazy(() => import("./settings/SharePage"));
-const AnnouncementPage = lazy(() => import("./settings/AnnouncementPage"));
 const EmulatorPage = lazy(() => import("./other/EmulatorPage"));
 const StreamPage = lazy(() => import("./other/StreamPage"));
 const NavigationCommandsPage = lazy(() => import("./pages/CommandsPage"));
@@ -237,59 +200,21 @@ const Navigation = () => {
           <Route path="settings">
             <Route
               index
-              element={<Navigate to="/settings/preferences" replace />}
+              element={<Navigate to="/settings/account" replace />}
             />
-            <Route path=":type/:id/share" element={<SharePage />} />
+            <Route path="account" element={<AccountPage />} />
             <Route
-              path="accumulators/:deviceId"
-              element={<AccumulatorsPage />}
+              path="users"
+              element={
+                <AdminRoute>
+                  <AdminUsersPage />
+                </AdminRoute>
+              }
             />
-            <Route path="announcement" element={<AnnouncementPage />} />
-            <Route path="calendars" element={<CalendarsPage />} />
-            <Route path="calendar/:id" element={<CalendarPage />} />
-            <Route path="calendar" element={<CalendarPage />} />
-            <Route path="commands" element={<CommandsPage />} />
-            <Route path="command/:id" element={<CommandPage />} />
-            <Route path="command" element={<CommandPage />} />
-            <Route path="attributes" element={<ComputedAttributesPage />} />
-            <Route path="attribute/:id" element={<ComputedAttributePage />} />
-            <Route path="attribute" element={<ComputedAttributePage />} />
-            <Route path="devices" element={<DevicesPage />} />
             <Route
-              path="device/:id/connections"
-              element={<DeviceConnectionsPage />}
+              path="*"
+              element={<Navigate to="/settings/account" replace />}
             />
-            <Route path="device/:id/command" element={<CommandDevicePage />} />
-            <Route path="device/:id" element={<DevicePage />} />
-            <Route path="device" element={<DevicePage />} />
-            <Route path="drivers" element={<DriversPage />} />
-            <Route path="driver/:id" element={<DriverPage />} />
-            <Route path="driver" element={<DriverPage />} />
-            <Route path="geofence/:id" element={<GeofencePage />} />
-            <Route path="geofence" element={<GeofencePage />} />
-            <Route path="groups" element={<GroupsPage />} />
-            <Route
-              path="group/:id/connections"
-              element={<GroupConnectionsPage />}
-            />
-            <Route path="group/:id/command" element={<CommandGroupPage />} />
-            <Route path="group/:id" element={<GroupPage />} />
-            <Route path="group" element={<GroupPage />} />
-            <Route path="maintenances" element={<MaintenancesPage />} />
-            <Route path="maintenance/:id" element={<MaintenancePage />} />
-            <Route path="maintenance" element={<MaintenancePage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="notification/:id" element={<NotificationPage />} />
-            <Route path="notification" element={<NotificationPage />} />
-            <Route path="preferences" element={<PreferencesPage />} />
-            <Route path="server" element={<ServerPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route
-              path="user/:id/connections"
-              element={<UserConnectionsPage />}
-            />
-            <Route path="user/:id" element={<UserPage />} />
-            <Route path="user" element={<UserPage />} />
           </Route>
 
           <Route

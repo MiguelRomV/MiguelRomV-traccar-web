@@ -1,4 +1,6 @@
 import express from "express";
+import { createHash } from "node:crypto";
+import { registerAccountRoutes } from "./accounts.js";
 import { isIP } from "node:net";
 
 const failure = (status, message) =>
@@ -170,6 +172,21 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
 
+  registerAccountRoutes(app, {
+    pool,
+    authenticate,
+    admin,
+    traccar,
+    id,
+    text,
+    pageArgs,
+    date,
+    failure,
+    transaction,
+    request,
+    config,
+    rate,
+  });
   app.get("/api/billing/health", (_req, res) =>
     res.json({ ok: true, dryRun: config.dryRun }),
   );
@@ -193,8 +210,14 @@ export function createApp({ pool, config, request = fetch }) {
     const agent = String(req.headers["user-agent"] || "").slice(0, 512);
     const address = req.ip?.replace(/^::ffff:/, "");
     await pool.query(
-      "INSERT INTO tc_login_audit(user_id,ip,user_agent,device_type) VALUES($1,$2,$3,$4)",
-      [req.user.id, isIP(address) ? address : null, agent, deviceType(agent)],
+      "INSERT INTO tc_login_audit(user_id,ip,user_agent,device_type,session_key) VALUES($1,$2,$3,$4,$5)",
+      [
+        req.user.id,
+        isIP(address) ? address : null,
+        agent,
+        deviceType(agent),
+        createHash("sha256").update(JSON.stringify(req.auth)).digest("hex"),
+      ],
     );
     res.status(201).json({ ok: true });
   });
@@ -473,6 +496,17 @@ export function createApp({ pool, config, request = fetch }) {
     const devices = await traccar("/api/devices", req.auth);
     const device = devices.find((d) => d.id === deviceId);
     if (!device || device.disabled) throw failure(403, "Device access denied");
+    if (!req.user.administrator) {
+      const access = await pool.query(
+        "SELECT TRUE AS scoped,p.can_command AS global_commands,a.can_command FROM tc_user_access_policy p LEFT JOIN tc_user_device_access a ON a.user_id=p.user_id AND a.device_id=$2 WHERE p.user_id=$1",
+        [req.user.id, deviceId],
+      );
+      if (
+        access.rows[0]?.scoped === true &&
+        (!access.rows[0].global_commands || !access.rows[0].can_command)
+      )
+        throw failure(403, "Device is read-only");
+    }
     if (!req.body.textChannel && device.status !== "online")
       throw failure(409, "Device is offline");
     if (

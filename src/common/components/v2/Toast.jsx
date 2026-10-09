@@ -1,15 +1,15 @@
-import { createContext, use, useState } from "react";
+import { createContext, use, useState, useCallback } from "react";
 import PropTypes from "prop-types";
 import { Alert, Box } from "@mui/material";
 const Context = createContext(() => {});
 export const useToast = () => use(Context);
 export default function Toast({ children }) {
   const [items, setItems] = useState([]);
-  const push = (message, severity = "success") => {
+  const push = useCallback((message, severity = "success") => {
     const id = crypto.randomUUID();
     setItems((v) => [...v, { id, message, severity }]);
     setTimeout(() => setItems((v) => v.filter((i) => i.id !== id)), 4000);
-  };
+  }, []);
   return (
     <Context value={push}>
       {children}
