@@ -274,7 +274,10 @@ const MainToolbar = ({
               multiple
             >
               {Object.values(geofences)
-                .sort((a, b) => a.name.localeCompare(b.name))
+                .filter(Boolean)
+                .sort((a, b) =>
+                  String(a.name ?? "").localeCompare(String(b.name ?? "")),
+                )
                 .map((geofence) => (
                   <MenuItem key={geofence.id} value={geofence.id}>
                     {geofence.name}

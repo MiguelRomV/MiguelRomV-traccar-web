@@ -53,8 +53,9 @@ const MapGeofence = () => {
     data: {
       type: "FeatureCollection",
       features: Object.values(geofences)
-        .filter((geofence) => !geofence.attributes.hide)
-        .map((geofence) => geofenceToFeature(theme, geofence)),
+        .filter((geofence) => geofence && !geofence.attributes?.hide)
+        .map((geofence) => geofenceToFeature(theme, geofence))
+        .filter(Boolean),
     },
     dataDeps: [geofences, theme],
   });

@@ -108,21 +108,34 @@ export const reverseCoordinates = (it) => {
 };
 
 export const geofenceToFeature = (theme, item) => {
+  if (!item || typeof item.area !== "string" || !item.area.trim()) return null;
+  const attributes = item.attributes ?? {};
   let geometry;
   if (item.area.indexOf("CIRCLE") > -1) {
     const coordinates = item.area
       .replace(/CIRCLE|\(|\)|,/g, " ")
       .trim()
       .split(/ +/);
+    const [latitude, longitude, radius] = coordinates.map(Number);
+    if (
+      coordinates.length !== 3 ||
+      ![latitude, longitude, radius].every(Number.isFinite) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180 ||
+      radius <= 0
+    )
+      return null;
     const options = { steps: 32, units: "meters" };
     const polygon = turfCircle(
-      toMapCoordinates(Number(coordinates[1]), Number(coordinates[0])),
-      Number(coordinates[2]),
+      toMapCoordinates(longitude, latitude),
+      radius,
       options,
     );
     geometry = polygon.geometry;
   } else {
-    geometry = reverseCoordinates(parse(item.area));
+    const parsed = parse(item.area);
+    if (!parsed?.coordinates?.length) return null;
+    geometry = reverseCoordinates(parsed);
     if (map.coordinateSystem) {
       geometry = transformGeometry(
         geometry,
@@ -137,9 +150,13 @@ export const geofenceToFeature = (theme, item) => {
     geometry,
     properties: {
       name: item.name,
-      color: item.attributes.color || theme.palette.geometry.main,
-      width: item.attributes.mapLineWidth || 2,
-      opacity: item.attributes.mapLineOpacity || 1,
+      color:
+        attributes.color ||
+        theme?.palette?.geometry?.main ||
+        theme?.palette?.primary?.main ||
+        "#1E88FF",
+      width: attributes.mapLineWidth ?? 2,
+      opacity: attributes.mapLineOpacity ?? 1,
     },
   };
 };

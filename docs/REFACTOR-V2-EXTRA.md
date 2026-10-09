@@ -67,3 +67,19 @@ Los 13 untracked previos se conservaron sin modificar ni incluir en commits; pue
 - HTTP 200 comprobado en Traccar `/api/server`, sidecar `/api/crm/health`, Vite `/`, y ambos endpoints a través de Vite.
 - E: conserva 5.275.234.304 bytes libres, sobre el umbral exigido. Se revisó uso Docker; no se ejecutó limpieza ni se modificaron contenedores openintel.
 - Escaneo sin claves privadas, JWT, contraseñas ni teléfonos nuevos. Las coincidencias IPv4 corresponden a loopback de pruebas; fixtures y configuración local sensibles permanecen fuera de Git.
+
+## Corrección urgente del mapa — 09/10/2026
+
+**Causa raíz:** `src/map/core/mapUtil.js:140` accedía a `theme.palette.geometry.main` cuando una geocerca no tenía color propio. `src/map/MapGeofence.js:57` llamaba al conversor durante el render. El tema v2 omitió las extensiones legacy `geometry`, `neutral` y `alwaysDark`; el objeto undefined era `palette.geometry`, no el usuario ni un atributo renombrado de la geocerca. Reproducido en Chrome con el código anterior servido exclusivamente al navegador de pruebas: mismo TypeError y mismas líneas del stack informado.
+
+**Arreglo mínimo:** recuperar esas tres entradas en `src/common/theme/v2/theme.js`; normalizar attributes ausentes/null; color con fallback a geometry, primary y azul seguro; rechazar áreas ausentes, WKT no reconocida y círculos inválidos retornando null. MapGeofence filtra resultados null y el editor evita añadir/seleccionar una feature inexistente. Se conservan círculos, polígonos y líneas legacy y colores personalizados, incluyendo valores válidos cero para opacidad/ancho. Sin try/catch genérico.
+
+**Segundo error encontrado:** al inyectar una geocerca sin nombre durante la interacción, `MainToolbar.jsx` fallaba en `a.name.localeCompare`. Se corrigió únicamente el ordenamiento de geocercas para tolerar nombre ausente y entradas null.
+
+**Pruebas:** cuatro regresiones Node aprobadas sobre el código real del conversor con bibliotecas geométricas reales: ausencia de tema/attributes, fallbacks/estilos con cero, áreas inválidas, coordenadas de polígonos legacy. Lint global y build comprobados antes del commit.
+
+**Evidencia visual:** `docs/screenshots/refactor-v2-extra/mapa-geocercas-fix.png`: Chrome mostrando cartografía OpenStreetMap, dos vehículos QA y ficha del vehículo seleccionado. La prueba usa datos sintéticos e intercepta APIs, sin escribir al backend, sin comandos y sin producción; no es una sesión real de Miguel. Se ejercitaron selección, zoom/pan y apertura/cancelación del control de geocercas. No se observó un nuevo TypeError tras los guards.
+
+**Límite de verificación:** la última prueba UI llegó a detectar vehículos y geocercas renderizados, pero su segunda consulta de features devolvió cero en otro frame y la aserción final falló. Se cambió el harness para conservar el conteo del mismo frame que cumple la espera. No se declara pasada la corrida integral: el operador detuvo Computer Use con Escape y no se retomó el control de Chrome. Queda pendiente repetir esa comprobación y la inspección manual de Console/Network en la sesión real de Miguel. DevTools estuvo abierto en el Chrome de pruebas; no se obtuvo una captura conjunta de Console/Network.
+
+Commit separado solicitado: `Fix: mapa crashea por geofenceToFeature con atributo undefined`. Sin push ni deploy. Los 13 untracked protegidos permanecen intactos.

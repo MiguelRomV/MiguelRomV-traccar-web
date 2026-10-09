@@ -137,13 +137,15 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   useEffect(() => {
     draw.deleteAll();
     Object.values(geofences).forEach((geofence) => {
-      draw.add(geofenceToFeature(theme, geofence));
+      const feature = geofenceToFeature(theme, geofence);
+      if (feature) draw.add(feature);
     });
   }, [geofences, draw, theme]);
 
   useEffect(() => {
     if (selectedGeofenceId) {
       const feature = draw.get(selectedGeofenceId);
+      if (!feature) return;
       let { coordinates } = feature.geometry;
       if (Array.isArray(coordinates[0][0])) {
         [coordinates] = coordinates;
