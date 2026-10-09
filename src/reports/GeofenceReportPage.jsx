@@ -1,14 +1,10 @@
+import DataTable from "../common/components/v2/DataTable";
+import PageHeader from "../common/components/v2/PageHeader";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTheme } from "@mui/material/styles";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-} from "@mui/material";
+import {} from "@mui/material";
 import { formatNumericHours, formatTime } from "../common/util/formatter";
 import ReportFilter, { updateReportParams } from "./components/ReportFilter";
 import { useTranslation } from "../common/components/LocalizationProvider";
@@ -18,7 +14,6 @@ import ColumnSelect from "./components/ColumnSelect";
 import usePersistedState from "../common/util/usePersistedState";
 import { useCatch, useCatchCallback } from "../reactHelper";
 import useReportStyles from "./common/useReportStyles";
-import TableShimmer from "../common/components/TableShimmer";
 import fetchOrThrow from "../common/util/fetchOrThrow";
 import SelectField from "../common/components/SelectField";
 import exportExcel from "../common/util/exportExcel";
@@ -57,6 +52,7 @@ const GeofenceReportPage = () => {
   ]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [tablePage, setTablePage] = useState(0);
 
   const onShow = useCatchCallback(
     async ({ deviceIds, groupIds, from, to }) => {
@@ -126,6 +122,10 @@ const GeofenceReportPage = () => {
       breadcrumbs={["reportTitle", "sharedGeofences"]}
     >
       <div className={classes.header}>
+        <PageHeader
+          title="Geocercas"
+          subtitle="La información de tu flota, con contexto."
+        />
         <ReportFilter
           onShow={onShow}
           onExport={onExport}
@@ -158,34 +158,37 @@ const GeofenceReportPage = () => {
           />
         </ReportFilter>
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableCell>{t("sharedDevice")}</TableCell>
-            {columns.map((key) => (
-              <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            items.map((item) => (
-              <TableRow
-                key={`${item.deviceId}_${item.geofenceId}_${item.startTime}_${item.endTime}`}
-              >
-                <TableCell>
-                  {devices[item.deviceId]?.name || item.deviceId}
-                </TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={columns.length + 1} />
-          )}
-        </TableBody>
-      </Table>
+      <DataTable
+        columns={[
+          {
+            key: "device",
+            label: t("sharedDevice"),
+            render: (item) => devices[item.deviceId]?.name || item.deviceId,
+          },
+          ...columns.map((key) => ({
+            key,
+            label: t(columnsMap.get(key)),
+            sortable: false,
+            render: (item) => formatValue(item, key),
+          })),
+        ]}
+        rows={items
+          .slice(tablePage * 20, tablePage * 20 + 20)
+          .map((item, index) => ({
+            ...item,
+            __key: item.id || item.startPositionId || index,
+          }))}
+        rowKey="__key"
+        loading={loading}
+        total={items.length}
+        page={Math.min(
+          tablePage,
+          Math.max(0, Math.ceil(items.length / 20) - 1),
+        )}
+        onPageChange={setTablePage}
+        emptyTitle="Sin geocercas en este período"
+        emptySubtitle="Selecciona vehículos y ajusta las fechas para consultar tu flota."
+      />
     </PageLayout>
   );
 };

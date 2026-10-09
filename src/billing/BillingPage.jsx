@@ -1,3 +1,4 @@
+import PageHeader from "../common/components/v2/PageHeader";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,7 +11,6 @@ import {
   DialogTitle,
   MenuItem,
   TextField,
-  Typography,
 } from "@mui/material";
 import { billingRequest } from "./api";
 import KpiCards from "./KpiCards";
@@ -99,10 +99,11 @@ export default function BillingPage() {
     }
   };
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Cobro
-      </Typography>
+    <Box sx={{ p: { xs: 2, md: 5 } }}>
+      <PageHeader
+        title="Cobro"
+        subtitle="Control de ingresos y vigencias de tu operación"
+      />
       {feedback && (
         <Alert severity="success" sx={{ mb: 2 }}>
           {feedback}

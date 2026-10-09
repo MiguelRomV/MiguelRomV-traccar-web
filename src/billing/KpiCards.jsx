@@ -1,4 +1,6 @@
-import { Box, Card, CardContent, Typography } from "@mui/material";
+import { Box, CardContent, Typography } from "@mui/material";
+import Card from "../common/components/v2/Card";
+import { typography } from "../common/theme/v2/tokens";
 export default function KpiCards({ data }) {
   const cards = [
     [
@@ -24,10 +26,17 @@ export default function KpiCards({ data }) {
       }}
     >
       {cards.map(([label, value]) => (
-        <Card key={label}>
+        <Card
+          key={label}
+          padding={1}
+          sx={{
+            transition: "150ms ease-out",
+            "&:hover": { transform: "translateY(-2px)" },
+          }}
+        >
           <CardContent>
             <Typography color="text.secondary">{label}</Typography>
-            <Typography variant="h4" color="#0A76C4">
+            <Typography sx={typography.kpi} color="text.primary">
               {value}
             </Typography>
             <Typography variant="caption" color="text.secondary">

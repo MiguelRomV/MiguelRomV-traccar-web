@@ -1,16 +1,10 @@
+import DataTable from "../common/components/v2/DataTable";
+import PageHeader from "../common/components/v2/PageHeader";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTheme } from "@mui/material/styles";
-import {
-  IconButton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-} from "@mui/material";
-import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import { IconButton } from "@mui/material";
 import LocationSearchingIcon from "@mui/icons-material/LocationSearching";
 import RouteIcon from "@mui/icons-material/Route";
 import {
@@ -37,7 +31,6 @@ import useReportStyles from "./common/useReportStyles";
 import MapView from "../map/core/MapView";
 import MapRoutePath from "../map/MapRoutePath";
 import AddressValue from "../common/components/AddressValue";
-import TableShimmer from "../common/components/TableShimmer";
 import MapMarkers from "../map/MapMarkers";
 import MapCamera from "../map/MapCamera";
 import MapGeofence from "../map/MapGeofence";
@@ -88,6 +81,7 @@ const TripReportPage = () => {
   ]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [tablePage, setTablePage] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const [route, setRoute] = useState(null);
 
@@ -268,6 +262,10 @@ const TripReportPage = () => {
           </>
         )}
         <div className={classes.containerMain}>
+          <PageHeader
+            title="Viajes"
+            subtitle="La información de tu flota, con contexto."
+          />
           <div className={classes.header}>
             <ReportFilter
               onShow={onShow}
@@ -284,56 +282,59 @@ const TripReportPage = () => {
               />
             </ReportFilter>
           </div>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell className={classes.columnAction} />
-                <TableCell>{t("sharedDevice")}</TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {!loading ? (
-                items.map((item) => (
-                  <TableRow key={item.startPositionId}>
-                    <TableCell className={classes.columnAction} padding="none">
-                      <div className={classes.columnActionContainer}>
-                        {selectedItem === item ? (
-                          <IconButton
-                            size="small"
-                            onClick={() => setSelectedItem(null)}
-                          >
-                            <GpsFixedIcon fontSize="small" />
-                          </IconButton>
-                        ) : (
-                          <IconButton
-                            size="small"
-                            onClick={() => setSelectedItem(item)}
-                          >
-                            <LocationSearchingIcon fontSize="small" />
-                          </IconButton>
-                        )}
-                        <IconButton
-                          size="small"
-                          onClick={() => navigateToReplay(item)}
-                        >
-                          <RouteIcon fontSize="small" />
-                        </IconButton>
-                      </div>
-                    </TableCell>
-                    <TableCell>{devices[item.deviceId].name}</TableCell>
-                    {columns.map((key) => (
-                      <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableShimmer columns={columns.length + 2} startAction />
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              {
+                key: "actions",
+                label: "Mapa / ruta",
+                render: (item) => (
+                  <>
+                    <IconButton
+                      aria-label="Ver en mapa"
+                      onClick={() =>
+                        setSelectedItem(selectedItem === item ? null : item)
+                      }
+                    >
+                      <LocationSearchingIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      aria-label="Repetir ruta"
+                      onClick={() => navigateToReplay(item)}
+                    >
+                      <RouteIcon fontSize="small" />
+                    </IconButton>
+                  </>
+                ),
+              },
+              {
+                key: "device",
+                label: t("sharedDevice"),
+                render: (item) => devices[item.deviceId]?.name || item.deviceId,
+              },
+              ...columns.map((key) => ({
+                key,
+                label: t(columnsMap.get(key)),
+                sortable: false,
+                render: (item) => formatValue(item, key),
+              })),
+            ]}
+            rows={items
+              .slice(tablePage * 20, tablePage * 20 + 20)
+              .map((item, index) => ({
+                ...item,
+                __key: item.id || item.startPositionId || index,
+              }))}
+            rowKey="__key"
+            loading={loading}
+            total={items.length}
+            page={Math.min(
+              tablePage,
+              Math.max(0, Math.ceil(items.length / 20) - 1),
+            )}
+            onPageChange={setTablePage}
+            emptyTitle="Sin viajes en este período"
+            emptySubtitle="Selecciona vehículos y ajusta las fechas para consultar tu flota."
+          />
         </div>
       </div>
     </PageLayout>

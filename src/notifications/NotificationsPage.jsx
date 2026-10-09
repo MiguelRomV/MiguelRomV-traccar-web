@@ -1,3 +1,4 @@
+import PageHeader from "../common/components/v2/PageHeader";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import {
@@ -8,7 +9,6 @@ import {
   Paper,
   Tab,
   Tabs,
-  Typography,
 } from "@mui/material";
 import fetchOrThrow from "../common/util/fetchOrThrow";
 import VehicleList from "./components/VehicleList";
@@ -171,10 +171,11 @@ export default function NotificationsPage() {
     }
   };
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Notificaciones por Vehículo
-      </Typography>
+    <Box sx={{ p: { xs: 2, md: 5 } }}>
+      <PageHeader
+        title="Notificaciones"
+        subtitle="Alertas y comunicación de tu flota, en un solo lugar"
+      />
       {feedback && (
         <Alert severity={feedback.severity} sx={{ mb: 2 }}>
           {feedback.message}
@@ -189,7 +190,10 @@ export default function NotificationsPage() {
           data-testid="notifications-layout"
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "40% 60%" },
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "minmax(280px, 2fr) minmax(0,3fr)",
+            },
             gap: 2,
           }}
         >

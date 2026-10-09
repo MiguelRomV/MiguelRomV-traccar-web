@@ -1,3 +1,4 @@
+import EmptyState from "../common/components/v2/EmptyState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -159,7 +160,7 @@ const ReplayPage = () => {
   const current = positions[index];
 
   return (
-    <Box sx={{ height: "100%", bgcolor: "#F4F6F8" }}>
+    <Box sx={{ height: "100%", bgcolor: "background.default" }}>
       <MapView>
         <MapOverlay />
         <MapGeofence />
@@ -189,8 +190,8 @@ const ReplayPage = () => {
           bottom: desktop ? 12 : 0,
           width: desktop ? 320 : "100%",
           height: desktop ? "auto" : sheetExpanded ? "55vh" : "96px",
-          borderTopLeftRadius: desktop ? 0 : 16,
-          borderTopRightRadius: desktop ? 0 : 16,
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16,
           transition: "height 0.25s ease",
           zIndex: 3,
           display: "flex",
@@ -399,7 +400,10 @@ const ReplayPage = () => {
                 </Typography>
               </>
             ) : (
-              <Typography color="text.secondary">Sin datos</Typography>
+              <EmptyState
+                title="Explora una ruta"
+                subtitle="Selecciona un vehículo y un período para ver su recorrido."
+              />
             )}
           </Box>
         )}

@@ -12,8 +12,13 @@ export default makeStyles()((theme) => ({
   },
   containerMain: {
     overflow: "auto",
+    padding: theme.spacing(4),
   },
   header: {
+    padding: theme.spacing(2),
+    backgroundColor: theme.palette.background.paper,
+    borderRadius: 12,
+    marginBottom: theme.spacing(3),
     position: "sticky",
     left: 0,
     display: "flex",

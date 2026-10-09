@@ -1,14 +1,8 @@
+import DataTable from "../common/components/v2/DataTable";
+import PageHeader from "../common/components/v2/PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
-  IconButton,
-} from "@mui/material";
-import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import { IconButton } from "@mui/material";
 import LocationSearchingIcon from "@mui/icons-material/LocationSearching";
 import { useSelector } from "react-redux";
 import { useTheme } from "@mui/material/styles";
@@ -26,7 +20,6 @@ import ColumnSelect from "./components/ColumnSelect";
 import ResizeHandle from "./components/ResizeHandle";
 import { useCatch, useCatchCallback, useAsyncTask } from "../reactHelper";
 import useReportStyles from "./common/useReportStyles";
-import TableShimmer from "../common/components/TableShimmer";
 import {
   useAttributePreference,
   usePreference,
@@ -102,6 +95,7 @@ const EventReportPage = () => {
   const [items, setItems] = useState([]);
   const [positions, setPositions] = useState({});
   const [loading, setLoading] = useState(false);
+  const [tablePage, setTablePage] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const [position, setPosition] = useState(null);
 
@@ -298,6 +292,10 @@ const EventReportPage = () => {
           </>
         )}
         <div className={classes.containerMain}>
+          <PageHeader
+            title="Eventos"
+            subtitle="La información de tu flota, con contexto."
+          />
           <div className={classes.header}>
             <ReportFilter
               onShow={onShow}
@@ -356,50 +354,51 @@ const EventReportPage = () => {
               />
             </ReportFilter>
           </div>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell className={classes.columnAction} />
-                <TableCell>{t("sharedDevice")}</TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {!loading ? (
-                items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className={classes.columnAction} padding="none">
-                      {(item.positionId &&
-                        (selectedItem === item ? (
-                          <IconButton
-                            size="small"
-                            onClick={() => setSelectedItem(null)}
-                          >
-                            <GpsFixedIcon fontSize="small" />
-                          </IconButton>
-                        ) : (
-                          <IconButton
-                            size="small"
-                            onClick={() => setSelectedItem(item)}
-                          >
-                            <LocationSearchingIcon fontSize="small" />
-                          </IconButton>
-                        ))) ||
-                        ""}
-                    </TableCell>
-                    <TableCell>{devices[item.deviceId].name}</TableCell>
-                    {columns.map((key) => (
-                      <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableShimmer columns={columns.length + 2} />
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            columns={[
+              {
+                key: "actions",
+                label: "Mapa",
+                render: (item) => (
+                  <IconButton
+                    aria-label="Ver en mapa"
+                    onClick={() =>
+                      setSelectedItem(selectedItem === item ? null : item)
+                    }
+                  >
+                    <LocationSearchingIcon fontSize="small" />
+                  </IconButton>
+                ),
+              },
+              {
+                key: "device",
+                label: t("sharedDevice"),
+                render: (item) => devices[item.deviceId]?.name || item.deviceId,
+              },
+              ...columns.map((key) => ({
+                key,
+                label: t(columnsMap.get(key)),
+                sortable: false,
+                render: (item) => formatValue(item, key),
+              })),
+            ]}
+            rows={items
+              .slice(tablePage * 20, tablePage * 20 + 20)
+              .map((item, index) => ({
+                ...item,
+                __key: item.id || item.startPositionId || index,
+              }))}
+            rowKey="__key"
+            loading={loading}
+            total={items.length}
+            page={Math.min(
+              tablePage,
+              Math.max(0, Math.ceil(items.length / 20) - 1),
+            )}
+            onPageChange={setTablePage}
+            emptyTitle="Sin eventos en este período"
+            emptySubtitle="Selecciona vehículos y ajusta las fechas para consultar tu flota."
+          />
         </div>
       </div>
     </PageLayout>
