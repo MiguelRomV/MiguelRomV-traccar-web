@@ -105,3 +105,11 @@ Miguel abrió la sesión autenticada en el navegador integrado y autorizó conti
 Doce pruebas backend/conversor aprobadas y lint/build globales antes del commit. Persisten avisos no fatales de sprites/cartografía e imágenes de vehículos que se cargan de forma asíncrona. El navegador integrado permite revisar logs; no se afirma haber capturado un panel Network de Chrome externo.
 
 Pendientes de producto observados: el formulario de comandos de la ficha del mapa sigue siendo legacy y debe unificarse con las confirmaciones de Comandos; al recargar un enlace de Replay con fechas, el filtro visual puede indicar Hoy aunque la URL consulte otro período. Se documentan sin ampliar esta corrección a una reescritura de flujos. Sin push ni deploy; producción y archivos protegidos intactos.
+
+## Ajustes finales solicitados — 09/10/2026
+
+### Ajuste 3 — Dispositivos en Ajustes
+
+Completado: ruta `/settings/devices` y menú exclusivos de administrator, DataTable v2, preview por fila, estado y última posición. Modal de 640 px con los 13 tipos (tres columnas, quinta fila para el tipo 13), siete colores y preview de 200 px. PUT nativo a Traccar con lectura previa para conservar todos los atributos y actualización inmediata de Redux. Los atributos persistidos tienen prioridad sobre preferencias antiguas del navegador; se mantiene el cache por tipo/color.
+
+Verificación automatizada en Chrome: 13 opciones, cambio Pickup/Rojo, guardar, conservación de atributo ajeno y navegación al mapa sin recarga con feature pickup/#E53935. La prueba intercepta el PUT y usa datos sintéticos: no certifica por sí sola escritura real en Postgres. Capturas `ajustes-dispositivos.png` y `ajustes-editar-apariencia.png`. Sin errores de runtime. Lint/build globales comprobados antes del commit; los 13 untracked originales permanecen intactos.

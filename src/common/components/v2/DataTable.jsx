@@ -25,6 +25,7 @@ export default function DataTable({
   emptyTitle,
   emptySubtitle,
   rowSx,
+  onRowClick,
 }) {
   const [sort, setSort] = useState(null);
   const ordered = useMemo(
@@ -81,7 +82,12 @@ export default function DataTable({
                   </TableRow>
                 ))
               : ordered.map((row) => (
-                  <TableRow hover key={row[rowKey]} sx={rowSx?.(row)}>
+                  <TableRow
+                    hover
+                    key={row[rowKey]}
+                    sx={rowSx?.(row)}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  >
                     {columns.map((c) => (
                       <TableCell key={c.key}>
                         {c.render ? c.render(row) : row[c.key]}
@@ -120,4 +126,5 @@ DataTable.propTypes = {
   emptyTitle: PropTypes.string,
   emptySubtitle: PropTypes.string,
   rowSx: PropTypes.func,
+  onRowClick: PropTypes.func,
 };

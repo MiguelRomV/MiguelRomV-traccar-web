@@ -1,5 +1,6 @@
 const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
 const AdminUsersPage = lazy(() => import("./settings/v2/UsersPage"));
+const AppearanceDevicesPage = lazy(() => import("./settings/v2/DevicesPage"));
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -203,6 +204,14 @@ const Navigation = () => {
               element={<Navigate to="/settings/account" replace />}
             />
             <Route path="account" element={<AccountPage />} />
+            <Route
+              path="devices"
+              element={
+                <AdminRoute>
+                  <AppearanceDevicesPage />
+                </AdminRoute>
+              }
+            />
             <Route
               path="users"
               element={

@@ -91,13 +91,13 @@ const MapPositionMarkers = ({
     }
     const meta = vehicleMeta[position.deviceId] || {};
     const vehicleColor =
-      meta.color ||
       device.attributes?.vehicleColor ||
+      meta.color ||
       vehicleColors[position.deviceId] ||
       "#0A76C4";
     let requestedVehicleType =
-      meta.type ||
       device.attributes?.vehicleType ||
+      meta.type ||
       device.attributes?.iconType ||
       mapIconKey(device.category);
     if (requestedVehicleType === "car") requestedVehicleType = "sedan";
