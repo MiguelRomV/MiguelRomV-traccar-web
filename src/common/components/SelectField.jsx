@@ -114,11 +114,12 @@ const SelectField = ({
                 if (!tagValue.length) {
                   return null;
                 }
+                const { key, ...itemProps } = getItemProps({ index: 0 });
                 return (
                   <>
                     <Chip
-                      key={keyGetter(tagValue[0])}
-                      {...getItemProps({ index: 0 })}
+                      key={keyGetter(tagValue[0]) || key}
+                      {...itemProps}
                       label={titleGetter(tagValue[0])}
                       size="small"
                       sx={{ minWidth: 0 }}

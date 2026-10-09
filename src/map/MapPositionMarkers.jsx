@@ -13,18 +13,7 @@ import { fromMapCoordinates } from "./core/mapUtil";
 import { useTranslation } from "../common/components/LocalizationProvider";
 import useVehicleImages, { vehicleColorSafe } from "./core/useVehicleImages";
 
-const vehicleTypes = new Set([
-  "sedan",
-  "suv",
-  "pickup",
-  "van",
-  "truck_light",
-  "truck_heavy",
-  "bus",
-  "motorcycle",
-  "bicycle",
-  "person",
-]);
+import { normalizeVehicleType } from "./core/vehicleIcons";
 
 const MapPositionMarkers = ({
   positions,
@@ -113,9 +102,7 @@ const MapPositionMarkers = ({
       mapIconKey(device.category);
     if (requestedVehicleType === "car") requestedVehicleType = "sedan";
     if (requestedVehicleType === "truck") requestedVehicleType = "truck_light";
-    const vehicleType = vehicleTypes.has(requestedVehicleType)
-      ? requestedVehicleType
-      : "sedan";
+    const vehicleType = normalizeVehicleType(requestedVehicleType);
     const colorSafe = vehicleColorSafe(vehicleColor);
     console.log(
       "Icon-image resuelto para device:",

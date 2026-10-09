@@ -82,11 +82,7 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const DeviceList = ({
-  devices,
-  hiddenDeviceIds = [],
-  setHiddenDeviceIds,
-}) => {
+const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
   const { classes } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();

@@ -6,6 +6,7 @@ import useMapLayer from "./core/useMapLayer";
 import { useAttributePreference } from "../common/util/preferences";
 import { useCatchCallback } from "../reactHelper";
 import { findFonts, toMapCoordinates } from "./core/mapUtil";
+export { applyVehicleColor } from "./core/vehicleIcons";
 
 const onMouseEnter = () => (map.getCanvas().style.cursor = "pointer");
 const onMouseLeave = () => (map.getCanvas().style.cursor = "");

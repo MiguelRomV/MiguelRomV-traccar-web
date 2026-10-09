@@ -8,7 +8,7 @@ const useCurrentRole = () => {
       ? MANAGER
       : user?.attributes?.role === VIEWER
         ? VIEWER
-        : ADMIN;
+        : VIEWER;
   return {
     role,
     can: (action) =>

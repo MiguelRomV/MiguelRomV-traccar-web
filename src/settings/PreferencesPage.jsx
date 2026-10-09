@@ -42,6 +42,7 @@ import { sessionActions } from "../store";
 import { useAdministrator, useRestriction } from "../common/util/permissions";
 import useSettingsStyles from "./common/useSettingsStyles";
 import fetchOrThrow from "../common/util/fetchOrThrow";
+import LanguagePage from "../pages/LanguagePage";
 
 const deviceFields = [
   { id: "name", name: "sharedName" },
@@ -118,6 +119,14 @@ const PreferencesPage = () => {
       menu={<SettingsMenu />}
       breadcrumbs={["settingsTitle", "sharedPreferences"]}
     >
+      <Accordion>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Typography>{t("navigationLanguage")}</Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <LanguagePage />
+        </AccordionDetails>
+      </Accordion>
       <Container maxWidth="xs" className={classes.container}>
         {!readonly && (
           <>

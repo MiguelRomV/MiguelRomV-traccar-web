@@ -23,6 +23,10 @@ yarn-error.log*
 # Backups locales VigilaTeh
 *.bak
 *.bak-*
+*.dump
+*.bundle
+whatsapp-qr-*.png
+work/test-fixture.json
 .backup-original/
 .env.local~
 vigilateh-build.tar.gz

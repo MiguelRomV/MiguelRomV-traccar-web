@@ -139,7 +139,7 @@ const DeviceRow = ({
           checked={selected}
           onClick={(event) => event.stopPropagation()}
           onChange={select}
-          inputProps={{ "aria-label": item.name }}
+          slotProps={{ input: { "aria-label": item.name } }}
         />
         <span
           className={classes.vehicleIcon}

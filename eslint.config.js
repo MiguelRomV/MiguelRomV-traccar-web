@@ -7,9 +7,19 @@ import globals from "globals";
 
 export default [
   {
-    ignores: ["build/**", "switcher.js", "theme.js", "vite.config.js"],
+    ignores: [
+      "build/**",
+      "src/_archived/**",
+      "switcher.js",
+      "theme.js",
+      "vite.config.js",
+    ],
   },
   js.configs.recommended,
+  {
+    files: ["**/*.cjs"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   eslintReact.configs.recommended,
   importConfigs["flat/recommended"],
   {
@@ -34,6 +44,7 @@ export default [
       },
     },
     rules: {
+      "no-restricted-imports": ["error", { patterns: ["**/_archived/**"] }],
       "no-prototype-builtins": "off",
       "import-x/no-unresolved": [
         "warn",

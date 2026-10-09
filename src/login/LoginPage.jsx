@@ -10,6 +10,11 @@ import {
   Snackbar,
   IconButton,
   Tooltip,
+  Alert,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from "@mui/material";
 import CountryFlag from "react-country-flag";
 import { makeStyles } from "tss-react/mui";
@@ -84,6 +89,17 @@ const LoginPage = () => {
   }));
 
   const [failed, setFailed] = useState(false);
+  const [suspended, setSuspended] = useState(false);
+  const supportUrl = /^(mailto:|https:\/\/)/.test(
+    import.meta.env.VITE_SUPPORT_URL || "",
+  )
+    ? import.meta.env.VITE_SUPPORT_URL
+    : undefined;
+  const logSuccess = () => {
+    void fetch("/api/billing/auth/log-success", { method: "POST" }).catch(
+      () => {},
+    );
+  };
 
   const [email, setEmail] = usePersistedState("loginEmail", "");
   const [password, setPassword] = useState("");
@@ -131,6 +147,7 @@ const LoginPage = () => {
       });
       if (response.ok) {
         const user = await response.json();
+        logSuccess();
         generateLoginToken();
         dispatch(sessionActions.updateUser(user));
         const target = window.sessionStorage.getItem("postLogin") || "/";
@@ -142,6 +159,22 @@ const LoginPage = () => {
       ) {
         setCodeEnabled(true);
       } else {
+        if ([400, 401].includes(response.status)) {
+          try {
+            const check = await fetch("/api/billing/auth/check", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ username: email }),
+            });
+            if (
+              check.status === 403 &&
+              (await check.json()).error === "account_suspended"
+            )
+              setSuspended(true);
+          } catch {
+            /* Login failure remains visible even when billing is unavailable. */
+          }
+        }
         throw Error(await response.text());
       }
     } catch {
@@ -156,6 +189,7 @@ const LoginPage = () => {
     );
     if (response.ok) {
       const user = await response.json();
+      logSuccess();
       dispatch(sessionActions.updateUser(user));
       navigate("/");
     } else if (response.status === 401) {
@@ -308,6 +342,22 @@ const LoginPage = () => {
           </div>
         )}
       </div>
+      <Dialog open={suspended} onClose={() => setSuspended(false)}>
+        <DialogTitle sx={{ color: "error.main" }}>
+          Cuenta Suspendida
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity="error">
+            Tu cuenta ha vencido. Contacta soporte para restablecer el servicio.
+          </Alert>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSuspended(false)}>Cerrar</Button>
+          <Button href={supportUrl} disabled={!supportUrl}>
+            Contactar soporte
+          </Button>
+        </DialogActions>
+      </Dialog>
       <QrCodeDialog open={showQr} onClose={() => setShowQr(false)} />
       <Snackbar
         open={!!announcement && !announcementShown}

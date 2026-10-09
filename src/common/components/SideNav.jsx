@@ -2,53 +2,33 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Badge, IconButton, Tooltip, Typography } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
+import RouteIcon from "@mui/icons-material/Route";
 import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
-import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
-import BusinessCenterOutlinedIcon from "@mui/icons-material/BusinessCenterOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import LanguageOutlinedIcon from "@mui/icons-material/LanguageOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import { sessionActions } from "../../store";
 import { nativePostMessage } from "./NativeInterface";
 import { useTranslation } from "./LocalizationProvider";
 import logo from "../../resources/images/logo-vigilateh.png";
-import useCurrentRole from "../auth/useCurrentRole";
 
 export const navigationItems = [
   { value: "map", href: "/", label: "mapTitle", icon: MapOutlinedIcon },
-  {
-    value: "dashboard",
-    href: "/dashboard",
-    label: "Dashboard",
-    icon: DashboardOutlinedIcon,
-  },
-  {
-    value: "crm",
-    href: "/crm",
-    label: "crmTitle",
-    icon: BusinessCenterOutlinedIcon,
-  },
-  {
-    value: "settings",
-    href: "/settings/preferences",
-    label: "settingsTitle",
-    icon: TuneOutlinedIcon,
-  },
-  {
-    value: "events",
-    href: "/reports/events",
-    label: "reportEvents",
-    icon: NotificationsNoneOutlinedIcon,
-  },
+  { value: "replay", href: "/replay", label: "reportReplay", icon: RouteIcon },
   {
     value: "notifications",
     href: "/notifications",
     label: "vehicleNotificationsTitle",
     icon: NotificationsNoneOutlinedIcon,
+  },
+  {
+    value: "reports",
+    href: "/reports",
+    label: "reportTitle",
+    icon: AssessmentOutlinedIcon,
   },
   {
     value: "commands",
@@ -57,22 +37,16 @@ export const navigationItems = [
     icon: SendOutlinedIcon,
   },
   {
-    value: "reports",
-    href: "/reports/combined",
-    label: "reportTitle",
-    icon: AssessmentOutlinedIcon,
+    value: "settings",
+    href: "/settings/preferences",
+    label: "settingsTitle",
+    icon: TuneOutlinedIcon,
   },
   {
     value: "billing",
     href: "/billing",
     label: "navigationBilling",
     icon: AccountBalanceWalletOutlinedIcon,
-  },
-  {
-    value: "language",
-    href: "/language",
-    label: "navigationLanguage",
-    icon: LanguageOutlinedIcon,
   },
 ];
 
@@ -151,7 +125,6 @@ const SideNav = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.session.user);
   const socket = useSelector((state) => state.session.socket);
-  const { can } = useCurrentRole();
   const selected = (item) =>
     item.href === "/"
       ? location.pathname === "/"
@@ -164,7 +137,7 @@ const SideNav = () => {
       </div>
       <div className={classes.items}>
         {navigationItems
-          .filter((item) => can(item.value))
+          .filter((item) => item.value !== "billing" || user.administrator)
           .map((item) => {
             const Icon = item.icon;
             return (

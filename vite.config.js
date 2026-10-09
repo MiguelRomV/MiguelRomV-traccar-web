@@ -8,9 +8,10 @@ export default defineConfig(() => ({
   server: {
     port: 3001,
     proxy: {
-      "/api/crm": "http://localhost:8090",
-      "/api/socket": "ws://localhost:8082",
-      "/api": "http://localhost:8082",
+      "/api/billing": "http://localhost:8090",
+      "/api/commands/history": "http://localhost:8090",
+      "/api/socket": { target: "ws://127.0.0.1:18082", ws: true },
+      "/api": "http://127.0.0.1:18082",
     },
   },
   build: {

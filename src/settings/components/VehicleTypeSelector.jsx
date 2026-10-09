@@ -2,40 +2,10 @@ import { Box, ButtonBase, Typography } from "@mui/material";
 import VehicleIcon3D from "../../common/components/VehicleIcon3D";
 import { useTranslation } from "../../common/components/LocalizationProvider";
 
-const types = [
-  "sedan",
-  "suv",
-  "pickup",
-  "van",
-  "truck_light",
-  "truck_heavy",
-  "bus",
-  "motorcycle",
-  "bicycle",
-  "person",
-];
-const colors = [
-  "#0A76C4",
-  "#E53935",
-  "#43A047",
-  "#FB8C00",
-  "#8E24AA",
-  "#212121",
-  "#FFFFFF",
-];
-const labels = {
-  sedan: "vehicleTypeSedan",
-  suv: "vehicleTypeSuv",
-  pickup: "vehicleTypePickup",
-  van: "vehicleTypeVan",
-  truck_light: "vehicleTypeTruckLight",
-  truck_heavy: "vehicleTypeTruckHeavy",
-  bus: "vehicleTypeBus",
-  motorcycle: "vehicleTypeMotorcycle",
-  bicycle: "vehicleTypeBicycle",
-  person: "vehicleTypePerson",
-};
-
+import {
+  vehicleTypes as types,
+  vehicleColors as colors,
+} from "../../map/core/vehicleIcons";
 const VehicleTypeSelector = ({
   value = "sedan",
   color = "#0A76C4",
@@ -63,7 +33,9 @@ const VehicleTypeSelector = ({
             }}
           >
             <VehicleIcon3D type={type} color={color} size={48} />
-            <Typography variant="caption">{t(labels[type])}</Typography>
+            <Typography variant="caption">
+              {type.replaceAll("-", " ")}
+            </Typography>
           </ButtonBase>
         ))}
       </Box>

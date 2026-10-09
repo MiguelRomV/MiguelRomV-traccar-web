@@ -1,0 +1,43 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export async function migrate(pool) {
+  const client = await pool.connect();
+  try {
+    await client.query("SELECT pg_advisory_lock(762021)");
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT NOW())",
+    );
+    for (const name of ["003_billing.sql", "004_command_history.sql"]) {
+      const prior = await client.query(
+        "SELECT 1 FROM schema_migrations WHERE name=$1",
+        [name],
+      );
+      if (prior.rowCount) continue;
+      const sql = await fs.readFile(
+        path.join(
+          path.dirname(fileURLToPath(import.meta.url)),
+          "migrations",
+          name,
+        ),
+        "utf8",
+      );
+      // The migration owns BEGIN/COMMIT; register inside that same transaction.
+      await client.query(
+        sql.replace(
+          /COMMIT;\s*$/,
+          "INSERT INTO schema_migrations(name) VALUES ('" +
+            name +
+            "'); COMMIT;",
+        ),
+      );
+    }
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    await client.query("SELECT pg_advisory_unlock(762021)");
+    client.release();
+  }
+}

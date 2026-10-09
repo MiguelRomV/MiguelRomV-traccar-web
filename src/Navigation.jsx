@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import MainPage from "./main/MainPage";
 import App from "./App";
 import Loader from "./common/components/Loader";
@@ -12,8 +12,6 @@ import fetchOrThrow from "./common/util/fetchOrThrow";
 import useCurrentRole from "./common/auth/useCurrentRole";
 import { ADMIN, MANAGER, VIEWER } from "./common/auth/roles";
 
-const CombinedReportPage = lazy(() => import("./reports/CombinedReportPage"));
-const PositionsReportPage = lazy(() => import("./reports/PositionsReportPage"));
 const ServerPage = lazy(() => import("./settings/ServerPage"));
 const UsersPage = lazy(() => import("./settings/UsersPage"));
 const DevicePage = lazy(() => import("./settings/DevicePage"));
@@ -28,9 +26,6 @@ const EventReportPage = lazy(() => import("./reports/EventReportPage"));
 const GeofenceReportPage = lazy(() => import("./reports/GeofenceReportPage"));
 const ReplayPage = lazy(() => import("./other/ReplayPage"));
 const TripReportPage = lazy(() => import("./reports/TripReportPage"));
-const StopReportPage = lazy(() => import("./reports/StopReportPage"));
-const SummaryReportPage = lazy(() => import("./reports/SummaryReportPage"));
-const ChartReportPage = lazy(() => import("./reports/ChartReportPage"));
 const DriversPage = lazy(() => import("./settings/DriversPage"));
 const DriverPage = lazy(() => import("./settings/DriverPage"));
 const CalendarsPage = lazy(() => import("./settings/CalendarsPage"));
@@ -45,7 +40,6 @@ const MaintenancesPage = lazy(() => import("./settings/MaintenancesPage"));
 const MaintenancePage = lazy(() => import("./settings/MaintenancePage"));
 const CommandsPage = lazy(() => import("./settings/CommandsPage"));
 const CommandPage = lazy(() => import("./settings/CommandPage"));
-const StatisticsPage = lazy(() => import("./reports/StatisticsPage"));
 const LoginPage = lazy(() => import("./login/LoginPage"));
 const RegisterPage = lazy(() => import("./login/RegisterPage"));
 const ResetPasswordPage = lazy(() => import("./login/ResetPasswordPage"));
@@ -58,7 +52,6 @@ const CommandDevicePage = lazy(() => import("./settings/CommandDevicePage"));
 const CommandGroupPage = lazy(() => import("./settings/CommandGroupPage"));
 const ChangeServerPage = lazy(() => import("./login/ChangeServerPage"));
 const DevicesPage = lazy(() => import("./settings/DevicesPage"));
-const ScheduledPage = lazy(() => import("./reports/ScheduledPage"));
 const DeviceConnectionsPage = lazy(
   () => import("./settings/DeviceConnectionsPage"),
 );
@@ -68,21 +61,12 @@ const GroupConnectionsPage = lazy(
 const UserConnectionsPage = lazy(
   () => import("./settings/UserConnectionsPage"),
 );
-const LogsPage = lazy(() => import("./reports/LogsPage"));
 const SharePage = lazy(() => import("./settings/SharePage"));
 const AnnouncementPage = lazy(() => import("./settings/AnnouncementPage"));
 const EmulatorPage = lazy(() => import("./other/EmulatorPage"));
 const StreamPage = lazy(() => import("./other/StreamPage"));
-const AuditPage = lazy(() => import("./reports/AuditPage"));
 const NavigationCommandsPage = lazy(() => import("./pages/CommandsPage"));
-const BillingPage = lazy(() => import("./pages/BillingPage"));
-const LanguagePage = lazy(() => import("./pages/LanguagePage"));
-const DashboardPage = lazy(() => import("./dashboard/DashboardPage"));
-const CrmPage = lazy(() => import("./crm/CrmPage"));
-const CrmDealsBoard = lazy(() => import("./crm/DealsBoard"));
-const CrmTicketsPage = lazy(() => import("./crm/TicketsPage"));
-const CrmRemindersPage = lazy(() => import("./crm/RemindersPage"));
-const CrmInvoicesPage = lazy(() => import("./crm/InvoicesPage"));
+const BillingPage = lazy(() => import("./billing/BillingPage"));
 const ServicesPage = lazy(() => import("./services/ServicesPage"));
 const DeliveriesPage = lazy(() => import("./deliveries/DeliveriesPage"));
 const ExpensesPage = lazy(() => import("./expenses/ExpensesPage"));
@@ -100,6 +84,10 @@ const RoleRoute = ({ roles, children }) => {
   return roles.includes(role) ? children : <Navigate to="/" replace />;
 };
 
+const AdminRoute = ({ children }) => {
+  const user = useSelector((state) => state.session.user);
+  return user?.administrator ? children : <Navigate to="/" replace />;
+};
 const Navigation = () => {
   const dispatch = useDispatch();
   const { setLocalLanguage } = useLocalization();
@@ -167,54 +155,8 @@ const Navigation = () => {
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
-          <Route
-            path="dashboard"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <DashboardPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="crm"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <CrmPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="crm/deals"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <CrmDealsBoard />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="crm/tickets"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <CrmTicketsPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="crm/reminders"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <CrmRemindersPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="crm/invoices"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <CrmInvoicesPage />
-              </RoleRoute>
-            }
-          />
+          <Route path="dashboard" element={<Navigate to="/" replace />} />
+          <Route path="crm/*" element={<Navigate to="/" replace />} />
           <Route
             path="services"
             element={
@@ -280,12 +222,23 @@ const Navigation = () => {
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
           <Route path="commands" element={<NavigationCommandsPage />} />
-          <Route path="billing" element={<BillingPage />} />
-          <Route path="language" element={<LanguagePage />} />
+          <Route
+            path="billing"
+            element={
+              <AdminRoute>
+                <BillingPage />
+              </AdminRoute>
+            }
+          />
+          <Route path="language" element={<Navigate to="/" replace />} />
           <Route path="notifications" element={<VehicleNotificationsPage />} />
           <Route path="notifications/whatsapp" element={<WhatsAppConfig />} />
 
           <Route path="settings">
+            <Route
+              index
+              element={<Navigate to="/settings/preferences" replace />}
+            />
             <Route path=":type/:id/share" element={<SharePage />} />
             <Route
               path="accumulators/:deviceId"
@@ -339,19 +292,36 @@ const Navigation = () => {
             <Route path="user" element={<UserPage />} />
           </Route>
 
+          <Route
+            path="events"
+            element={<Navigate to="/reports/events" replace />}
+          />
           <Route path="reports">
-            <Route path="combined" element={<CombinedReportPage />} />
-            <Route path="chart" element={<ChartReportPage />} />
+            <Route index element={<Navigate to="/reports/events" replace />} />
+            <Route
+              path="combined"
+              element={<Navigate to="/reports" replace />}
+            />
+            <Route path="chart" element={<Navigate to="/reports" replace />} />
             <Route path="events" element={<EventReportPage />} />
             <Route path="geofences" element={<GeofenceReportPage />} />
-            <Route path="route" element={<PositionsReportPage />} />
-            <Route path="stops" element={<StopReportPage />} />
-            <Route path="summary" element={<SummaryReportPage />} />
+            <Route path="route" element={<Navigate to="/replay" replace />} />
+            <Route path="stops" element={<Navigate to="/reports" replace />} />
+            <Route
+              path="summary"
+              element={<Navigate to="/reports" replace />}
+            />
             <Route path="trips" element={<TripReportPage />} />
-            <Route path="scheduled" element={<ScheduledPage />} />
-            <Route path="statistics" element={<StatisticsPage />} />
-            <Route path="audit" element={<AuditPage />} />
-            <Route path="logs" element={<LogsPage />} />
+            <Route
+              path="scheduled"
+              element={<Navigate to="/reports" replace />}
+            />
+            <Route
+              path="statistics"
+              element={<Navigate to="/reports" replace />}
+            />
+            <Route path="audit" element={<Navigate to="/reports" replace />} />
+            <Route path="logs" element={<Navigate to="/reports" replace />} />
           </Route>
         </Route>
       </Routes>

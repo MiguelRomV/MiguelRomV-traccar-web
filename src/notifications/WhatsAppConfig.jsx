@@ -112,6 +112,26 @@ const WhatsAppConfig = () => {
 
   const putUser = useCallback(
     async (updatedUser) => {
+      const current = await (
+        await fetchOrThrow(`/api/users/${updatedUser.id}`)
+      ).json();
+      const keys = [
+        "whatsappEnabled",
+        "whatsappEvents",
+        "whatsappDevices",
+        "whatsappActivatedAt",
+        "whatsappExpiresAt",
+      ];
+      const changes = Object.fromEntries(
+        keys
+          .filter((key) => Object.hasOwn(updatedUser.attributes, key))
+          .map((key) => [key, updatedUser.attributes[key]]),
+      );
+      updatedUser = {
+        ...current,
+        phone: updatedUser.phone,
+        attributes: { ...current.attributes, ...changes },
+      };
       const response = await fetchOrThrow(`/api/users/${updatedUser.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -288,6 +308,14 @@ const WhatsAppConfig = () => {
   };
 
   const save = async () => {
+    if (enabled && !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      setFeedback({
+        severity: "error",
+        message:
+          "Usa un número internacional válido, por ejemplo + seguido del código de país y número.",
+      });
+      return;
+    }
     if (enabled && selectedDevices.length === 0) {
       setFeedback({
         severity: "error",
