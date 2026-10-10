@@ -29,6 +29,7 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
         { type: "engineStop" },
         { type: "positionSingle" },
         { type: "custom" },
+        { type: "apn" },
       ]);
     if (url.includes("/api/commands/send?deviceId="))
       return Response.json([
@@ -94,6 +95,38 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
       (await send("client", { deviceId: 8, type: "engineStop" })).status,
       409,
     );
+    assert.equal(
+      (
+        await send("client", {
+          deviceId: 7,
+          type: "setSpeedLimit",
+          attributes: { speed: 80 },
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (await send("admin", { deviceId: 7, type: "apn", attributes: {} }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (
+        await send("client", {
+          deviceId: 7,
+          type: "engineStop",
+          attributes: {},
+        })
+      ).status,
+      200,
+    );
+    assert(
+      calls.some(
+        (c) =>
+          c.sql.includes("INSERT INTO tc_command_history") &&
+          c.args[3] === "Fixture",
+      ),
+    );
     const accepted = await send("client", {
       deviceId: 7,
       type: "positionSingle",
@@ -104,7 +137,7 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
     assert(calls.some((c) => c.sql.includes("status='sent'")));
     assert.equal(
       upstream.filter((c) => c.url.endsWith("/api/commands/send")).length,
-      1,
+      3,
     );
   } finally {
     await new Promise((resolve) => server.close(resolve));

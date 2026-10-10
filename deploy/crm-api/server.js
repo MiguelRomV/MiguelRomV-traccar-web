@@ -33,6 +33,8 @@ const app = createApp({
       process.env.TRACCAR_URL || "http://vigilateh-local-traccar:8082"
     ).replace(/\/$/, ""),
     serviceToken: process.env.TRACCAR_SERVICE_TOKEN,
+    serviceAdminEmail: process.env.SERVICE_ADMIN_EMAIL,
+    serviceAdminPassword: process.env.SERVICE_ADMIN_PASSWORD,
     allowSessionAdminActions:
       process.env.ALLOW_SESSION_ADMIN_ACTIONS === "true",
     dryRun: process.env.DRY_RUN !== "false",
@@ -44,6 +46,7 @@ const app = createApp({
     trustProxy: process.env.TRUST_PROXY || false,
   },
 });
+await app.locals.commandService.warm();
 app.listen(Number(process.env.PORT || 8090), "0.0.0.0", () =>
   console.log("VigilaTeh sidecar ready"),
 );

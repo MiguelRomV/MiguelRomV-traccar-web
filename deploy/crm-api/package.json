@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "migrate": "node migrate-cli.js",
-    "test": "node --test api.test.js"
+    "test": "node --test *.test.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

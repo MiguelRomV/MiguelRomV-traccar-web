@@ -1,3 +1,4 @@
+import { createCommandService } from "./command-service.js";
 import express from "express";
 import { createHash } from "node:crypto";
 import { registerAccountRoutes } from "./accounts.js";
@@ -50,6 +51,12 @@ export const mrrExpression =
 
 export function createApp({ pool, config, request = fetch }) {
   const app = express();
+  const commandService = createCommandService({
+    config,
+    request,
+    warn: config.onServiceWarning,
+  });
+  app.locals.commandService = commandService;
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy || false);
   app.use(express.json({ limit: "32kb" }));
@@ -497,7 +504,11 @@ export function createApp({ pool, config, request = fetch }) {
     const deviceId = id(req.body.deviceId),
       type = text(req.body.type, 64);
     const advanced = !quickTypes.has(type) || Boolean(req.body.textChannel);
-    if (advanced && !req.user.administrator) {
+    if (
+      advanced &&
+      !req.user.administrator &&
+      req.user.attributes?.role !== "MANAGER"
+    ) {
       await pool.query(
         "INSERT INTO tc_login_audit(user_id,device_type,success,user_agent) VALUES($1,$2,false,$3)",
         [
@@ -533,6 +544,8 @@ export function createApp({ pool, config, request = fetch }) {
         "positionPeriodic",
         "setConnection",
         "setSpeedLimit",
+        "apn",
+        "server",
       ].includes(type)
     )
       throw failure(400, "Unsupported advanced command");
@@ -584,7 +597,7 @@ export function createApp({ pool, config, request = fetch }) {
       ],
     );
     try {
-      await traccar("/api/commands/send", req.auth, {
+      await commandService.send(traccar, req.auth, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

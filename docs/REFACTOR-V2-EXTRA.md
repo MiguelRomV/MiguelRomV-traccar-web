@@ -263,3 +263,17 @@ Entorno final disponible en http://localhost:3001: frontend /, Traccar :18082/ap
 Pendiente con sesión real de Miguel: aprobación visual del pack, persistencia de apariencia al recargar y comparación autenticada de /api/positions (el GET sin sesión devuelve 401). No se presenta el QA interceptado como validación de datos reales. Para VL110C: confirmar modelo/firmware, obtener trama GPS original y revisar filtros efectivos con el operador; SMS WHERE#/STATUS#/CONFIG# requieren confirmación de compatibilidad del firmware. No se inventan valores de altitud ni se recomienda una key inexistente.
 
 Escaneo de secretos del diff completo desde 5d971c86: sin claves privadas, JWT ni credenciales detectadas. El único hallazgo IPv4 es loopback local en este reporte, revisado como no secreto. Guards del sidecar confirmados: DRY_RUN=true y Evolution inaccesible en 127.0.0.1:1.
+
+## Hardening pre-deploy — 10 de octubre de 2026
+
+Base b42916b8; rama refactor-v2-integral. Orden: gateway → kill switch → BFF. Solo local, sin push/deploy ni acceso a producción. Los 13 untracked originales se preservan; puerta omitida por autorización explícita del operador. E: 5,275,758,592 bytes; Docker revisado sin podas.
+
+### Tarea 1 — Gateway de comandos
+
+Handler obligatorio mantiene validaciones de dispositivo, estado online, política por usuario/dispositivo, tipos soportados y atributos. Clientes no pueden enviar comandos avanzados; ADMIN/MANAGER autorizados siguen sujetos a permisos del dispositivo y flags readonly/limitCommands. apn/server solo pasan si Traccar los declara soportados. Historial registra nombre e id del cliente validado, nunca identidad del body.
+
+Nuevo servicio autentica por SERVICE_ADMIN_EMAIL/SERVICE_ADMIN_PASSWORD, mantiene JSESSIONID en memoria durante seis horas y renueva ante 401. Login simultáneo deduplicado; errores de transporte no se reintentan para evitar comandos duplicados. Servicio configurado inválido falla cerrado. Si falta configuración, fallback temporal a credencial del cliente validado, con advertencia sin secretos. Pendiente SOLO para producción: Miguel crea service@vigilateh.local como administrador y guarda contraseña aleatoria en su gestor; no se creó usuario ni se generó/copió ninguna credencial de producción.
+
+Plantilla deploy/nginx/commands-gateway.conf intercepta exactamente /api/commands/send. No aplicada: el cierre del acceso directo público requiere ese routing y Traccar ligado a loopback en el deploy posterior. Local Vite ya enruta esa ruta al sidecar.
+
+Diez tests backend pasan: anónimo, cliente avanzado, dispositivo ajeno/offline, comandos permitidos, identidad del historial, servicio/cache/refresh/fallback y errores. Chrome ejecutó POST contra el handler real con upstream/DB aislados: 403 y auditoría confirmados. Captura gateway-commands-403.png; cero comandos a GPS reales. Lint/build/PWA verdes antes del commit.
