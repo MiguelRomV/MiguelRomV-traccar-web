@@ -34,6 +34,9 @@ const app = createApp({
   config: {
     production: process.env.NODE_ENV === "production",
     publicOrigin: process.env.PUBLIC_ORIGIN,
+    evolutionUrl: process.env.EVOLUTION_URL,
+    evolutionApiKey: process.env.EVOLUTION_API_KEY,
+    evolutionInstance: process.env.EVOLUTION_INSTANCE || "vigilateh",
     traccarUrl: (
       process.env.TRACCAR_URL || "http://vigilateh-local-traccar:8082"
     ).replace(/\/$/, ""),

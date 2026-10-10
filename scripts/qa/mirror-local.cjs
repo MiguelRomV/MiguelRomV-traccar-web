@@ -131,6 +131,11 @@ async function run() {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/");
   await page.getByLabel("Crear cuenta espejo de la selección").waitFor();
+  if (process.argv.includes("--whatsapp-only")) {
+    await whatsappQa(page, owner);
+    assert.deepEqual(errors, []);
+    return;
+  }
   if (process.argv.includes("--help-only")) {
     await helpQa(page, owner);
     assert.deepEqual(errors, []);
@@ -205,6 +210,26 @@ async function run() {
       .waitFor();
   }
   await publicPage.locator(".maplibregl-marker").waitFor();
+  // Wait for viewport tiles, not merely a style JSON/marker. Vector providers
+  // can mount the marker several seconds before drawing the basemap.
+  await publicPage
+    .waitForResponse(
+      (r) =>
+        /\/(?:\d+)\/(?:\d+)\/(?:\d+)(?:\.[a-z0-9]+)?$/i.test(
+          new URL(r.url()).pathname,
+        ) && r.ok(),
+    )
+    .catch(() =>
+      assert(
+        tileResponses.some(
+          (r) =>
+            r.status === 200 &&
+            /\/(?:\d+)\/(?:\d+)\/(?:\d+)(?:\.[a-z0-9]+)?$/i.test(
+              new URL(r.request.url()).pathname,
+            ),
+        ),
+      ),
+    );
   await publicPage.waitForTimeout(1200);
   await publicPage.screenshot({
     path: path.join(out, "mirror-vista-publica.png"),
@@ -551,6 +576,200 @@ async function helpQa(page, owner) {
     persistsReloadNavigation: true,
     mobile375: true,
     hiddenOnLoginAndMirror: true,
+  };
+}
+async function whatsappQa(page, owner) {
+  await page.goto(base + "/settings/account");
+  await page.getByRole("heading", { name: "Mi Cuenta", exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("Estado de WhatsApp", { exact: true }).count(),
+    0,
+  );
+  await page.screenshot({
+    path: path.join(out, "whatsapp-status-non-admin.png"),
+  });
+  assert.equal(
+    (await owner.request.get(base + "/api/admin/whatsapp/status")).status(),
+    403,
+  );
+  assert.equal(
+    (await owner.request.post(base + "/api/admin/whatsapp/reconnect")).status(),
+    403,
+  );
+  const anonymous = await browser.newContext();
+  assert.equal(
+    (await anonymous.request.get(base + "/api/admin/whatsapp/status")).status(),
+    401,
+  );
+  await anonymous.close();
+  await pool.query(
+    "UPDATE tc_users SET administrator=true WHERE id=$1 AND email=$2",
+    [userId, email],
+  );
+  const admin = await browser.newContext({
+    viewport: { width: 1500, height: 1100 },
+  });
+  assert.equal(
+    (
+      await admin.request.post(base + "/api/session", {
+        form: { email, password },
+      })
+    ).status(),
+    200,
+  );
+  const actual = await admin.request.get(base + "/api/admin/whatsapp/status");
+  assert.equal(actual.status(), 200);
+  assert.equal((await actual.json()).evolutionReachable, false);
+  const p = await admin.newPage();
+  await p.clock.install();
+  await p.goto(base + "/settings/account");
+  await p.getByText("Evolution no responde", { exact: true }).waitFor();
+  await p
+    .getByText("Estado de WhatsApp", { exact: true })
+    .scrollIntoViewIfNeeded();
+  await p.screenshot({
+    path: path.join(out, "whatsapp-status-local-guard.png"),
+  });
+  let state = "open",
+    statusCalls = 0,
+    reconnectCalls = 0;
+  // Explicit UI fixtures only: do not contact an actual Evolution session.
+  const makeQr = createRequire(path.join(repo, "package.json"))(
+    "qrcode-generator",
+  );
+  const code = makeQr(0, "M");
+  code.addData("VIGILATEH LOCAL QA - NOT A WHATSAPP SESSION");
+  code.make();
+  const fixturePng = await p.evaluate(
+    (data) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          canvas.getContext("2d").drawImage(img, 0, 0);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = reject;
+        img.src = data;
+      }),
+    code.createDataURL(8, 4),
+  );
+  await admin.route("**/api/admin/whatsapp/status", (route) => {
+    statusCalls++;
+    return route.fulfill({
+      json: {
+        state,
+        number: "2382192708",
+        instanceName: "vigilateh",
+        lastCheck: new Date().toISOString(),
+        evolutionReachable: true,
+        message: state === "open" ? "Conectado" : "Desconectado",
+      },
+    });
+  });
+  await admin.route("**/api/admin/whatsapp/reconnect", (route) => {
+    reconnectCalls++;
+    return route.fulfill({ json: { qr: fixturePng, expiresIn: 60 } });
+  });
+  await p.reload();
+  await p.getByText("Conectado", { exact: true }).waitFor();
+  await p.evaluate(() => {
+    const label = document.createElement("div");
+    label.textContent =
+      "QA LOCAL: estado y QR simulados; no es una sesión real";
+    Object.assign(label.style, {
+      position: "fixed",
+      top: "0",
+      right: "0",
+      padding: "8px",
+      background: "#fff3cd",
+      color: "#0A192F",
+      zIndex: 99999,
+    });
+    document.body.append(label);
+  });
+  await p
+    .getByText("Estado de WhatsApp", { exact: true })
+    .scrollIntoViewIfNeeded();
+  await p.screenshot({ path: path.join(out, "whatsapp-status-connected.png") });
+  state = "close";
+  await p.getByLabel("Actualizar estado de WhatsApp").click();
+  await p
+    .getByText("Desconectado — los mensajes de alertas no se envían", {
+      exact: true,
+    })
+    .waitFor();
+  await p.screenshot({
+    path: path.join(out, "whatsapp-status-disconnected.png"),
+  });
+  await p
+    .getByRole("button", { name: "Reconectar WhatsApp", exact: true })
+    .click();
+  await p.getByAltText("Código QR para vincular WhatsApp").waitFor();
+  await p.getByText(/Este código expira en/).waitFor();
+  await p.screenshot({ path: path.join(out, "whatsapp-reconnect-modal.png") });
+  const before = statusCalls;
+  state = "open";
+  await p
+    .getByText("WhatsApp reconectado correctamente.", { exact: true })
+    .waitFor({ timeout: 17000 });
+  assert(statusCalls > before);
+  assert.equal(
+    await p.getByAltText("Código QR para vincular WhatsApp").count(),
+    0,
+  );
+  state = "close";
+  await p.getByLabel("Actualizar estado de WhatsApp").click();
+  await p
+    .getByRole("button", { name: "Reconectar WhatsApp", exact: true })
+    .click();
+  await p.getByAltText("Código QR para vincular WhatsApp").waitFor();
+  const generated = reconnectCalls;
+  const refreshedQr = p.waitForResponse((r) =>
+    r.url().endsWith("/api/admin/whatsapp/reconnect"),
+  );
+  await p.clock.fastForward(45000);
+  await refreshedQr;
+  await p.waitForFunction(() =>
+    document.querySelector('img[alt="Código QR para vincular WhatsApp"]'),
+  );
+  assert(reconnectCalls > generated);
+  await p.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const hiddenCalls = statusCalls;
+  await p.clock.fastForward(30000);
+  assert.equal(statusCalls, hiddenCalls);
+  await p.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await p.waitForResponse((r) =>
+    r.url().endsWith("/api/admin/whatsapp/status"),
+  );
+  await p.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await p.goto(base + "/login");
+  const unmounted = statusCalls;
+  await p.clock.fastForward(30000);
+  assert.equal(statusCalls, unmounted);
+  results.whatsapp = {
+    nonAdminHiddenAnd403: true,
+    anonymous401: true,
+    realLocalGuardUnknown: true,
+    uiStatesAndQrFixtures: true,
+    autoCloseWithin15s: true,
+    qrRefresh45s: true,
+    hiddenPauseAndUnmountCleanup: true,
+    reconnectCalls,
   };
 }
 (async () => {

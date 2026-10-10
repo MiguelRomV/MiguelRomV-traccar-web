@@ -28,6 +28,7 @@ import { useToast } from "../../common/components/v2/Toast";
 import { logout } from "../../common/components/SideNav";
 import { sessionActions } from "../../store";
 import PasswordStrength from "./PasswordStrength";
+import WhatsappStatusCard from "./WhatsappStatusCard";
 import { api, strongPassword, roleLabel } from "./api";
 function parseAgent(agent = "") {
   const os = /android/i.test(agent)
@@ -228,6 +229,7 @@ export default function AccountPage() {
               </Button>
             </Stack>
           </Card>
+          {user.administrator === true && <WhatsappStatusCard />}
           <Card>
             <SectionTitle
               title="Sesión actual"

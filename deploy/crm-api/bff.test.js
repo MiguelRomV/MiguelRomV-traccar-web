@@ -26,6 +26,27 @@ test("BFF epoch binds credentials, rejects missing/stale/forged cookies and cann
       401,
     );
     assert.equal((await get(a)).status, 200);
+    assert.equal(
+      (await fetch(f.url + "/api/admin/whatsapp/status")).status,
+      401,
+    );
+    assert.equal(
+      (
+        await fetch(f.url + "/api/admin/whatsapp/status", {
+          headers: { Cookie: a },
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await fetch(f.url + "/api/admin/whatsapp/reconnect", {
+          method: "POST",
+          headers: { Cookie: a },
+        })
+      ).status,
+      403,
+    );
     const revoked = await fetch(f.url + "/api/billing/auth/revoke-others", {
       method: "POST",
       headers: { Cookie: a },

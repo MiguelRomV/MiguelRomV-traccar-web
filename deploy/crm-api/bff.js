@@ -252,6 +252,12 @@ export function createBff({ pool, config, request = fetch }) {
         return next();
       await authorize(req);
       if (
+        (req.path === "/api/admin/whatsapp" ||
+          req.path.startsWith("/api/admin/whatsapp/")) &&
+        req.user.administrator !== true
+      )
+        throw failure(403, "administrator_required");
+      if (
         req.path === "/api/billing/auth/revoke-others" &&
         req.method === "POST"
       ) {

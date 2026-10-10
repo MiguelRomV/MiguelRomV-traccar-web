@@ -1,5 +1,6 @@
 import { createBff } from "./bff.js";
 import { registerMirrorRoutes } from "./mirror.js";
+import { registerWhatsappRoutes } from "./whatsapp.js";
 import { createCommandService } from "./command-service.js";
 import express from "express";
 import { createHash } from "node:crypto";
@@ -202,6 +203,7 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
 
+  registerWhatsappRoutes(app, { authenticate, admin, config, request, rate });
   registerMirrorRoutes(app, {
     pool,
     authenticate,
