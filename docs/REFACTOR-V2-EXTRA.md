@@ -452,3 +452,46 @@ Verificación backend: 19 tests aprobados, incluidos 401/403, guard BFF explíci
 Capturas inspeccionadas: whatsapp-status-connected.png, whatsapp-status-disconnected.png, whatsapp-reconnect-modal.png, whatsapp-status-non-admin.png y extra whatsapp-status-local-guard.png. Lint cero warnings y build/PWA verdes antes del commit.
 
 **Estado real y pendiente operativo:** se conserva EVOLUTION_URL local inaccesible (guard 127.0.0.1:1); EVOLUTION_API_KEY no está configurada y EVOLUTION_INSTANCE usa el default vigilateh. No se cambiaron esos guards para hablar con producción. Por tanto, no se certifica si el número real está conectado ni se ha escaneado un QR real. Para validar con Miguel se requiere Evolution local autorizado/configurado y estar frente al teléfono antes de generar el QR real; esa prueba queda pendiente. No se enviaron mensajes ni se creó/reinició una instancia real.
+
+### Vulnerabilidades npm — estado 2026-10-10 (Tarea 3)
+
+Diagnóstico de solo lectura con `npm audit --omit=dev --json` en raíz y deploy/crm-api (equivalente actual de --production), `npm ls`, revisión del código instalado/llamadas de la aplicación, advisories oficiales y consulta de versiones publicadas. Audit termina con exit 1 porque encuentra vulnerabilidades: no es un fallo de lint/build. No se ejecutó audit fix, no hubo overrides, upgrades/downgrades ni cambios a lockfiles por esta tarea.
+
+Resultado producción: frontend **4 paquetes afectados: 1 alta, 2 moderadas, 1 baja**; sidecar **3 altas**. Estas cifras son paquetes, no fallos independientes: exceljs hereda uuid, y HPM/micromatch heredan braces. Hay siete advisories únicos entre ambos árboles. La cifra histórica de 10 del árbol frontend completo incluía dependencias de desarrollo y no se presenta como si hubiera sido corregida al excluirlas.
+
+Rutas instaladas:
+
+- exceljs 4.4.0 → archiver 5.3.2 → archiver-utils 2.1.0 → glob 7.2.3 → minimatch 3.1.5 → brace-expansion 1.1.18.
+- exceljs 4.4.0 → archiver 5.3.2 → readdir-glob 1.1.3 → minimatch 5.1.9 → brace-expansion 2.1.4.
+- jspdf 4.2.1 → dompurify 3.4.15.
+- exceljs 4.4.0 → uuid 8.3.2.
+- http-proxy-middleware 3.0.7 → micromatch 4.0.8 → braces 3.0.3.
+
+| Advisory y severidad | Paquete/ruta | Parche compatible disponible | Alcance de input / producción actual | Decisión recomendada |
+| --- | --- | --- | --- | --- |
+| [GHSA-q2hr-2g5m-vwhr](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr), moderada: expansión cuadrática | Dos ramas brace-expansion anteriores | Sí: 1.1.21 / 2.1.7, publicadas y de la misma major | Instalado bajo dependencia prod. El exportador usa ExcelJS browser + writeBuffer, no patrones glob del cliente. Sin ruta conocida hacia expand(pattern) desde una celda o nombre de reporte; inferencia de la revisión, no garantía universal. | **FIX**: actualizar transitivas compatibles y validar exportación en una tarea de actualización. No aplicado en esta revisión. |
+| [GHSA-qhr7-859c-m2p7](https://github.com/advisories/GHSA-qhr7-859c-m2p7), alta: recursión de grupos | Mismas dos ramas brace-expansion | Sí; versiones anteriores cubren también este advisory | Mismo alcance; una futura API de archivos/globs sí requeriría revaluación. | **FIX**, mismo cambio compatible propuesto. |
+| [GHSA-6j4f-fj2g-mc7p](https://github.com/advisories/GHSA-6j4f-fj2g-mc7p), alta: parseCommaParts recursivo | Mismas dos ramas brace-expansion | Sí; versiones anteriores cubren también este advisory | Mismo alcance; no hay glob de usuario en el exportador actual. | **FIX**, mismo cambio propuesto; no contar como tres actualizaciones distintas. |
+| [GHSA-p98j-92pf-mc4p](https://github.com/advisories/GHSA-p98j-92pf-mc4p), baja: hooks afterSanitize + IN_PLACE | jspdf → dompurify | Sí: 3.4.16, misma major, publicada | Dependencia prod. No hay llamadas IN_PLACE ni hooks afterSanitize en src; PDF usa text/autoTable, no doc.html. Input de reportes existe, pero no entra en el mecanismo vulnerable observado. | **FIX**: subir DOMPurify compatible y comprobar PDF. No aplicado. |
+| [GHSA-6688-9rhm-gjv2](https://github.com/advisories/GHSA-6688-9rhm-gjv2), baja: rawtext root con IN_PLACE | Misma rama DOMPurify | Sí: 3.4.16 | Misma revisión; no se reutiliza un nodo IN_PLACE como HTML. | **FIX**, misma actualización propuesta. |
+| [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq), moderada según npm | exceljs → uuid; exceljs aparece moderado por herencia | No dentro de uuid 8; parche ≥11.1.1 cambia major. Audit propone exceljs 3.4.0, un downgrade mayor que no se recomienda. | ExcelJS instalado llama exclusivamente uuidv4() sin argumentos en cf-rule-ext-xform; el advisory afecta v3/v5/v6 con buffer/offset externo. No se halló ese flujo en la aplicación. | **ACEPTAR** el riesgo residual para este uso concreto, con evidencia y revaluación si cambian UUID/exports. No ocultar el finding ni forzar downgrade. |
+| [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm), alta | HPM → micromatch → braces; tres paquetes reportados por la misma causa | No hay parche publicado para braces afectado. Audit propone HPM 0.2.0, downgrade mayor incompatible; descartado. | Código de servidor prod. HPM usa filtro fijo por defecto `/`; su matcher hace comparación de prefijo y solo llama micromatch si el **patrón de configuración** es glob. URL/path del cliente no se convierte en patrón. No hay patrones de cliente en configuración actual. Inferencia de no exposición del mecanismo bajo ese contrato; la dependencia vulnerable permanece instalada. | **MONITOREAR** upstream y revisar antes de deploy. Mantener filtro fijo/función, no introducir glob no confiable. Si se abre esa entrada, **FIX** de arquitectura/filtro antes de habilitarla. |
+
+Evidencia de alcance: src/common/util/exportExcel.js crea Workbook y usa xlsx.writeBuffer; package.json de ExcelJS apunta al build browser. exportPDF.js usa texto/autoTable. cf-rule-ext-xform instalado usa uuidv4 sin buffers. path-filter.js instalado distingue filtro de prefijo y patrón glob; configuración BFF no entrega globs. Estas conclusiones son sobre el código local revisado, no un pentest completo ni certificación de producción. Tests HTTP/WS, exportaciones y URL anidada de la corrida de hardening siguen como evidencia de regresión, no sustituyen los parches recomendados.
+
+El análisis no elimina vulnerabilidades: quedan recomendados los FIX compatibles de brace-expansion y DOMPurify, la aceptación acotada de uuid y el seguimiento de braces/HPM. Una futura actualización deberá producir su propio diff/lockfile, repetir npm audit y validar XLSX/PDF/proxy antes de publicarse. Lint/build verdes certifican compilación y reglas de código, no ausencia de findings npm.
+
+### Cierre de pendientes finales
+
+| Tarea | Estado local | Commit |
+| --- | --- | --- |
+| 1 · Tiles | Completada: proveedor compartido, Referer solo origen y cero 403 en Chrome | 68036541 |
+| 2 · Ayuda | Completada con 34 preguntas autorizadas; respuestas editoriales pendientes | 0c1f729e |
+| 4 · WhatsApp | Implementada y probada; sesión real/escaneo pendientes por guard local | 6d2b026b |
+| 3 · npm | Diagnóstico y decisiones documentados; sin modificar dependencias | Cuarto commit de esta entrega |
+
+Regresión final: 15 tests frontend/utilidades + 19 backend aprobados; Chrome verificó reapertura de espejos sin sesión, Replay público, eventos, revocar/expirar, compartir y ayuda (incluye offline/teclado). Capturas de tiles ahora esperan recursos de viewport antes de capturar; se inspeccionaron con calles y marcador visibles. Se generaron las dos capturas de tiles y cuatro de WhatsApp requeridas, más el estado local con guard; capturas previas de ayuda/espejos actualizadas.
+
+Pendientes delimitados: completar respuestas, revisión mensual centralizada de búsquedas/votos, teclado virtual de celular real, conexión/escaneo real en Evolution local autorizado y las actualizaciones de seguridad recomendadas. No se ha hecho push/deploy ni usado producción. El entorno permanece en http://localhost:3001; sidecar :8090 y Traccar local :18082. Los documentos untracked originales quedan fuera de los cuatro commits.
+
+Comprobación de cierre: frontend, /api/server, /api/crm/health y /help/content.json → 200; /api/devices y /api/admin/whatsapp/status anónimos → 401. SQL de limpieza: cero usuarios QA y cero dispositivos QA. E: 5,275,758,592 bytes, siempre por encima de 5 GB; sin podas ni cambios a openintel-*. Escaneo del diff desde a033f0f2: sin claves privadas, JWT ni credenciales literales detectadas; tres IPv4 revisadas, todas loopback de fixtures/guard local. Cuarto commit limitado al reporte de diagnóstico; ambos lockfiles intactos en la revisión npm. Lint cero warnings y build/PWA verdes antes de cada uno de los cuatro commits.
