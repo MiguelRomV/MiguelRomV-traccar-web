@@ -418,3 +418,21 @@ Causa: MirrorMap imponía OSM raster independientemente del proveedor principal;
 Las peticiones de recursos cartográficos usan referrerPolicy=origin y credentials=omit. Así se envía solo http://localhost:3001/, nunca /mirror/:token; las API espejo y la página conservan no-referrer. No se intenta falsificar Referer/User-Agent con headers prohibidos del navegador. Atribución conservada.
 
 Verificación: test de selección de proveedor compartido (OSM/LocationIQ/MapTiler/custom) y parámetros de privacidad; Chrome incógnito con proveedor real, 41 respuestas, cero 403, Referer limitado al origen, zoom/pan/selección operativos. Capturas mirror-tiles-fix.png y mirror-tiles-consola.png; esta última muestra un diagnóstico de respuestas reales por host/status, no una captura inventada de DevTools. Lint cero warnings y build/PWA verdes antes del commit. Replay público ya certificado en la entrega anterior; se volverá a ejecutar la regresión completa al cierre.
+
+### Tarea 2 — Ayuda alineada y detalles finales
+
+Miguel autorizó expresamente conservar las 34 preguntas y ajustar los ejemplos, ya que la especificación detallada pegada no contiene una lista exhaustiva. Se conservan siete categorías, IDs slug únicos, order/active y respuestas placeholder; se alinearon corte de motor, sinónimos y No puedo iniciar sesión. Listado final:
+
+- **Uso del Mapa (5)**: Cómo ver la ubicación en tiempo real; Cómo seleccionar uno o varios vehículos; Cómo cambiar el tipo, color y tamaño del icono; Cómo crear y consultar una geocerca; Qué significan los estados del vehículo.
+- **Envío de Comandos (5)**: ¿Cómo envío el comando de corte de motor?; Cómo volver a habilitar el motor; Por qué un comando aparece rechazado; Cómo consultar el historial de comandos; Qué hacer si un comando no llega.
+- **Cuentas Espejo (5)**: Cómo generar un enlace de rastreo temporal; Cómo elegir vehículos o grupos para compartir; Cómo establecer la vigencia del enlace; Cómo revocar un enlace compartido; Qué hacer si el enlace no abre.
+- **Eventos y Alertas (4)**: Cómo consultar las alertas del vehículo; Cómo configurar notificaciones; Qué significa una alerta de desconexión; Cómo filtrar eventos por fecha y vehículo.
+- **Reportes (5)**: Cómo consultar y reproducir un recorrido; Cómo descargar un reporte Excel; Cómo consultar viajes y detenciones; Por qué no se muestra la altitud; Cómo interpretar velocidad y distancia.
+- **Pagos y Facturación (4)**: Cómo consultar mi plan y fecha de vencimiento; Cómo registrar o verificar un pago; Qué ocurre si mi cuenta está suspendida; Cómo solicitar ayuda sobre una factura.
+- **Problemas Comunes (6)**: No puedo iniciar sesión; Cómo cambiar mi contraseña; Cómo cerrar otras sesiones; Qué hacer si el mapa no carga; Qué hacer si la ubicación no se actualiza; Cómo contactar a soporte.
+
+JSON fuente: src/help/content.json. prebuild sincroniza public/help/content.json; el widget consulta /help/content.json al montar, valida estructura/IDs y usa cache local o JSON incluido si falla. Para cambiar respuestas sin recompilar la aplicación, editar el archivo servido help/content.json del entorno correspondiente; actualizar también la fuente antes del siguiente build para no sobrescribir los cambios. Se aplican al volver a cargar el widget; no hay editor remoto ni publicación automática. Esqueleto durante carga, aviso offline con contenido guardado, panel ajustado a visualViewport y desplazamiento por teclado móvil. Soporte incluye la consulta cuando no hubo resultados.
+
+Contadores mensuales de consultas fallidas/votos solo en este navegador (localStorage, máximo 200 claves), sin usuario, IP ni sesión y con redacción de emails/URLs/números/tokens habituales. No se transmiten al servidor. No es un dashboard agregado de todos los clientes ni anonimato garantizado para nombres que alguien escriba libremente; la revisión centralizada queda como mejora pendiente.
+
+Verificado en Chrome: búsqueda/sinónimos, soporte con consulta, caché/aviso offline, acordeones por teclado, foco/Esc, persistencia y 375 px. Capturas de ayuda actualizadas. Pruebas de contenido/búsqueda pasan, lint cero warnings y build/PWA verdes. Teclado virtual de un celular real pendiente de comprobación del operador.

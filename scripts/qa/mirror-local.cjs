@@ -428,7 +428,7 @@ async function helpQa(page, owner) {
   assert(await panel.isVisible());
   await search.fill("cortar motor");
   const question = panel.getByRole("button", {
-    name: "Cómo detener el motor de forma segura",
+    name: "¿Cómo envío el comando de corte de motor?",
   });
   await question.waitFor();
   assert((await panel.locator("mark").count()) > 0);
@@ -436,11 +436,11 @@ async function helpQa(page, owner) {
   await page.screenshot({ path: path.join(out, "help-busqueda.png") });
   await question.click();
   await panel
-    .locator("#help-answer-comandos-1")
+    .locator("#help-answer-comandos-como-envio-el-comando-de-corte-de-motor")
     .getByText("[Contenido pendiente — Miguel editará]", { exact: true })
     .waitFor();
   await panel
-    .getByLabel("No me sirvió: Cómo detener el motor de forma segura", {
+    .getByLabel("No me sirvió: ¿Cómo envío el comando de corte de motor?", {
       exact: true,
     })
     .click();
@@ -473,6 +473,16 @@ async function helpQa(page, owner) {
     .getByText("No encontramos nada con esa búsqueda", { exact: true })
     .waitFor();
   assert(await support.isVisible());
+  assert(
+    new URL(await support.getAttribute("href")).searchParams
+      .get("text")
+      .includes("zqvxnp0123456789"),
+  );
+  await owner.setOffline(true);
+  await panel
+    .getByText(/Sin conexión. Puedes consultar la ayuda guardada/)
+    .waitFor();
+  await owner.setOffline(false);
   await panel.getByLabel("Limpiar búsqueda").click();
   await panel.getByRole("button", { name: /Uso del Mapa/ }).focus();
   await page.keyboard.press("Enter");
@@ -537,6 +547,7 @@ async function helpQa(page, owner) {
     outsideMapInteractive: true,
     escFocus: true,
     keyboardAccordions: true,
+    offlineCacheAndMissingSearchSupport: true,
     persistsReloadNavigation: true,
     mobile375: true,
     hiddenOnLoginAndMirror: true,

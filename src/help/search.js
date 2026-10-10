@@ -41,8 +41,8 @@ export function officeOpen(date = new Date()) {
     hour = Number(parts.find((p) => p.type === "hour").value);
   return weekday !== "Sun" && hour >= 9 && hour < 18;
 }
-export const supportUrl = (user, section) =>
+export const supportUrl = (user, section, missingQuery = "") =>
   "https://wa.me/525612033478?text=" +
   encodeURIComponent(
-    `Hola, necesito ayuda con VigilaTeh. Usuario: ${user || "Usuario"}. Pantalla: ${section}`,
+    `Hola, necesito ayuda con VigilaTeh. Usuario: ${user || "Usuario"}. Pantalla: ${section}${missingQuery ? `. Busqué sin encontrar: ${missingQuery.slice(0, 160)}` : ""}`,
   );

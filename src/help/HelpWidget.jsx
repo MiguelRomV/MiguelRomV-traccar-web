@@ -5,6 +5,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Box,
   Button,
   Chip,
@@ -12,6 +13,7 @@ import {
   IconButton,
   InputAdornment,
   Paper,
+  Skeleton,
   Stack,
   TextField,
   Tooltip,
@@ -20,7 +22,8 @@ import {
 import Close from "@mui/icons-material/Close";
 import Search from "@mui/icons-material/Search";
 import ExpandMore from "@mui/icons-material/ExpandMore";
-import content from "./content.json";
+import bundledContent from "./content.json";
+import { validContent, recordHelpMetric } from "./contentLoader";
 import { helpIndex, normalize, officeOpen, supportUrl } from "./search";
 import { colors, shadows } from "../common/theme/v2/tokens";
 import "./HelpWidget.css";
@@ -81,11 +84,79 @@ export default function HelpWidget() {
     [now, setNow] = useState(() => new Date());
   const buttonRef = useRef(null),
     searchRef = useRef(null);
-  const index = useMemo(() => helpIndex(content), []);
+  const [content, setContent] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem("vigilateh:help-content"));
+      return validContent(cached) ? cached : bundledContent;
+    } catch {
+      return bundledContent;
+    }
+  });
+  const [loading, setLoading] = useState(true),
+    [offline, setOffline] = useState(!navigator.onLine),
+    [visibleHeight, setVisibleHeight] = useState(
+      () => window.visualViewport?.height || window.innerHeight,
+    );
+  const index = useMemo(() => helpIndex(content), [content]);
+  const [keyboardBottom, setKeyboardBottom] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/help/content.json", {
+      signal: controller.signal,
+      cache: "no-cache",
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("content unavailable");
+        const value = await r.json();
+        if (!validContent(value)) throw new Error("invalid content");
+        setContent(value);
+        try {
+          localStorage.setItem("vigilateh:help-content", JSON.stringify(value));
+        } catch {
+          /* optional cache */
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    const connection = () => setOffline(!navigator.onLine),
+      resize = () => {
+        const viewport = window.visualViewport;
+        setVisibleHeight(viewport?.height || window.innerHeight);
+        setKeyboardBottom(
+          viewport
+            ? Math.max(
+                0,
+                window.innerHeight - viewport.height - viewport.offsetTop,
+              )
+            : 0,
+        );
+      };
+    window.addEventListener("online", connection);
+    window.addEventListener("offline", connection);
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
+    return () => {
+      controller.abort();
+      window.removeEventListener("online", connection);
+      window.removeEventListener("offline", connection);
+      window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
+    };
+  }, []);
   const results = useMemo(
     () => (debounced.trim() ? index.search(normalize(debounced.trim())) : []),
     [index, debounced],
   );
+  useEffect(() => {
+    if (!debounced.trim() || results.length || loading) return undefined;
+    const timer = setTimeout(
+      () => recordHelpMetric("missing", debounced),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [debounced, results.length, loading]);
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), 150);
     return () => clearTimeout(timer);
@@ -121,7 +192,11 @@ export default function HelpWidget() {
     location.pathname === "/login"
   )
     return null;
-  const support = supportUrl(user.name, location.pathname);
+  const support = supportUrl(
+    user.name,
+    location.pathname,
+    debounced.trim() && !results.length ? debounced : "",
+  );
   const questionView = (q, matches) => (
     <Accordion
       key={q.id}
@@ -173,7 +248,10 @@ export default function HelpWidget() {
             aria-label={`Sí me sirvió: ${q.question}`}
             aria-pressed={votes[q.id] === "yes"}
             size="small"
-            onClick={() => setVotes({ ...votes, [q.id]: "yes" })}
+            onClick={() => {
+              setVotes({ ...votes, [q.id]: "yes" });
+              recordHelpMetric("yes", q.id);
+            }}
           >
             👍
           </Button>
@@ -181,7 +259,10 @@ export default function HelpWidget() {
             aria-label={`No me sirvió: ${q.question}`}
             aria-pressed={votes[q.id] === "no"}
             size="small"
-            onClick={() => setVotes({ ...votes, [q.id]: "no" })}
+            onClick={() => {
+              setVotes({ ...votes, [q.id]: "no" });
+              recordHelpMetric("no", q.id);
+            }}
           >
             👎
           </Button>
@@ -238,9 +319,9 @@ export default function HelpWidget() {
           sx={{
             position: "fixed",
             right: { xs: 0, md: 20 },
-            bottom: { xs: 0, md: 88 },
+            bottom: { xs: keyboardBottom, md: 88 },
             width: { xs: "100%", md: 380 },
-            height: { xs: "85dvh", md: 520 },
+            height: { xs: visibleHeight * 0.85, md: 520 },
             maxHeight: { md: "calc(100dvh - 108px)" },
             zIndex: 1200,
             borderRadius: { xs: "16px 16px 0 0", md: "16px" },
@@ -304,7 +385,19 @@ export default function HelpWidget() {
             sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1 }}
             aria-live="polite"
           >
-            {debounced.trim() ? (
+            {offline && (
+              <Alert severity="info">
+                Sin conexión. Puedes consultar la ayuda guardada; WhatsApp
+                requiere internet.
+              </Alert>
+            )}
+            {loading ? (
+              <Stack spacing={1} sx={{ p: 2 }}>
+                {[1, 2, 3, 4].map((n) => (
+                  <Skeleton key={n} height={48} />
+                ))}
+              </Stack>
+            ) : debounced.trim() ? (
               results.length ? (
                 results.map(({ item, matches }) => (
                   <Box key={item.id}>

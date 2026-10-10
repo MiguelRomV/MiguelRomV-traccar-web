@@ -45,6 +45,7 @@
   },
   "scripts": {
     "start": "vite --host",
+    "prebuild": "node scripts/sync-help-content.js",
     "build": "vite build",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.svg",
     "lint": "eslint --max-warnings 0 .",

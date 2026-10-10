@@ -6,7 +6,7 @@
       "icon": "map",
       "questions": [
         {
-          "id": "mapa-1",
+          "id": "mapa-como-ver-la-ubicacion-en-tiempo-real",
           "question": "Cómo ver la ubicación en tiempo real",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["live", "ubicación", "gps"],
@@ -14,7 +14,7 @@
           "active": true
         },
         {
-          "id": "mapa-2",
+          "id": "mapa-como-seleccionar-uno-o-varios-vehiculos",
           "question": "Cómo seleccionar uno o varios vehículos",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["selección", "lista", "unidades"],
@@ -22,7 +22,7 @@
           "active": true
         },
         {
-          "id": "mapa-3",
+          "id": "mapa-como-cambiar-el-tipo-color-y-tamano-del-icono",
           "question": "Cómo cambiar el tipo, color y tamaño del icono",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["apariencia", "iconos"],
@@ -30,7 +30,7 @@
           "active": true
         },
         {
-          "id": "mapa-4",
+          "id": "mapa-como-crear-y-consultar-una-geocerca",
           "question": "Cómo crear y consultar una geocerca",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["zona", "geocerca", "perímetro"],
@@ -38,7 +38,7 @@
           "active": true
         },
         {
-          "id": "mapa-5",
+          "id": "mapa-que-significan-los-estados-del-vehiculo",
           "question": "Qué significan los estados del vehículo",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["online", "sin señal", "detenido"],
@@ -53,15 +53,23 @@
       "icon": "commands",
       "questions": [
         {
-          "id": "comandos-1",
-          "question": "Cómo detener el motor de forma segura",
+          "id": "comandos-como-envio-el-comando-de-corte-de-motor",
+          "question": "¿Cómo envío el comando de corte de motor?",
           "answer": "[Contenido pendiente — Miguel editará]",
-          "keywords": ["cortar motor", "apagar motor", "bloqueo", "engineStop"],
+          "keywords": [
+            "cortar motor",
+            "apagar",
+            "bloquear",
+            "inmovilizar",
+            "paro de motor",
+            "cortar corriente",
+            "engineStop"
+          ],
           "order": 1,
           "active": true
         },
         {
-          "id": "comandos-2",
+          "id": "comandos-como-volver-a-habilitar-el-motor",
           "question": "Cómo volver a habilitar el motor",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["reactivar motor", "desbloquear", "engineResume"],
@@ -69,7 +77,7 @@
           "active": true
         },
         {
-          "id": "comandos-3",
+          "id": "comandos-por-que-un-comando-aparece-rechazado",
           "question": "Por qué un comando aparece rechazado",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["permisos", "403", "comando avanzado"],
@@ -77,7 +85,7 @@
           "active": true
         },
         {
-          "id": "comandos-4",
+          "id": "comandos-como-consultar-el-historial-de-comandos",
           "question": "Cómo consultar el historial de comandos",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["comandos enviados", "historial"],
@@ -85,7 +93,7 @@
           "active": true
         },
         {
-          "id": "comandos-5",
+          "id": "comandos-que-hacer-si-un-comando-no-llega",
           "question": "Qué hacer si un comando no llega",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["offline", "gprs", "conexión"],
@@ -100,7 +108,7 @@
       "icon": "mirror",
       "questions": [
         {
-          "id": "espejos-1",
+          "id": "espejos-como-generar-un-enlace-de-rastreo-temporal",
           "question": "Cómo generar un enlace de rastreo temporal",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["cuenta espejo", "compartir vehículo", "enlace"],
@@ -108,7 +116,7 @@
           "active": true
         },
         {
-          "id": "espejos-2",
+          "id": "espejos-como-elegir-vehiculos-o-grupos-para-compartir",
           "question": "Cómo elegir vehículos o grupos para compartir",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["alcance", "grupo", "selección"],
@@ -116,7 +124,7 @@
           "active": true
         },
         {
-          "id": "espejos-3",
+          "id": "espejos-como-establecer-la-vigencia-del-enlace",
           "question": "Cómo establecer la vigencia del enlace",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["expiración", "2 horas", "duración"],
@@ -124,7 +132,7 @@
           "active": true
         },
         {
-          "id": "espejos-4",
+          "id": "espejos-como-revocar-un-enlace-compartido",
           "question": "Cómo revocar un enlace compartido",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["cancelar espejo", "revocar", "acceso"],
@@ -132,7 +140,7 @@
           "active": true
         },
         {
-          "id": "espejos-5",
+          "id": "espejos-que-hacer-si-el-enlace-no-abre",
           "question": "Qué hacer si el enlace no abre",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["espejo expirado", "enlace inválido", "login"],
@@ -147,7 +155,7 @@
       "icon": "events",
       "questions": [
         {
-          "id": "eventos-1",
+          "id": "eventos-como-consultar-las-alertas-del-vehiculo",
           "question": "Cómo consultar las alertas del vehículo",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["eventos", "alarmas", "sos"],
@@ -155,7 +163,7 @@
           "active": true
         },
         {
-          "id": "eventos-2",
+          "id": "eventos-como-configurar-notificaciones",
           "question": "Cómo configurar notificaciones",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["whatsapp", "avisos", "alertas"],
@@ -163,7 +171,7 @@
           "active": true
         },
         {
-          "id": "eventos-3",
+          "id": "eventos-que-significa-una-alerta-de-desconexion",
           "question": "Qué significa una alerta de desconexión",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["batería", "desconexión", "sin señal"],
@@ -171,7 +179,7 @@
           "active": true
         },
         {
-          "id": "eventos-4",
+          "id": "eventos-como-filtrar-eventos-por-fecha-y-vehiculo",
           "question": "Cómo filtrar eventos por fecha y vehículo",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["rango", "filtros", "eventos"],
@@ -186,7 +194,7 @@
       "icon": "reports",
       "questions": [
         {
-          "id": "reportes-1",
+          "id": "reportes-como-consultar-y-reproducir-un-recorrido",
           "question": "Cómo consultar y reproducir un recorrido",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["replay", "repetición", "ruta"],
@@ -194,7 +202,7 @@
           "active": true
         },
         {
-          "id": "reportes-2",
+          "id": "reportes-como-descargar-un-reporte-excel",
           "question": "Cómo descargar un reporte Excel",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["xlsx", "exportar", "descarga"],
@@ -202,7 +210,7 @@
           "active": true
         },
         {
-          "id": "reportes-3",
+          "id": "reportes-como-consultar-viajes-y-detenciones",
           "question": "Cómo consultar viajes y detenciones",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["viajes", "paradas", "tiempo"],
@@ -210,7 +218,7 @@
           "active": true
         },
         {
-          "id": "reportes-4",
+          "id": "reportes-por-que-no-se-muestra-la-altitud",
           "question": "Por qué no se muestra la altitud",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["altura", "altitud", "sin datos"],
@@ -218,7 +226,7 @@
           "active": true
         },
         {
-          "id": "reportes-5",
+          "id": "reportes-como-interpretar-velocidad-y-distancia",
           "question": "Cómo interpretar velocidad y distancia",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["kilómetros", "km/h", "métricas"],
@@ -233,7 +241,7 @@
       "icon": "billing",
       "questions": [
         {
-          "id": "pagos-1",
+          "id": "pagos-como-consultar-mi-plan-y-fecha-de-vencimiento",
           "question": "Cómo consultar mi plan y fecha de vencimiento",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["plan", "pago", "suscripción"],
@@ -241,7 +249,7 @@
           "active": true
         },
         {
-          "id": "pagos-2",
+          "id": "pagos-como-registrar-o-verificar-un-pago",
           "question": "Cómo registrar o verificar un pago",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["facturación", "comprobante", "pagar"],
@@ -249,7 +257,7 @@
           "active": true
         },
         {
-          "id": "pagos-3",
+          "id": "pagos-que-ocurre-si-mi-cuenta-esta-suspendida",
           "question": "Qué ocurre si mi cuenta está suspendida",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["suspensión", "vencimiento", "cobro"],
@@ -257,7 +265,7 @@
           "active": true
         },
         {
-          "id": "pagos-4",
+          "id": "pagos-como-solicitar-ayuda-sobre-una-factura",
           "question": "Cómo solicitar ayuda sobre una factura",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["factura", "asesor", "cobro"],
@@ -272,15 +280,23 @@
       "icon": "problems",
       "questions": [
         {
-          "id": "problemas-1",
-          "question": "Qué hacer si no puedo iniciar sesión",
+          "id": "problemas-no-puedo-iniciar-sesion",
+          "question": "No puedo iniciar sesión",
           "answer": "[Contenido pendiente — Miguel editará]",
-          "keywords": ["login", "contraseña", "acceso"],
+          "keywords": [
+            "login",
+            "contraseña",
+            "acceso",
+            "no puedo entrar",
+            "login",
+            "contraseña",
+            "acceso"
+          ],
           "order": 1,
           "active": true
         },
         {
-          "id": "problemas-2",
+          "id": "problemas-como-cambiar-mi-contrasena",
           "question": "Cómo cambiar mi contraseña",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["seguridad", "clave", "contraseña"],
@@ -288,7 +304,7 @@
           "active": true
         },
         {
-          "id": "problemas-3",
+          "id": "problemas-como-cerrar-otras-sesiones",
           "question": "Cómo cerrar otras sesiones",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["revocación", "dispositivos", "sesión cerrada"],
@@ -296,7 +312,7 @@
           "active": true
         },
         {
-          "id": "problemas-4",
+          "id": "problemas-que-hacer-si-el-mapa-no-carga",
           "question": "Qué hacer si el mapa no carga",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["mapa blanco", "conexión", "navegador"],
@@ -304,7 +320,7 @@
           "active": true
         },
         {
-          "id": "problemas-5",
+          "id": "problemas-que-hacer-si-la-ubicacion-no-se-actualiza",
           "question": "Qué hacer si la ubicación no se actualiza",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["gps detenido", "sin señal", "actualización"],
@@ -312,7 +328,7 @@
           "active": true
         },
         {
-          "id": "problemas-6",
+          "id": "problemas-como-contactar-a-soporte",
           "question": "Cómo contactar a soporte",
           "answer": "[Contenido pendiente — Miguel editará]",
           "keywords": ["asesor", "ayuda", "whatsapp"],
