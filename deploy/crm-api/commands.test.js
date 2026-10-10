@@ -41,7 +41,11 @@ test("Commands gateway rejects advanced client / offline / foreign device and re
   const app = createApp({
     pool,
     request,
-    config: { traccarUrl: "http://test.invalid", dryRun: true },
+    config: {
+      bffEnabled: false,
+      traccarUrl: "http://test.invalid",
+      dryRun: true,
+    },
   });
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));

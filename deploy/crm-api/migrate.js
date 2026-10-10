@@ -13,6 +13,7 @@ export async function migrate(pool) {
       "003_billing.sql",
       "004_command_history.sql",
       "006_user_access.sql",
+      "007_session_revocations.sql",
     ]) {
       const prior = await client.query(
         "SELECT 1 FROM schema_migrations WHERE name=$1",

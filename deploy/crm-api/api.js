@@ -1,3 +1,4 @@
+import { createBff } from "./bff.js";
 import { createCommandService } from "./command-service.js";
 import express from "express";
 import { createHash } from "node:crypto";
@@ -58,15 +59,35 @@ export function createApp({ pool, config, request = fetch }) {
   });
   app.locals.commandService = commandService;
   app.disable("x-powered-by");
+  app.set("case sensitive routing", true);
+  const bff =
+    config.bffEnabled === false ? null : createBff({ pool, config, request });
+  app.locals.bff = bff;
+  if (bff) app.use(bff.middleware);
   app.set("trust proxy", config.trustProxy || false);
-  app.use(express.json({ limit: "32kb" }));
+  const parseJson = express.json({ limit: "32kb" });
+  app.use((req, res, next) => {
+    if (
+      /^\/api\/(billing|commands|account|admin|video|geofences)(?:\/|$)/.test(
+        req.path,
+      )
+    )
+      return parseJson(req, res, next);
+    next();
+  });
   app.use((req, _res, next) => {
     if (
       req.body != null &&
       (typeof req.body !== "object" || Array.isArray(req.body))
     )
       return next(failure(400, "Invalid body"));
-    req.body ||= {};
+    // Leave unparsed proxy/upload streams untouched.
+    if (
+      /^\/api\/(billing|commands|account|admin|video|geofences)(?:\/|$)/.test(
+        req.path,
+      )
+    )
+      req.body ||= {};
     next();
   });
   const rates = new Map();
@@ -109,6 +130,7 @@ export function createApp({ pool, config, request = fetch }) {
   };
   const authenticate = async (req, _res, next) => {
     try {
+      if (bff && req.user) return next();
       req.auth = credentials(req);
       if (!Object.keys(req.auth).length)
         throw failure(401, "Authentication required");
@@ -194,8 +216,9 @@ export function createApp({ pool, config, request = fetch }) {
     config,
     rate,
   });
-  app.get(["/api/billing/health", "/api/crm/health"], (_req, res) =>
-    res.json({ ok: true, dryRun: config.dryRun }),
+  app.get(
+    ["/api/health", "/api/billing/health", "/api/crm/health"],
+    (_req, res) => res.json({ ok: true, dryRun: config.dryRun }),
   );
   app.post("/api/billing/auth/check", async (req, res) => {
     rate(req, "auth", 10, 60000);
@@ -712,6 +735,10 @@ export function createApp({ pool, config, request = fetch }) {
     );
     res.json({ items, total, limit, offset });
   });
+  if (bff)
+    app.use((req, res, next) =>
+      req.path.startsWith("/api/") ? bff.proxy(req, res, next) : next(),
+    );
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
   app.use((error, _req, res, _next) => {
     void _next;

@@ -1,3 +1,4 @@
+import http from "node:http";
 import dotenv from "dotenv";
 import process from "node:process";
 import { Pool, types } from "pg";
@@ -16,19 +17,22 @@ if (process.env.RUN_MIGRATIONS === "true") await migrate(pool);
 await pool.query(
   "DELETE FROM tc_login_audit WHERE created_at < NOW()-INTERVAL '90 days'",
 );
-const timer = setInterval(
-  () =>
-    pool
-      .query(
-        "DELETE FROM tc_login_audit WHERE created_at < NOW()-INTERVAL '90 days'",
-      )
-      .catch(() => {}),
-  86400000,
-);
+await pool.query("DELETE FROM tc_bff_sessions WHERE expires_at<=NOW()");
+const timer = setInterval(() => {
+  pool
+    .query(
+      "DELETE FROM tc_login_audit WHERE created_at < NOW()-INTERVAL '90 days'",
+    )
+    .catch(() => {});
+  pool
+    .query("DELETE FROM tc_bff_sessions WHERE expires_at<=NOW()")
+    .catch(() => {});
+}, 86400000);
 timer.unref();
 const app = createApp({
   pool,
   config: {
+    production: process.env.NODE_ENV === "production",
     traccarUrl: (
       process.env.TRACCAR_URL || "http://vigilateh-local-traccar:8082"
     ).replace(/\/$/, ""),
@@ -47,6 +51,8 @@ const app = createApp({
   },
 });
 await app.locals.commandService.warm();
-app.listen(Number(process.env.PORT || 8090), "0.0.0.0", () =>
+const server = http.createServer(app);
+app.locals.bff.attach(server);
+server.listen(Number(process.env.PORT || 8090), "0.0.0.0", () =>
   console.log("VigilaTeh sidecar ready"),
 );

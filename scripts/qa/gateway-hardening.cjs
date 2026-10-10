@@ -14,7 +14,7 @@ const assert = require("node:assert/strict");
         return { rows: [], rowCount: 0 };
       },
     },
-    config: { traccarUrl: "http://fixture.invalid" },
+    config: { bffEnabled: false, traccarUrl: "http://fixture.invalid" },
     request: async () =>
       Response.json({ id: 777, name: "Cliente QA", administrator: false }),
   });

@@ -11,7 +11,10 @@ import NativeInterface from "./common/components/NativeInterface";
 import ServerProvider from "./ServerProvider";
 import ErrorBoundary from "./ErrorBoundary";
 import AppThemeProvider from "./AppThemeProvider";
+import { installSessionObserver } from "./common/util/sessionRevocation";
+import SessionRevokedDialog from "./common/components/SessionRevokedDialog";
 
+installSessionObserver();
 preloadImages();
 
 if (import.meta.env.DEV) {
@@ -26,6 +29,7 @@ root.render(
         <StyledEngineProvider injectFirst>
           <AppThemeProvider>
             <CssBaseline />
+            <SessionRevokedDialog />
             <ServerProvider>
               <BrowserRouter>
                 <Navigation />

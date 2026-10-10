@@ -4,7 +4,7 @@ import { createApp } from "./api.js";
 test("Video stubs are admin only and never report footage available", async () => {
   const app = createApp({
     pool: { query: async () => ({ rows: [], rowCount: 0 }) },
-    config: { traccarUrl: "http://test.invalid" },
+    config: { bffEnabled: false, traccarUrl: "http://test.invalid" },
     request: async (_url, options) =>
       Response.json({
         id: 1,

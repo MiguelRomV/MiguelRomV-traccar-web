@@ -283,3 +283,65 @@ Diez tests backend pasan: anónimo, cliente avanzado, dispositivo ajeno/offline,
 Inspección previa en Chrome: modal existente presente, pero sin confirmación escrita ni título requerido. Se completó el diálogo con overlay oscuro/blur, tarjeta de 480 px/radio 16/sombra lg, icono rojo de 48 px, explicación de conservación de GPS/historial, campo CONFIRMAR y botón rojo deshabilitado hasta coincidencia exacta. Reactivación comparte layout, botón verde y ningún campo de confirmación. No se ejecutaron suspensiones reales.
 
 QA Chrome verifica apertura, bloqueo/desbloqueo de confirmación, cancelación y reactivación. Inspección visual de capturas killswitch-suspend.png, killswitch-reactivar.png y killswitch-mobile.png: ancho de 375 px sin desbordar el modal. Fixture explícito con red interceptada; cero escrituras reales. Diez tests backend y lint/build/PWA verdes antes del commit.
+
+### Tarea 2 — BFF y revocación global: completada en local
+
+```text
+LOCAL
+Chrome → Vite :3001
+          /api/* + /api/socket → Sidecar :8090 (BFF)
+                                  ├─ identidad Traccar, cache 60 s
+                                  ├─ epoch DB + huella SHA256 de sesión
+                                  ├─ políticas billing/commands/admin/account/video/geofences
+                                  └─ proxy REST/WS → Traccar local :18082
+                                  DB → vigilateh-local-pg / traccar_local
+
+DESTINO FUTURO (plantillas, no aplicado)
+Cliente → HTTPS Nginx :443
+            ├─ /api/* → Sidecar :8090 → Traccar :8082 privado
+            ├─ WS /api/socket → Sidecar → Traccar
+            └─ / → estáticos Traccar :8082 privado
+```
+
+Vite ahora envía **toda** `/api` al sidecar, incluido WebSocket; no utiliza el túnel SSH 8082. El BFF autentica antes de parsers/handlers y antes del upgrade. Rutas públicas exactas: GET/HEAD `/api/server`, `/api/health`, `/api/crm/health`, `/api/billing/health`; POST `/api/session` y `/api/billing/auth/check`. GET `/api/session` exige credencial Traccar válida y valida el vínculo de revocación. DELETE de sesión está protegido. No se exceptúan prefijos arbitrarios `/session/*`. Nombres de rutas con otra capitalización tampoco evitan la autenticación.
+
+Handlers específicos conservan sus políticas; endpoints nativos restantes se proxifican con la credencial del cliente y Traccar conserva su autorización por recurso. El servicio administrador se usa exclusivamente en el gateway de comandos. Proxy REST transmite cuerpos no parseados y respuestas sin buffering, preserva Host/Content-Type y utiliza la API `on.proxyReq/proxyRes/error` de HPM 3. Subidas nativas no pasan por el límite JSON de 32 KiB de los handlers propios. Nginx limita cuerpos a 10 MiB; BFF rechaza Content-Length superior, y el límite de cuerpos chunked depende del Nginx futuro. Timeouts de streaming/WS 3600 s. Errores upstream/DB de autenticación → 503, transporte del proxy → 502; nunca se convierten en una identidad válida.
+
+Migración 007 aplicada **solo en la DB local**, idempotente: `tc_session_revocations` y `tc_bff_sessions`. Guarda huellas SHA256 de credenciales, nunca JSESSIONID/token en claro. Las huellas expiran en 30 días y se purgan al arranque/diariamente. Login explícito crea vínculo con epoch actual y cookies HttpOnly/SameSite=Lax, Secure en producción. Sin epoch, los endpoints privados dan 401, incluso con cookie Traccar válida.
+
+Revocar incrementa epoch, actualiza exclusivamente la huella del solicitante y audita usuario/IP/user-agent en una transacción. Una comprobación de epoch dentro del UPDATE impide que una revocación concurrente de la sesión perdedora la vuelva a habilitar. Se cierran ambos extremos de **todas** las WS locales del usuario, incluida la actual. No se escribe una respuesta HTTP en una conexión WS ya establecida. Los sockets de otra instancia se revalidan cada 15 s. El solicitante recibe la cookie nueva y reconecta automáticamente en 5 s; otra sesión recibe 401 `session_revoked`. El observador global cubre también llamadas fetch que no usan fetchOrThrow: muestra modal y redirige al login tras 3 s. Cuenta dispone de confirmación «Cerrar otras sesiones», toast de éxito y aviso de hasta 60 s.
+
+**Defensa adicional respecto al pseudocódigo:** no basta comparar el entero de una cookie manipulable. Su vínculo servidor con la credencial impide que B borre o falsifique `vigilateh_epoch`, o consulte GET `/api/session`, para recuperar acceso. Bootstrap de sesiones anteriores al BFF solo permitido en epoch 0; después de la primera revocación una sesión desconocida necesita un login explícito. Rotación inesperada de JSESSIONID fuera del login falla cerrada y requiere autenticación nuevamente.
+
+#### Verificación y evidencias
+
+- 15 tests backend pasan: autorización/roles/auditoría/comandos/servicio, epochs faltantes/viejos/falsificados, bootstrap, cookies duplicadas, métodos públicos, revocación concurrente, upgrade rechazado y cierre/reconexión WS, DB/Traccar caídos, Origin inválido, usuario deshabilitado. Fixtures ejecutan HTTP/WS reales con DB/upstream aislados.
+- Proxy: XLSX fixture idéntico byte a byte y abierto con ExcelJS; playlist HLS entrega el primer fragmento antes del final, segmento conserva tipo; subidas binarias/JSON/multipart de 70 KiB preservan longitud y SHA256. Patrones anidados en URL no pasan por glob ni tumban el proxy.
+- **Chrome real contra Traccar 6.15.3 local y Postgres restaurado**, sin interceptar API/WS: dos contextos incógnitos del mismo usuario temporal. A revoca → dos WS cerradas; B → 401, modal y login; A → 200 y nueva WS con frames en **5,730 ms**, dentro de 60 s. REST devices retorna el vehículo temporal creado por Traccar. Credencial temporal aleatoria solo en memoria, sin mostrarla ni guardarla.
+- Replay obtiene 30 posiciones por `/api/positions`, carga gráfico y reproduce. La telemetría se creó expresamente como **sintética en la DB local**, no se presenta como recorrido GPS real. XLSX nativo `/api/reports/route`: HTTP 200, 10,627 bytes, una hoja/38 filas, abierto con ExcelJS. Video admin muestra «Sin dispositivos configurados»/«Sin señal», sin simular cámara disponible. Cero errores pageerror en Chrome. Usuario, dispositivo, permisos, posiciones y registros QA eliminados; comprobación SQL final: cero usuarios `hardening-%@example.test` y cero dispositivos `qa-%`.
+- Capturas inspeccionadas: `bff-revocacion-2-navegadores.png`, `bff-ws-reconecta.png`, `bff-proxy-rest.png`, `bff-descarga-xlsx.png`; extras `bff-replay.png`, `bff-video-sin-camara.png`. Resultados en `docs/screenshots/refactor-v2-extra/bff-local-results.json`.
+- 12 pruebas de regresión de altitud, geocercas y Replay aprobadas. Lint global cero warnings y build/PWA verdes. `nginx -t` de las tres plantillas juntas aprobado con nginx:1.28-alpine, contenedor efímero sin red/puertos; no se tocó Nginx real. Node 20 del sidecar importa BFF correctamente. Dockerfile instala versiones del lockfile mediante npm ci.
+
+#### Alcance y límites actuales
+
+- Cubre peticiones REST privadas `/api/*` y upgrades/conexiones `/api/socket` **que pasan por el BFF**. Las rutas públicas anteriores mantienen su función. Estáticos y servicios ajenos a `/api` quedan fuera.
+- Acceso directo a Traccar evita el BFF. En local :18082 se mantiene para diagnóstico; en el deploy debe quedar en loopback/red privada y verificarse externamente. Nginx de producción y cuenta de servicio siguen pendientes. No se afirma que el bypass público productivo esté cerrado por este trabajo local.
+- Sesiones previas sin epoch: siguiente login establece cookies; GET session puede migrar una credencial válida solo mientras epoch sea 0. La revocación no invalida sesiones dentro del Traccar privado; impide utilizarlas a través del BFF.
+- Certificado login por contraseña. OpenID, enlace de token y clientes externos sin cookie epoch no están certificados ni exceptuados: necesitan un flujo de autenticación BFF compatible antes de habilitarlos. No hay bypass para esos modos.
+- Video continúa como integración futura: no existe cámara configurada; playlist/segmentos probados con fixture, no con DVR/cámara real. Compatibilidad HLS autenticada con una cámara y HTTPS deben comprobarse cuando exista hardware.
+- Si sidecar/DB falla, API protegida falla cerrada; no hay fallback hacia Traccar. En varias réplicas, cierre WS no local puede tardar hasta el barrido de 15 s; revocación REST consulta DB en cada petición. Cache de identidad/roles hasta 60 s; disabled y epoch se consultan siempre en DB. Límite 10 WS/usuario por proceso y 10 logins/IP/minuto por proceso; despliegues múltiples requieren límites coordinados de borde.
+- `npm audit` sidecar informa 3 altas por la cadena HPM → micromatch → braces. [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) afecta braces ≤3.0.3 y no tiene parche publicado al revisar. Configuración BFF usa filtro fijo `/` por defecto, sin patrones glob del cliente: inferencia de no exposición de esa ruta vulnerable, respaldada por revisión del código instalado y prueba de URL anidada. La dependencia sigue afectada; requiere revisión/aceptación antes del deploy. No se degradó HPM a 0.2.0 con audit fix --force. Advertencia util._extend de http-proxy en Node actual no afecta los checks.
+
+### Cierre del hardening
+
+| Tarea | Estado local | Commit |
+| --- | --- | --- |
+| 1 · Gateway | Completada, tests/lint/build y Chrome 403 | e63df77d |
+| 3 · Kill switch | Certificado suspensión/reactivación y 375 px | 40e3d2eb |
+| 2 · BFF | Completada, revocación REST/WS y proxy verificados | Tercer commit de esta corrida |
+
+Orden futuro obligatorio: **sidecar actualizado + migración → health/login/epoch verificados → Nginx → smoke exhaustivo**. Rollback inmediato por fase documentado en `DEPLOY-ROLLBACK-20261010.md`; el rollback a proxy directo pierde la revocación BFF, no equivale a la protección nueva. Nada de estos pasos se ejecutó en producción.
+
+Entorno disponible en http://localhost:3001. E: permanece en 5,275,758,592 bytes tras pruebas/build, por encima de la puerta de 5 GB; sin podas Docker ni cambios a openintel-*. Guards de notificaciones locales conservados (DRY_RUN y Evolution inaccesible); no se enviaron comandos ni se suspendieron cuentas reales. Los 13 untracked originales siguen fuera de los commits. Sin push ni deploy.
+
+Escaneo del diff completo desde b42916b8 antes del tercer commit: sin claves privadas, JWT, teléfonos ni credenciales literales detectadas; 12 coincidencias IPv4 revisadas, todas loopback o binding local de servidor/fixtures. No hay credenciales de QA en archivos/capturas. Smoke final tras reiniciar el sidecar con el código final: `/api/health` 200, `/api/server` 200, `/api/devices` sin cookie 401, frontend 200. El merge de Set-Cookie del proxy también tiene prueba explícita para conservar simultáneamente JSESSIONID y epoch.

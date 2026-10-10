@@ -1,9 +1,9 @@
 FROM node:20-alpine
 
 WORKDIR /app
-COPY package.json ./
-RUN npm install --omit=dev
-COPY server.js api.js command-service.js accounts.js migrate.js migrate-cli.js notify.js ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY server.js api.js bff.js command-service.js accounts.js migrate.js migrate-cli.js notify.js ./
 COPY migrations ./migrations
 
 EXPOSE 8090

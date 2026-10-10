@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { Snackbar } from "@mui/material";
 import { devicesActions, sessionActions } from "./store";
 import { useCatchCallback, useAsyncTask } from "./reactHelper";
@@ -28,7 +27,6 @@ const playAlarm = () => {
 
 const SocketController = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const authenticated = useSelector((state) => Boolean(state.session.user));
   const includeLogs = useSelector((state) => state.session.includeLogs);
@@ -118,7 +116,7 @@ const SocketController = () => {
           devicesResponse.status === 401 ||
           positionsResponse.status === 401
         ) {
-          navigate("/login");
+          return; // The global API observer handles expiry and revocation.
         }
       } catch {
         // ignore errors
@@ -128,7 +126,7 @@ const SocketController = () => {
       reconnectTimeoutRef.current = setTimeout(() => {
         reconnectTimeoutRef.current = null;
         connectSocketRef.current?.();
-      }, 60000);
+      }, 5000);
     };
 
     socket.onmessage = (event) => {
@@ -146,7 +144,7 @@ const SocketController = () => {
         dispatch(sessionActions.updateLogs(data.logs));
       }
     };
-  }, [clearReconnectTimeout, dispatch, navigate]);
+  }, [clearReconnectTimeout, dispatch]);
 
   connectSocketRef.current = connectSocket;
 

@@ -8,16 +8,11 @@ export default defineConfig(() => ({
   server: {
     port: 3001,
     proxy: {
-      "/api/crm": "http://localhost:8090",
-      "/api/video": "http://localhost:8090",
-      "/api/geofences": "http://localhost:8090",
-      "/api/account": "http://localhost:8090",
-      "/api/admin": "http://localhost:8090",
-      "/api/commands/send": "http://localhost:8090",
-      "/api/billing": "http://localhost:8090",
-      "/api/commands/history": "http://localhost:8090",
-      "/api/socket": { target: "ws://127.0.0.1:18082", ws: true },
-      "/api": "http://127.0.0.1:18082",
+      "/api": {
+        target: "http://127.0.0.1:8090",
+        ws: true,
+        changeOrigin: false,
+      },
     },
   },
   build: {

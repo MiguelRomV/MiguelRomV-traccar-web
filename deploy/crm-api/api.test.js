@@ -42,6 +42,7 @@ const fixture = async (dryRun = true) => {
     pool,
     request,
     config: {
+      bffEnabled: false,
       traccarUrl: "http://test.invalid",
       dryRun,
       notifyTransport: async (message) => deliveries.push(message),

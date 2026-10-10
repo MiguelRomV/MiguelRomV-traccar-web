@@ -13,7 +13,10 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
+    "http-proxy": "^1.18.1",
+    "http-proxy-middleware": "^3.0.7",
     "nodemailer": "^10.0.16",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "ws": "^8.22.0"
   }
 }

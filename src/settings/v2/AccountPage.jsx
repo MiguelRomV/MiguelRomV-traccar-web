@@ -314,7 +314,7 @@ export default function AccountPage() {
                 color="error"
                 onClick={() => setModal("revoke")}
               >
-                Cerrar sesión en todos los dispositivos
+                Cerrar otras sesiones
               </Button>
             </Stack>
           </Card>
@@ -430,15 +430,34 @@ export default function AccountPage() {
         </Modal>
         <Modal
           open={modal === "revoke"}
-          onClose={() => setModal("")}
+          onClose={busy ? undefined : () => setModal("")}
           title="Cerrar otras sesiones"
-          actions={<Button onClick={() => setModal("")}>Entendido</Button>}
+          actions={
+            <>
+              <Button disabled={busy} onClick={() => setModal("")}>
+                Cancelar
+              </Button>
+              <Button
+                disabled={busy}
+                variant="contained"
+                color="error"
+                onClick={() =>
+                  execute(async () => {
+                    await api("/api/billing/auth/revoke-others", {});
+                    toast(
+                      "Sesiones cerradas. Los dispositivos desconectados deberán volver a iniciar sesión.",
+                    );
+                  })
+                }
+              >
+                Cerrar otras sesiones
+              </Button>
+            </>
+          }
         >
           <Alert severity="warning">
-            Esta versión de Traccar no ofrece cierre global de sesiones. Para
-            garantizarlo se necesita proteger también conexiones WebSocket y
-            acceso directo. Esta función permanece pendiente; tu sesión actual
-            continúa activa.
+            Las conexiones en tiempo real pueden tardar hasta 60 segundos en
+            cerrarse completamente.
           </Alert>
         </Modal>
         <Modal
