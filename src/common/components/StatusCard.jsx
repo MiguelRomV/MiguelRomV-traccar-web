@@ -25,6 +25,8 @@ import {
 } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
 import CloseIcon from "@mui/icons-material/Close";
+import ShareOutlined from "@mui/icons-material/ShareOutlined";
+import { openMirrorShare } from "../../mirror/share";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -613,8 +615,20 @@ const StatusCard = ({
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            {!shareDisabled && !user.temporary && (
+              <Tooltip title="Crear cuenta espejo">
+                <IconButton
+                  size="small"
+                  aria-label="Crear cuenta espejo del vehículo"
+                  onClick={() => openMirrorShare([deviceId])}
+                >
+                  <ShareOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
             <IconButton
               size="small"
+              aria-label="Más opciones del vehículo"
               onClick={(event) => setAnchorEl(event.currentTarget)}
               disabled={!position}
             >
@@ -775,9 +789,12 @@ const StatusCard = ({
           )}
           {!shareDisabled && !user.temporary && (
             <MenuItem
-              onClick={() => navigate(`/settings/device/${deviceId}/share`)}
+              onClick={() => {
+                setAnchorEl(null);
+                openMirrorShare([deviceId]);
+              }}
             >
-              {t("sharedShare")}
+              Crear cuenta espejo
             </MenuItem>
           )}
           <MenuItem

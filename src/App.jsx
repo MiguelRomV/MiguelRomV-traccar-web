@@ -13,6 +13,7 @@ import MotionController from "./main/MotionController";
 import TermsDialog from "./common/components/TermsDialog";
 import Loader from "./common/components/Loader";
 import fetchOrThrow from "./common/util/fetchOrThrow";
+import MirrorShareModal from "./mirror/MirrorShareModal";
 
 const useStyles = makeStyles()((theme) => ({
   page: {
@@ -88,6 +89,7 @@ const App = () => {
   return (
     <>
       <SocketController />
+      <MirrorShareModal />
       <CachingController />
       <UpdateController />
       <MotionController />

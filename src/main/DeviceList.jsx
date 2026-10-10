@@ -14,6 +14,7 @@ import { useTranslation } from "../common/components/LocalizationProvider";
 import { useDeviceReadonly } from "../common/util/permissions";
 import DeviceRow from "./DeviceRow";
 import fetchOrThrow from "../common/util/fetchOrThrow";
+import { openMirrorShare } from "../mirror/share";
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -91,6 +92,7 @@ const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
   const groups = useSelector((state) => state.groups.items);
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
   const [collapsed, setCollapsed] = useState({});
+  const [shareIds, setShareIds] = useState([]);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -176,6 +178,14 @@ const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
                     <DeviceRow
                       key={device.id}
                       device={device}
+                      checkedForShare={shareIds.includes(device.id)}
+                      onCheckForShare={() =>
+                        setShareIds((current) =>
+                          current.includes(device.id)
+                            ? current.filter((id) => id !== device.id)
+                            : [...current, device.id],
+                        )
+                      }
                       hidden={hiddenDeviceIds.includes(device.id)}
                       onToggleHidden={
                         setHiddenDeviceIds
@@ -205,11 +215,16 @@ const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
           <AddIcon />
         </IconButton>
         <IconButton
+          aria-label="Crear cuenta espejo de la selección"
           onClick={() =>
-            selectedDeviceId &&
-            navigate(`/settings/device/${selectedDeviceId}/share`)
+            openMirrorShare(
+              shareIds.length
+                ? shareIds.filter((id) => devices.some((d) => d.id === id))
+                : selectedDeviceId
+                  ? [selectedDeviceId]
+                  : [],
+            )
           }
-          disabled={!selectedDeviceId}
         >
           <ShareOutlinedIcon />
         </IconButton>

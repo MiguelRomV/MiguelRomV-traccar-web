@@ -25,6 +25,7 @@ import { useAttributePreference } from "../common/util/preferences";
 import { isJammerActive } from "../common/util/jammer";
 import VehicleIcon3D from "../common/components/VehicleIcon3D";
 import WhatsAppDialog from "../common/components/WhatsAppDialog";
+import { openMirrorShare } from "../mirror/share";
 
 const categoryColors = {
   car: "#E53935",
@@ -81,6 +82,8 @@ const DeviceRow = ({
   style,
   hidden,
   onToggleHidden,
+  checkedForShare,
+  onCheckForShare,
 }) => {
   const { classes } = useStyles();
   const dispatch = useDispatch();
@@ -136,9 +139,12 @@ const DeviceRow = ({
         <Checkbox
           className={classes.checkbox}
           size="small"
-          checked={selected}
+          checked={checkedForShare ?? selected}
           onClick={(event) => event.stopPropagation()}
-          onChange={select}
+          onChange={() => {
+            onCheckForShare?.();
+            select();
+          }}
           slotProps={{ input: { "aria-label": item.name } }}
         />
         <span
@@ -209,6 +215,14 @@ const DeviceRow = ({
         )}
       </ListItemButton>
       <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        <MenuItem
+          onClick={() => {
+            setMenu(null);
+            openMirrorShare([item.id]);
+          }}
+        >
+          Crear cuenta espejo
+        </MenuItem>
         {[
           "#0A76C4",
           "#E53935",

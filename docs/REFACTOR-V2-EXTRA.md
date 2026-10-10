@@ -345,3 +345,13 @@ Orden futuro obligatorio: **sidecar actualizado + migración → health/login/ep
 Entorno disponible en http://localhost:3001. E: permanece en 5,275,758,592 bytes tras pruebas/build, por encima de la puerta de 5 GB; sin podas Docker ni cambios a openintel-*. Guards de notificaciones locales conservados (DRY_RUN y Evolution inaccesible); no se enviaron comandos ni se suspendieron cuentas reales. Los 13 untracked originales siguen fuera de los commits. Sin push ni deploy.
 
 Escaneo del diff completo desde b42916b8 antes del tercer commit: sin claves privadas, JWT, teléfonos ni credenciales literales detectadas; 12 coincidencias IPv4 revisadas, todas loopback o binding local de servidor/fixtures. No hay credenciales de QA en archivos/capturas. Smoke final tras reiniciar el sidecar con el código final: `/api/health` 200, `/api/server` 200, `/api/devices` sin cookie 401, frontend 200. El merge de Set-Cookie del proxy también tiene prueba explícita para conservar simultáneamente JSESSIONID y epoch.
+
+## Cuentas espejo y ayuda — 2026-10-10
+
+Base 45825c10, rama refactor-v2-integral. Solo local, sin push/deploy/producción. Se preservan los 13 untracked originales: puerta omitida por autorización explícita del operador. E: 5,275,758,592 bytes; Docker revisado, sin podas ni cambios a openintel-*.
+
+### Tarea 1 — Conectar compartir
+
+StatusCard (menú e icono directo), menú por vehículo y botón inferior de DeviceList abren un único MirrorShareModal. La ficha preselecciona su vehículo; los checkboxes de lista permiten seleccionar varias unidades sin perder la selección del vehículo para el mapa. Se conserva Google Maps, Apple Maps, geocercas y eliminar. No quedan navegaciones a la antigua pantalla de share en estos controles ni share nativo.
+
+Este primer commit incorpora el formulario común (referencia, vehículos/grupos, duración, permisos y resultado), conectado al contrato `/api/mirror/create`; el backend y el historial se completan en la Tarea 2 de la misma entrega. Lint con cero warnings y build/PWA verdes antes del commit. La validación integral en navegador corresponde al cierre de la Tarea 2.
