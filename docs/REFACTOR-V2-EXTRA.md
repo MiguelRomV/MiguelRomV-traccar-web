@@ -277,3 +277,9 @@ Nuevo servicio autentica por SERVICE_ADMIN_EMAIL/SERVICE_ADMIN_PASSWORD, mantien
 Plantilla deploy/nginx/commands-gateway.conf intercepta exactamente /api/commands/send. No aplicada: el cierre del acceso directo público requiere ese routing y Traccar ligado a loopback en el deploy posterior. Local Vite ya enruta esa ruta al sidecar.
 
 Diez tests backend pasan: anónimo, cliente avanzado, dispositivo ajeno/offline, comandos permitidos, identidad del historial, servicio/cache/refresh/fallback y errores. Chrome ejecutó POST contra el handler real con upstream/DB aislados: 403 y auditoría confirmados. Captura gateway-commands-403.png; cero comandos a GPS reales. Lint/build/PWA verdes antes del commit.
+
+### Tarea 3 — Kill switch certificado
+
+Inspección previa en Chrome: modal existente presente, pero sin confirmación escrita ni título requerido. Se completó el diálogo con overlay oscuro/blur, tarjeta de 480 px/radio 16/sombra lg, icono rojo de 48 px, explicación de conservación de GPS/historial, campo CONFIRMAR y botón rojo deshabilitado hasta coincidencia exacta. Reactivación comparte layout, botón verde y ningún campo de confirmación. No se ejecutaron suspensiones reales.
+
+QA Chrome verifica apertura, bloqueo/desbloqueo de confirmación, cancelación y reactivación. Inspección visual de capturas killswitch-suspend.png, killswitch-reactivar.png y killswitch-mobile.png: ancho de 375 px sin desbordar el modal. Fixture explícito con red interceptada; cero escrituras reales. Diez tests backend y lint/build/PWA verdes antes del commit.

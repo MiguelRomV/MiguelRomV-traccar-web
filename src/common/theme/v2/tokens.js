@@ -1,5 +1,6 @@
 export const colors = {
   primary: "#1E88FF",
+  overlay: "rgba(10,25,47,0.4)",
   accent: "#19B5FF",
   background: "#F5F7FA",
   surface: "#FFFFFF",

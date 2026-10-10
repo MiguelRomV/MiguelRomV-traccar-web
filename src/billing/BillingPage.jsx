@@ -1,17 +1,8 @@
+import KillSwitchDialog from "./KillSwitchDialog";
 import PageHeader from "../common/components/v2/PageHeader";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  TextField,
-} from "@mui/material";
+import { Alert, Box, MenuItem, TextField } from "@mui/material";
 import { billingRequest } from "./api";
 import KpiCards from "./KpiCards";
 import ClientsTable from "./ClientsTable";
@@ -159,34 +150,15 @@ export default function BillingPage() {
           }}
         />
       )}
-      <Dialog
-        open={Boolean(confirm)}
-        onClose={saving ? undefined : () => setConfirm(undefined)}
-      >
-        <DialogTitle>
-          {confirm?.action === "suspend"
-            ? "Confirmar suspensión"
-            : "Reactivar cuenta"}
-        </DialogTitle>
-        <DialogContent>
-          {confirm?.client.name}:{" "}
-          {confirm?.action === "suspend"
-            ? "La cuenta perderá acceso al servicio."
-            : "La cuenta recuperará el acceso si no tiene otra restricción."}
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={saving} onClick={() => setConfirm(undefined)}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={saving}
-            color={confirm?.action === "suspend" ? "error" : "primary"}
-            onClick={suspend}
-          >
-            Confirmar
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {confirm && (
+        <KillSwitchDialog
+          key={confirm.client.userId + confirm.action}
+          {...confirm}
+          saving={saving}
+          onClose={() => setConfirm(undefined)}
+          onConfirm={suspend}
+        />
+      )}
     </Box>
   );
 }
