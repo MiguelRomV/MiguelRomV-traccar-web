@@ -1,10 +1,9 @@
-import { List } from "@mui/material";
-import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
-import PlaceIcon from "@mui/icons-material/Place";
+import NotificationsActiveIcon from "@mui/icons-material/NotificationsActiveOutlined";
+import PlaceIcon from "@mui/icons-material/PlaceOutlined";
 import RouteIcon from "@mui/icons-material/Route";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "../../common/components/LocalizationProvider";
-import MenuItem from "../../common/components/MenuItem";
+import SectionMenu from "../../common/components/v2/SectionMenu";
 
 export default function ReportsMenu() {
   const t = useTranslation(),
@@ -22,16 +21,12 @@ export default function ReportsMenu() {
     return "/reports/" + name + (params.size ? "?" + params : "");
   };
   return (
-    <List>
-      {items.map(([name, label, Icon]) => (
-        <MenuItem
-          key={name}
-          title={t(label)}
-          link={link(name)}
-          icon={<Icon />}
-          selected={location.pathname === "/reports/" + name}
-        />
-      ))}
-    </List>
+    <SectionMenu
+      items={items.map(([name, label, Icon]) => ({
+        title: t(label),
+        link: link(name),
+        icon: Icon,
+      }))}
+    />
   );
 }

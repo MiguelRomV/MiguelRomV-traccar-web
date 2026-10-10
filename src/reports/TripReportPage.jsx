@@ -21,7 +21,8 @@ import {
   usePreference,
 } from "../common/util/preferences";
 import { useTranslation } from "../common/components/LocalizationProvider";
-import PageLayout from "../common/components/PageLayout";
+import SectionLayout from "../common/components/v2/SectionLayout";
+import Button from "@mui/material/Button";
 import ReportsMenu from "./components/ReportsMenu";
 import ColumnSelect from "./components/ColumnSelect";
 import ResizeHandle from "./components/ResizeHandle";
@@ -238,10 +239,7 @@ const TripReportPage = () => {
   };
 
   return (
-    <PageLayout
-      menu={<ReportsMenu />}
-      breadcrumbs={["reportTitle", "reportTrips"]}
-    >
+    <SectionLayout title="Reportes" menu={<ReportsMenu />}>
       <div className={classes.container}>
         {selectedItem && (
           <>
@@ -264,24 +262,32 @@ const TripReportPage = () => {
         <div className={classes.containerMain}>
           <PageHeader
             title="Viajes"
-            subtitle="La información de tu flota, con contexto."
+            subtitle="Analiza recorridos, distancias y tiempos de viaje."
+            actions={
+              <Button
+                variant="contained"
+                type="submit"
+                form="report-filter-trip"
+              >
+                Consultar reporte
+              </Button>
+            }
           />
-          <div className={classes.header}>
-            <ReportFilter
-              onShow={onShow}
-              onExport={onExport}
-              onSchedule={onSchedule}
-              deviceType="multiple"
-              loading={loading}
-              formats={["xlsx", "pdf"]}
-            >
-              <ColumnSelect
-                columns={columns}
-                setColumns={setColumns}
-                columnsArray={columnsArray}
-              />
-            </ReportFilter>
-          </div>
+          <ReportFilter
+            formId="report-filter-trip"
+            onShow={onShow}
+            onExport={onExport}
+            onSchedule={onSchedule}
+            deviceType="multiple"
+            loading={loading}
+            formats={["xlsx", "pdf"]}
+          >
+            <ColumnSelect
+              columns={columns}
+              setColumns={setColumns}
+              columnsArray={columnsArray}
+            />
+          </ReportFilter>
           <DataTable
             columns={[
               {
@@ -337,7 +343,7 @@ const TripReportPage = () => {
           />
         </div>
       </div>
-    </PageLayout>
+    </SectionLayout>
   );
 };
 

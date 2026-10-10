@@ -8,7 +8,8 @@ import {} from "@mui/material";
 import { formatNumericHours, formatTime } from "../common/util/formatter";
 import ReportFilter, { updateReportParams } from "./components/ReportFilter";
 import { useTranslation } from "../common/components/LocalizationProvider";
-import PageLayout from "../common/components/PageLayout";
+import SectionLayout from "../common/components/v2/SectionLayout";
+import Button from "@mui/material/Button";
 import ReportsMenu from "./components/ReportsMenu";
 import ColumnSelect from "./components/ColumnSelect";
 import usePersistedState from "../common/util/usePersistedState";
@@ -117,16 +118,23 @@ const GeofenceReportPage = () => {
   };
 
   return (
-    <PageLayout
-      menu={<ReportsMenu />}
-      breadcrumbs={["reportTitle", "sharedGeofences"]}
-    >
-      <div className={classes.header}>
+    <SectionLayout title="Reportes" menu={<ReportsMenu />}>
+      <div className={classes.containerMain}>
         <PageHeader
           title="Geocercas"
-          subtitle="La información de tu flota, con contexto."
+          subtitle="Revisa entradas, salidas y permanencia en tus zonas."
+          actions={
+            <Button
+              variant="contained"
+              type="submit"
+              form="report-filter-geofence"
+            >
+              Consultar reporte
+            </Button>
+          }
         />
         <ReportFilter
+          formId="report-filter-geofence"
           onShow={onShow}
           onExport={onExport}
           deviceType="multiple"
@@ -157,39 +165,39 @@ const GeofenceReportPage = () => {
             columnsArray={columnsArray}
           />
         </ReportFilter>
+        <DataTable
+          columns={[
+            {
+              key: "device",
+              label: t("sharedDevice"),
+              render: (item) => devices[item.deviceId]?.name || item.deviceId,
+            },
+            ...columns.map((key) => ({
+              key,
+              label: t(columnsMap.get(key)),
+              sortable: false,
+              render: (item) => formatValue(item, key),
+            })),
+          ]}
+          rows={items
+            .slice(tablePage * 20, tablePage * 20 + 20)
+            .map((item, index) => ({
+              ...item,
+              __key: item.id || item.startPositionId || index,
+            }))}
+          rowKey="__key"
+          loading={loading}
+          total={items.length}
+          page={Math.min(
+            tablePage,
+            Math.max(0, Math.ceil(items.length / 20) - 1),
+          )}
+          onPageChange={setTablePage}
+          emptyTitle="Sin geocercas en este período"
+          emptySubtitle="Selecciona vehículos y ajusta las fechas para consultar tu flota."
+        />
       </div>
-      <DataTable
-        columns={[
-          {
-            key: "device",
-            label: t("sharedDevice"),
-            render: (item) => devices[item.deviceId]?.name || item.deviceId,
-          },
-          ...columns.map((key) => ({
-            key,
-            label: t(columnsMap.get(key)),
-            sortable: false,
-            render: (item) => formatValue(item, key),
-          })),
-        ]}
-        rows={items
-          .slice(tablePage * 20, tablePage * 20 + 20)
-          .map((item, index) => ({
-            ...item,
-            __key: item.id || item.startPositionId || index,
-          }))}
-        rowKey="__key"
-        loading={loading}
-        total={items.length}
-        page={Math.min(
-          tablePage,
-          Math.max(0, Math.ceil(items.length / 20) - 1),
-        )}
-        onPageChange={setTablePage}
-        emptyTitle="Sin geocercas en este período"
-        emptySubtitle="Selecciona vehículos y ajusta las fechas para consultar tu flota."
-      />
-    </PageLayout>
+    </SectionLayout>
   );
 };
 

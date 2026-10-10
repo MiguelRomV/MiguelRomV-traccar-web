@@ -13,7 +13,8 @@ import {
   useTranslation,
   useTranslationKeys,
 } from "../common/components/LocalizationProvider";
-import PageLayout from "../common/components/PageLayout";
+import SectionLayout from "../common/components/v2/SectionLayout";
+import Button from "@mui/material/Button";
 import ReportsMenu from "./components/ReportsMenu";
 import usePersistedState from "../common/util/usePersistedState";
 import ColumnSelect from "./components/ColumnSelect";
@@ -214,7 +215,7 @@ const EventReportPage = () => {
     const value = item[key];
     switch (key) {
       case "deviceId":
-        return devices[value].name;
+        return devices[value]?.name || value;
       case "eventTime":
         return formatTime(value, "seconds");
       case "type":
@@ -256,10 +257,7 @@ const EventReportPage = () => {
   };
 
   return (
-    <PageLayout
-      menu={<ReportsMenu />}
-      breadcrumbs={["reportTitle", "reportEvents"]}
-    >
+    <SectionLayout title="Reportes" menu={<ReportsMenu />}>
       <div className={classes.container}>
         {selectedItem && (
           <>
@@ -294,66 +292,73 @@ const EventReportPage = () => {
         <div className={classes.containerMain}>
           <PageHeader
             title="Eventos"
-            subtitle="La información de tu flota, con contexto."
+            subtitle="Consulta alertas y actividad de tus vehículos."
+            actions={
+              <Button
+                variant="contained"
+                type="submit"
+                form="report-filter-event"
+              >
+                Consultar reporte
+              </Button>
+            }
           />
-          <div className={classes.header}>
-            <ReportFilter
-              onShow={onShow}
-              onExport={onExport}
-              onSchedule={onSchedule}
-              deviceType="multiple"
-              loading={loading}
-              formats={["xlsx", "pdf"]}
-            >
+          <ReportFilter
+            formId="report-filter-event"
+            onShow={onShow}
+            onExport={onExport}
+            onSchedule={onSchedule}
+            deviceType="multiple"
+            loading={loading}
+            formats={["xlsx", "pdf"]}
+          >
+            <div className={classes.filterItem}>
+              <SelectField
+                multiple
+                singleLine
+                data={allEventTypes}
+                value={eventTypes}
+                allValue="allEvents"
+                titleGetter={(it) => t(it.label)}
+                onChange={(e) =>
+                  updateReportParams(
+                    searchParams,
+                    setSearchParams,
+                    "eventType",
+                    e.target.value,
+                  )
+                }
+                label={t("reportEventTypes")}
+                fullWidth
+              />
+            </div>
+            {eventTypes[0] !== "allEvents" && eventTypes.includes("alarm") && (
               <div className={classes.filterItem}>
                 <SelectField
                   multiple
                   singleLine
-                  data={allEventTypes}
-                  value={eventTypes}
-                  allValue="allEvents"
-                  titleGetter={(it) => t(it.label)}
+                  value={alarmTypes}
                   onChange={(e) =>
                     updateReportParams(
                       searchParams,
                       setSearchParams,
-                      "eventType",
+                      "alarmType",
                       e.target.value,
                     )
                   }
-                  label={t("reportEventTypes")}
+                  data={alarms}
+                  keyGetter={(it) => it.key}
+                  label={t("sharedAlarms")}
                   fullWidth
                 />
               </div>
-              {eventTypes[0] !== "allEvents" &&
-                eventTypes.includes("alarm") && (
-                  <div className={classes.filterItem}>
-                    <SelectField
-                      multiple
-                      singleLine
-                      value={alarmTypes}
-                      onChange={(e) =>
-                        updateReportParams(
-                          searchParams,
-                          setSearchParams,
-                          "alarmType",
-                          e.target.value,
-                        )
-                      }
-                      data={alarms}
-                      keyGetter={(it) => it.key}
-                      label={t("sharedAlarms")}
-                      fullWidth
-                    />
-                  </div>
-                )}
-              <ColumnSelect
-                columns={columns}
-                setColumns={setColumns}
-                columnsArray={columnsArray}
-              />
-            </ReportFilter>
-          </div>
+            )}
+            <ColumnSelect
+              columns={columns}
+              setColumns={setColumns}
+              columnsArray={columnsArray}
+            />
+          </ReportFilter>
           <DataTable
             columns={[
               {
@@ -377,7 +382,12 @@ const EventReportPage = () => {
               },
               ...columns.map((key) => ({
                 key,
-                label: t(columnsMap.get(key)),
+                label:
+                  {
+                    eventTime: "Hora ajustada",
+                    address: "Dirección Calle",
+                    attributes: "Datos",
+                  }[key] || t(columnsMap.get(key)),
                 sortable: false,
                 render: (item) => formatValue(item, key),
               })),
@@ -401,7 +411,7 @@ const EventReportPage = () => {
           />
         </div>
       </div>
-    </PageLayout>
+    </SectionLayout>
   );
 };
 

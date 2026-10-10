@@ -1,3 +1,5 @@
+import Card from "../../common/components/v2/Card";
+import { shadows } from "../../common/theme/v2/tokens";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -34,6 +36,7 @@ export const updateReportParams = (
 
 const ReportFilter = ({
   children,
+  formId,
   onShow,
   onExport,
   onSchedule,
@@ -224,7 +227,22 @@ const ReportFilter = ({
   };
 
   return (
-    <div className={classes.filter}>
+    <Card
+      component="form"
+      id={formId}
+      className={classes.filter}
+      padding={2}
+      sx={{
+        width: "100%",
+        boxSizing: "border-box",
+        mb: 4,
+        boxShadow: shadows.sm,
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled) onClick(selectedOption);
+      }}
+    >
       {deviceType !== "none" && (
         <div className={classes.filterItem}>
           <SelectField
@@ -374,7 +392,7 @@ const ReportFilter = ({
           />
         )}
       </div>
-    </div>
+    </Card>
   );
 };
 

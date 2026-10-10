@@ -151,6 +151,9 @@ const SelectField = ({
               inputLabel: {
                 ...params.slotProps?.inputLabel,
                 shrink:
+                  Boolean(
+                    multiple ? autocompleteValue.length : autocompleteValue,
+                  ) ||
                   (multiple &&
                     !autocompleteValue.length &&
                     Boolean(placeholder)) ||

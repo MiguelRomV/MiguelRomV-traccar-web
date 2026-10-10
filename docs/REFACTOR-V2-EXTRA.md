@@ -232,3 +232,9 @@ find de *gt06*/*Gt06* no encontró archivos sueltos; esto no inspecciona clases 
 #### Validación
 
 Cuatro pruebas de chartData pasan, incluidos ceros, negativos, faltantes y acumulados. Chrome sin errores confirma gráfica con 1,650–1,845 m y ascenso +195 m; segundo escenario con ceros muestra mensaje sin gráfica engañosa. Capturas replay-altitud-valida.png y replay-sin-altitud.png. Lint/build verdes antes del commit. QA sintético; cero escrituras reales.
+
+### Tarea 3 — Reportes V2: completada
+
+Sidebar interno de 240 px con título H2, iconos de 20 px, separación de 4 px y estados seleccionados/hover definidos en tokens. SectionLayout/SectionMenu compartidos incluyen drawer móvil y navegación por enlace. Eventos, Geocercas y Viajes usan encabezado con subtítulo y acción «Consultar reporte» conectada al formulario real, filtros en Card V2 con sombra sm y tablas en Card V2. Se conservan consulta, selección de columnas, exportaciones y acciones de mapa/ruta existentes. Eventos muestra Mapa, Dispositivo, Hora ajustada, Tipo, Dirección Calle y Datos por defecto; las columnas opcionales siguen disponibles.
+
+Durante revisión visual se corrigió la etiqueta superpuesta en SelectField cuando ya hay chips seleccionados. EmptyState conserva ilustración SVG inline. Chrome confirma tres pantallas sin errores, sidebar de 240 px, consulta desde encabezado con rango en URL y filas de eventos, más apertura del menú móvil a 390 px. Capturas reportes-eventos-v3.png, reportes-geocercas-v3.png y reportes-viajes-v3.png. Datos interceptados declarados, sin escrituras reales. Lint/build/PWA verdes antes del commit.

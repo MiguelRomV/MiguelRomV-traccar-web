@@ -1,7 +1,7 @@
+import Card from "./Card";
 import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import {
-  Paper,
   TableContainer,
   Table,
   TableHead,
@@ -43,7 +43,7 @@ export default function DataTable({
     [rows, sort],
   );
   return (
-    <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: "12px" }}>
+    <Card padding={0} sx={{ overflow: "hidden" }}>
       <TableContainer>
         <Table stickyHeader>
           <TableHead>
@@ -111,7 +111,7 @@ export default function DataTable({
           onPageChange={(_, p) => onPageChange(p)}
         />
       )}
-    </Paper>
+    </Card>
   );
 }
 DataTable.propTypes = {
