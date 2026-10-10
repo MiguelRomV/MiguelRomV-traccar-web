@@ -15,7 +15,8 @@ import LaptopWindows from "@mui/icons-material/LaptopWindows";
 import Android from "@mui/icons-material/Android";
 import Apple from "@mui/icons-material/Apple";
 import Language from "@mui/icons-material/Language";
-import PageLayout from "../../common/components/PageLayout";
+import SectionLayout from "../../common/components/v2/SectionLayout";
+import { colors, spacing } from "../../common/theme/v2/tokens";
 import SettingsMenu from "../components/SettingsMenu";
 import PageHeader from "../../common/components/v2/PageHeader";
 import Card from "../../common/components/v2/Card";
@@ -153,13 +154,10 @@ export default function AccountPage() {
     },
   ];
   return (
-    <PageLayout
-      menu={<SettingsMenu />}
-      breadcrumbs={["settingsTitle", "settingsUser"]}
-    >
+    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
       <Box
         sx={{
-          p: { xs: 2, md: 5 },
+          p: { xs: 2, md: spacing.section / 8 },
           maxWidth: 1040,
           width: "100%",
           mx: "auto",
@@ -175,7 +173,7 @@ export default function AccountPage() {
             {error}
           </Alert>
         )}
-        <Stack spacing={3}>
+        <Stack spacing={spacing.section / 8}>
           <Card>
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -189,7 +187,7 @@ export default function AccountPage() {
                   height: 72,
                   fontSize: 28,
                   fontWeight: 700,
-                  background: "linear-gradient(135deg,#1E88FF,#19B5FF)",
+                  background: `linear-gradient(135deg,${colors.primary},${colors.accent})`,
                 }}
               >
                 {user.name
@@ -289,7 +287,7 @@ export default function AccountPage() {
               columns={columns}
               rows={data?.sessions?.items || []}
               loading={!data && !error}
-              rowSx={(r) => (r.current ? { bgcolor: "#EFF6FF" } : {})}
+              rowSx={(r) => (r.current ? { bgcolor: colors.selected } : {})}
               emptyTitle="Aún no hay sesiones registradas"
               emptySubtitle="Los accesos registrados aparecerán aquí."
             />
@@ -301,7 +299,7 @@ export default function AccountPage() {
             <SectionTitle title="Seguridad" />
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <Button
-                variant="contained"
+                variant="outlined"
                 onClick={() => {
                   setCurrent("");
                   setPassword("");
@@ -320,7 +318,7 @@ export default function AccountPage() {
               </Button>
             </Stack>
           </Card>
-          <Card variant="outlined" sx={{ borderColor: "#FECACA" }}>
+          <Card variant="outlined" sx={{ borderColor: colors.errorBorder }}>
             <Typography variant="h3" color="error" sx={{ mb: 2 }}>
               Zona de peligro
             </Typography>
@@ -474,7 +472,7 @@ export default function AccountPage() {
             total={history.total}
             page={page}
             onPageChange={setPage}
-            rowSx={(r) => (r.current ? { bgcolor: "#EFF6FF" } : {})}
+            rowSx={(r) => (r.current ? { bgcolor: colors.selected } : {})}
           />
         </Modal>
         <Modal
@@ -487,6 +485,6 @@ export default function AccountPage() {
           </Typography>
         </Modal>
       </Box>
-    </PageLayout>
+    </SectionLayout>
   );
 }

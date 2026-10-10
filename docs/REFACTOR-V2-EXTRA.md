@@ -238,3 +238,28 @@ Cuatro pruebas de chartData pasan, incluidos ceros, negativos, faltantes y acumu
 Sidebar interno de 240 px con título H2, iconos de 20 px, separación de 4 px y estados seleccionados/hover definidos en tokens. SectionLayout/SectionMenu compartidos incluyen drawer móvil y navegación por enlace. Eventos, Geocercas y Viajes usan encabezado con subtítulo y acción «Consultar reporte» conectada al formulario real, filtros en Card V2 con sombra sm y tablas en Card V2. Se conservan consulta, selección de columnas, exportaciones y acciones de mapa/ruta existentes. Eventos muestra Mapa, Dispositivo, Hora ajustada, Tipo, Dirección Calle y Datos por defecto; las columnas opcionales siguen disponibles.
 
 Durante revisión visual se corrigió la etiqueta superpuesta en SelectField cuando ya hay chips seleccionados. EmptyState conserva ilustración SVG inline. Chrome confirma tres pantallas sin errores, sidebar de 240 px, consulta desde encabezado con rango en URL y filas de eventos, más apertura del menú móvil a 390 px. Capturas reportes-eventos-v3.png, reportes-geocercas-v3.png y reportes-viajes-v3.png. Datos interceptados declarados, sin escrituras reales. Lint/build/PWA verdes antes del commit.
+
+### Tarea 4 — Ajustes V2: completada
+
+Cuenta, Dispositivos y Usuarios usan SectionLayout/SectionMenu, sidebar de 240 px y visibilidad de administración conservada. Cuenta mantiene avatar grande, badges y tarjetas apiladas separadas 32 px, con botones outline para perfil/contraseña y grillas consistentes. Dispositivos incorpora el subtítulo solicitado, previews del pack y modal V2 con acciones persistentes en el pie; se conservan tipo/color/tamaño y guardado combinado con atributos existentes. Usuarios mantiene encabezado con + Nuevo usuario, filtros en tarjeta con chips, DataTable V2 y WizardStepper V2 en el modal. Se centralizaron colores de estas vistas, badges, estados vacíos y sombras de selección en tokens; sin hexadecimales hardcodeados en los componentes afectados de Ajustes.
+
+Chrome verifica las tres páginas, apertura del wizard, cambio de filtro enviado a la API y ocultación de opciones de administración para usuario no administrador. Capturas ajustes-cuenta-v3.png, ajustes-dispositivos-v3.png, ajustes-usuarios-v3.png; adicional ajustes-usuarios-wizard-v3.png. Capturas históricas de apariencia/mapa/Replay actualizadas por la regresión final para reflejar el nuevo pack. Datos sintéticos y requests interceptados declarados; cero escrituras al backend real.
+
+Regresión final-v5.cjs --replay aprobada: apariencia guardada por PUT interceptado conservando atributos, factor 1.5 aplicado en mapa sin recargar, gráficos y tooltip de altitud, Popup con vehículo/fecha/velocidad/dirección tras zoom/pan, filtrado deviceUnknown y consulta larga dividida en seis rangos. Ocho pruebas unitarias de altitud/geocercas aprobadas, además de las verificaciones previas de navegación. Lint global con cero warnings y build/PWA verdes antes del cuarto commit.
+
+### Cierre V3
+
+| Tarea | Estado | Evidencia / pendiente |
+| --- | --- | --- |
+| 1 · Pack premium | Completada | 19 SVG importados; 13 tipos × 7 colores; formas originales conservadas, recolor y mapa verificados. |
+| 2 · Altitud | Frontend completado; diagnóstico de ingestión documentado | Gráfico válido y mensaje sin altitud. Recuperar elevación GT06 requiere trama/firmware; no hay altitud alternativa en DB. |
+| 3 · Reportes | Completada | Tres vistas V2, consulta desde encabezado y navegación móvil verificadas. |
+| 4 · Ajustes | Completada | Tres páginas, roles, modal de apariencia y wizard verificados. |
+
+Commits previos de esta corrida: cf06fe5d (iconos), 47d5484a (altitud), f86b1642 (Reportes); el cuarto contiene Ajustes y este cierre. Cuatro commits separados en refactor-v2-integral. Sin push, deploy ni cambios de producción. Lecturas remotas limitadas a las dos consultas autorizadas; la configuración no pudo leerse por permisos.
+
+Entorno final disponible en http://localhost:3001: frontend /, Traccar :18082/api/server y sidecar :8090/api/crm/health devuelven 200. Vite activo usa 127.0.0.1:18082 para HTTP/WebSocket, sin túnel 8082; el archivo histórico .bak no es configuración activa. E: 5,275,758,592 bytes libres al cierre; sin podas Docker, sin cambios a openintel-*. Los 13 untracked originales permanecen fuera de los commits.
+
+Pendiente con sesión real de Miguel: aprobación visual del pack, persistencia de apariencia al recargar y comparación autenticada de /api/positions (el GET sin sesión devuelve 401). No se presenta el QA interceptado como validación de datos reales. Para VL110C: confirmar modelo/firmware, obtener trama GPS original y revisar filtros efectivos con el operador; SMS WHERE#/STATUS#/CONFIG# requieren confirmación de compatibilidad del firmware. No se inventan valores de altitud ni se recomienda una key inexistente.
+
+Escaneo de secretos del diff completo desde 5d971c86: sin claves privadas, JWT ni credenciales detectadas. El único hallazgo IPv4 es loopback local en este reporte, revisado como no secreto. Guards del sidecar confirmados: DRY_RUN=true y Evolution inaccesible en 127.0.0.1:1.

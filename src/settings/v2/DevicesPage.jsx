@@ -1,19 +1,11 @@
+import Modal from "../../common/components/v2/Modal";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Slider,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Stack, Slider, Typography } from "@mui/material";
 import Check from "@mui/icons-material/Check";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import PageLayout from "../../common/components/PageLayout";
+import SectionLayout from "../../common/components/v2/SectionLayout";
+import { colors, spacing, shadows } from "../../common/theme/v2/tokens";
 import PageHeader from "../../common/components/v2/PageHeader";
 import DataTable from "../../common/components/v2/DataTable";
 import SettingsMenu from "../components/SettingsMenu";
@@ -126,14 +118,11 @@ export default function DevicesPage() {
     );
   };
   return (
-    <PageLayout
-      menu={<SettingsMenu />}
-      breadcrumbs={["settingsTitle", "deviceTitle"]}
-    >
-      <Box sx={{ p: { xs: 2, md: 5 } }}>
+    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+      <Box sx={{ p: { xs: 2, md: spacing.section / 8 } }}>
         <PageHeader
           title="Dispositivos"
-          subtitle="Personaliza el icono y color de cada vehículo"
+          subtitle="Configura tipo, color y tamaño de cada vehículo"
         />
         <DataTable
           rows={Object.values(devices)}
@@ -223,188 +212,180 @@ export default function DevicesPage() {
           ]}
         />
       </Box>
-      <Dialog
+      <Modal
         open={Boolean(editing)}
         onClose={() => !busy && setEditing(null)}
-        fullWidth
-        maxWidth={false}
-        slotProps={{ paper: { sx: { maxWidth: 640 } } }}
+        title={`Editar apariencia · ${editing?.name || ""}`}
+        size="md"
+        actions={
+          <>
+            <Button disabled={busy} onClick={() => setEditing(null)}>
+              Cancelar
+            </Button>
+            <Button variant="contained" disabled={busy} onClick={save}>
+              {busy ? "Guardando…" : "Guardar"}
+            </Button>
+          </>
+        }
       >
-        <DialogTitle>Editar apariencia · {editing?.name}</DialogTitle>
-        <DialogContent>
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          )}
-          <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-            Tipo de vehículo
-          </Typography>
-          <Box
-            role="radiogroup"
-            aria-label="Tipo de vehículo"
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: 1,
-            }}
-          >
-            {vehicleTypes.map((value) => (
-              <Box
-                key={value}
-                component="button"
-                role="radio"
-                aria-checked={type === value}
-                aria-label={vehicleLabels[value]}
-                disabled={busy}
-                onClick={() => setType(value)}
-                sx={{
-                  position: "relative",
-                  cursor: "pointer",
-                  border: "2px solid",
-                  borderColor: type === value ? "primary.main" : "divider",
-                  bgcolor: type === value ? "#EFF6FF" : "background.paper",
-                  borderRadius: 2,
-                  p: 1,
-                  fontFamily: "inherit",
-                }}
-              >
-                {type === value && (
-                  <Check
-                    sx={{
-                      position: "absolute",
-                      right: 4,
-                      top: 4,
-                      fontSize: 16,
-                      color: "primary.main",
-                    }}
-                  />
-                )}
-                <Box
-                  component="img"
-                  src={vehicleDataUrl(value, color)}
-                  alt=""
-                  sx={{ width: 56, height: 56 }}
-                />
-                <Typography variant="caption" display="block">
-                  {vehicleLabels[value]}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-          <Typography component="h3" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
-            Color
-          </Typography>
-          <Stack
-            role="radiogroup"
-            aria-label="Color del vehículo"
-            direction="row"
-            spacing={1.5}
-            sx={{ py: 1 }}
-          >
-            {vehicleColors.map((value, i) => (
-              <Box
-                component="button"
-                key={value}
-                role="radio"
-                aria-checked={color === value}
-                aria-label={colorNames[i]}
-                disabled={busy}
-                onClick={() => setColor(value)}
-                sx={{
-                  width: 32,
-                  height: 32,
-                  bgcolor: value,
-                  borderRadius: "50%",
-                  cursor: "pointer",
-                  border: "2px solid white",
-                  boxShadow:
-                    color === value
-                      ? "0 0 0 2px #1E88FF, 0 0 0 4px white, 0 0 0 5px #1E88FF"
-                      : "0 0 0 1px #CBD5E1",
-                }}
-              />
-            ))}
-          </Stack>
-          <Typography component="h3" variant="subtitle2" sx={{ mt: 2 }}>
-            3 · Vista previa
-          </Typography>
-          <Box
-            sx={{
-              mt: 2,
-              bgcolor: "background.default",
-              borderRadius: 3,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-around",
-              minHeight: 220,
-            }}
-          >
-            <Box sx={{ textAlign: "center", width: "45%" }}>
-              <Box
-                component="img"
-                alt="Tamaño normal"
-                src={vehicleDataUrl(type, color)}
-                sx={{ width: 120, height: 120 }}
-              />
-              <Typography variant="caption" sx={{ display: "block" }}>
-                Normal · 1.0×
-              </Typography>
-            </Box>
-            <Box sx={{ textAlign: "center", width: "45%" }}>
-              <Box
-                component="img"
-                alt={`Vista previa: ${vehicleLabels[type]}`}
-                src={vehicleDataUrl(type, color)}
-                sx={{ width: 120 * size, height: 120 * size }}
-              />
-              <Typography variant="caption" sx={{ display: "block" }}>
-                {sizeLabel(size)}
-              </Typography>
-            </Box>
-          </Box>
-          <Typography
-            id="vehicle-size-label"
-            component="h3"
-            variant="subtitle2"
-            sx={{ mt: 2 }}
-          >
-            4 · Tamaño del icono en el mapa
-          </Typography>
-          <Typography sx={{ mt: 1 }}>Tamaño: {sizeLabel(size)}</Typography>
-          <Box sx={{ px: 3, pt: 1, pb: 2 }}>
-            <Slider
-              aria-labelledby="vehicle-size-label"
-              aria-label="Tamaño del icono"
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
+        <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
+          Tipo de vehículo
+        </Typography>
+        <Box
+          role="radiogroup"
+          aria-label="Tipo de vehículo"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 1,
+          }}
+        >
+          {vehicleTypes.map((value) => (
+            <Box
+              key={value}
+              component="button"
+              role="radio"
+              aria-checked={type === value}
+              aria-label={vehicleLabels[value]}
               disabled={busy}
-              value={vehicleSizes.indexOf(size)}
-              min={0}
-              max={4}
-              step={1}
-              marks={vehicleSizes.map((value, index) => ({
-                value: index,
-                label: `${value}×`,
-              }))}
-              getAriaValueText={(value) => sizeLabel(vehicleSizes[value])}
-              valueLabelDisplay="auto"
-              valueLabelFormat={(value) => sizeLabel(vehicleSizes[value])}
-              onChange={(_, value) => setSize(vehicleSizes[value])}
+              onClick={() => setType(value)}
+              sx={{
+                position: "relative",
+                cursor: "pointer",
+                border: "2px solid",
+                borderColor: type === value ? "primary.main" : "divider",
+                bgcolor: type === value ? colors.selected : "background.paper",
+                borderRadius: 2,
+                p: 1,
+                fontFamily: "inherit",
+              }}
+            >
+              {type === value && (
+                <Check
+                  sx={{
+                    position: "absolute",
+                    right: 4,
+                    top: 4,
+                    fontSize: 16,
+                    color: "primary.main",
+                  }}
+                />
+              )}
+              <Box
+                component="img"
+                src={vehicleDataUrl(value, color)}
+                alt=""
+                sx={{ width: 56, height: 56 }}
+              />
+              <Typography variant="caption" display="block">
+                {vehicleLabels[value]}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+        <Typography component="h3" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+          Color
+        </Typography>
+        <Stack
+          role="radiogroup"
+          aria-label="Color del vehículo"
+          direction="row"
+          spacing={1.5}
+          sx={{ py: 1 }}
+        >
+          {vehicleColors.map((value, i) => (
+            <Box
+              component="button"
+              key={value}
+              role="radio"
+              aria-checked={color === value}
+              aria-label={colorNames[i]}
+              disabled={busy}
+              onClick={() => setColor(value)}
+              sx={{
+                width: 32,
+                height: 32,
+                bgcolor: value,
+                borderRadius: "50%",
+                cursor: "pointer",
+                border: `2px solid ${colors.surface}`,
+                boxShadow:
+                  color === value ? shadows.colorSelected : shadows.colorOption,
+              }}
             />
+          ))}
+        </Stack>
+        <Typography component="h3" variant="subtitle2" sx={{ mt: 2 }}>
+          3 · Vista previa
+        </Typography>
+        <Box
+          sx={{
+            mt: 2,
+            bgcolor: "background.default",
+            borderRadius: 3,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-around",
+            minHeight: 220,
+          }}
+        >
+          <Box sx={{ textAlign: "center", width: "45%" }}>
+            <Box
+              component="img"
+              alt="Tamaño normal"
+              src={vehicleDataUrl(type, color)}
+              sx={{ width: 120, height: 120 }}
+            />
+            <Typography variant="caption" sx={{ display: "block" }}>
+              Normal · 1.0×
+            </Typography>
           </Box>
-          <Button
-            variant="contained"
-            fullWidth
+          <Box sx={{ textAlign: "center", width: "45%" }}>
+            <Box
+              component="img"
+              alt={`Vista previa: ${vehicleLabels[type]}`}
+              src={vehicleDataUrl(type, color)}
+              sx={{ width: 120 * size, height: 120 * size }}
+            />
+            <Typography variant="caption" sx={{ display: "block" }}>
+              {sizeLabel(size)}
+            </Typography>
+          </Box>
+        </Box>
+        <Typography
+          id="vehicle-size-label"
+          component="h3"
+          variant="subtitle2"
+          sx={{ mt: 2 }}
+        >
+          4 · Tamaño del icono en el mapa
+        </Typography>
+        <Typography sx={{ mt: 1 }}>Tamaño: {sizeLabel(size)}</Typography>
+        <Box sx={{ px: 3, pt: 1, pb: 2 }}>
+          <Slider
+            aria-labelledby="vehicle-size-label"
+            aria-label="Tamaño del icono"
             disabled={busy}
-            sx={{ mt: 2 }}
-            onClick={save}
-          >
-            {busy ? "Guardando…" : "Guardar"}
-          </Button>
-          <Button fullWidth disabled={busy} onClick={() => setEditing(null)}>
-            Cancelar
-          </Button>
-        </DialogContent>
-      </Dialog>
-    </PageLayout>
+            value={vehicleSizes.indexOf(size)}
+            min={0}
+            max={4}
+            step={1}
+            marks={vehicleSizes.map((value, index) => ({
+              value: index,
+              label: `${value}×`,
+            }))}
+            getAriaValueText={(value) => sizeLabel(vehicleSizes[value])}
+            valueLabelDisplay="auto"
+            valueLabelFormat={(value) => sizeLabel(vehicleSizes[value])}
+            onChange={(_, value) => setSize(vehicleSizes[value])}
+          />
+        </Box>
+      </Modal>
+    </SectionLayout>
   );
 }

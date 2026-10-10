@@ -6,6 +6,8 @@ export const colors = {
   selected: "#EBF4FF",
   errorBorder: "#FECACA",
   subtleBorder: "#CBD5E1",
+  emptyBackground: "#EDF6FF",
+  emptyAccent: "#D8EFFF",
   text: "#0A192F",
   muted: "#64748B",
   border: "#E2E8F0",
@@ -26,6 +28,8 @@ export const typography = {
   kpi: { fontSize: 40, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
 };
 export const shadows = {
+  colorSelected: `0 0 0 2px ${colors.primary}, 0 0 0 4px ${colors.surface}, 0 0 0 5px ${colors.primary}`,
+  colorOption: `0 0 0 1px ${colors.subtleBorder}`,
   sm: "0 1px 2px rgba(10,25,47,0.04)",
   md: "0 4px 12px rgba(10,25,47,0.06)",
   lg: "0 12px 32px rgba(10,25,47,0.08)",
@@ -37,3 +41,12 @@ export const transitions = {
   panel: "250ms cubic-bezier(0.4,0,0.2,1)",
 };
 export const zIndex = { overlay: 10, drawer: 1200, modal: 1300, toast: 1400 };
+
+export const badgeTones = {
+  default: [colors.muted, "#F1F5F9"],
+  neutral: [colors.muted, "#F1F5F9"],
+  success: ["#15803D", "#DCFCE7"],
+  warning: ["#92400E", "#FEF3C7"],
+  error: ["#B91C1C", "#FEE2E2"],
+  info: [colors.primary, colors.selected],
+};

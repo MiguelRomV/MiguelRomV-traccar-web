@@ -1,5 +1,7 @@
+import Card from "./Card";
+import { shadows } from "../../theme/v2/tokens";
 import PropTypes from "prop-types";
-import { Box, Chip, TextField, InputAdornment } from "@mui/material";
+import { Chip, TextField, InputAdornment } from "@mui/material";
 import Search from "@mui/icons-material/Search";
 export default function FilterBar({
   search,
@@ -11,13 +13,15 @@ export default function FilterBar({
   actions,
 }) {
   return (
-    <Box
+    <Card
+      padding={2}
       sx={{
+        boxShadow: shadows.sm,
         display: "flex",
         gap: 2,
         alignItems: "center",
         flexWrap: "wrap",
-        mb: 3,
+        mb: 4,
       }}
     >
       {onSearch && (
@@ -48,7 +52,7 @@ export default function FilterBar({
         />
       ))}
       {actions}
-    </Box>
+    </Card>
   );
 }
 FilterBar.propTypes = {

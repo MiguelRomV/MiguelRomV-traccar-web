@@ -1,3 +1,5 @@
+import WizardStepper from "../../common/components/v2/WizardStepper";
+import { colors } from "../../common/theme/v2/tokens";
 import { useEffect, useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
@@ -12,9 +14,6 @@ import {
   MenuItem,
   Radio,
   Stack,
-  Step,
-  StepLabel,
-  Stepper,
   TextField,
   Typography,
   InputAdornment,
@@ -298,15 +297,14 @@ export default function UserWizard({
       ) : (
         <>
           {!permissionsOnly && (
-            <Stepper activeStep={step} alternativeLabel sx={{ my: 3 }}>
-              {["Datos básicos", "Vehículos y permisos", "Duración y plan"].map(
-                (label) => (
-                  <Step key={label}>
-                    <StepLabel>{label}</StepLabel>
-                  </Step>
-                ),
-              )}
-            </Stepper>
+            <WizardStepper
+              activeStep={step}
+              steps={[
+                "Datos básicos",
+                "Vehículos y permisos",
+                "Duración y plan",
+              ]}
+            />
           )}
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -375,7 +373,8 @@ export default function UserWizard({
                   padding={2}
                   sx={{
                     borderColor: role === value ? "primary.main" : "divider",
-                    bgcolor: role === value ? "#F0F7FF" : "background.paper",
+                    bgcolor:
+                      role === value ? colors.selected : "background.paper",
                   }}
                 >
                   <FormControlLabel
@@ -392,7 +391,10 @@ export default function UserWizard({
                         sx={{ alignItems: "center" }}
                       >
                         <Avatar
-                          sx={{ bgcolor: "#EAF4FF", color: "primary.main" }}
+                          sx={{
+                            bgcolor: colors.selected,
+                            color: "primary.main",
+                          }}
                         >
                           <Icon />
                         </Avatar>

@@ -14,7 +14,8 @@ import EditOutlined from "@mui/icons-material/EditOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import MoreTime from "@mui/icons-material/MoreTime";
 import Block from "@mui/icons-material/Block";
-import PageLayout from "../../common/components/PageLayout";
+import SectionLayout from "../../common/components/v2/SectionLayout";
+import { colors, spacing } from "../../common/theme/v2/tokens";
 import SettingsMenu from "../components/SettingsMenu";
 import PageHeader from "../../common/components/v2/PageHeader";
 import FilterBar from "../../common/components/v2/FilterBar";
@@ -101,11 +102,8 @@ export default function UsersPage() {
     );
   };
   return (
-    <PageLayout
-      menu={<SettingsMenu />}
-      breadcrumbs={["settingsTitle", "settingsUsers"]}
-    >
-      <Box sx={{ p: { xs: 2, md: 5 } }}>
+    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+      <Box sx={{ p: { xs: 2, md: spacing.section / 8 } }}>
         <PageHeader
           title="Usuarios"
           subtitle="Gestiona perfiles, permisos y vigencias"
@@ -167,7 +165,7 @@ export default function UsersPage() {
                       width: 32,
                       height: 32,
                       fontSize: 14,
-                      bgcolor: "#EAF4FF",
+                      bgcolor: colors.selected,
                       color: "primary.main",
                     }}
                   >
@@ -299,6 +297,6 @@ export default function UsersPage() {
           )}
         </Modal>
       </Box>
-    </PageLayout>
+    </SectionLayout>
   );
 }
