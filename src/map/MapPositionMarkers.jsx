@@ -13,7 +13,10 @@ import { fromMapCoordinates } from "./core/mapUtil";
 import { useTranslation } from "../common/components/LocalizationProvider";
 import useVehicleImages, { vehicleColorSafe } from "./core/useVehicleImages";
 
-import { normalizeVehicleType } from "./core/vehicleIcons";
+import {
+  normalizeVehicleType,
+  normalizeVehicleSize,
+} from "./core/vehicleIcons";
 
 const MapPositionMarkers = ({
   positions,
@@ -123,6 +126,7 @@ const MapPositionMarkers = ({
       longitude: position.longitude,
       image: `${mapIconKey(device.category)}-${showStatus ? position.attributes.color || getStatusColor(device.status) : "neutral"}`,
       vehicleType,
+      vehicleSize: normalizeVehicleSize(device.attributes?.vehicleSize),
       vehicleColor,
       vehicleColorSafe: colorSafe,
       title: titles[titleField || "name"],

@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
+  Slider,
   Typography,
 } from "@mui/material";
 import Check from "@mui/icons-material/Check";
@@ -22,6 +23,8 @@ import { devicesActions } from "../../store";
 import {
   normalizeVehicleColor,
   normalizeVehicleType,
+  normalizeVehicleSize,
+  vehicleSizes,
   vehicleColors,
   vehicleDataUrl,
   vehicleTypes,
@@ -54,7 +57,11 @@ const colorNames = [
 const appearance = (device) => ({
   type: normalizeVehicleType(device.attributes?.vehicleType || device.category),
   color: normalizeVehicleColor(device.attributes?.vehicleColor),
+  size: normalizeVehicleSize(device.attributes?.vehicleSize),
 });
+const sizeNames = ["Muy pequeño", "Pequeño", "Normal", "Grande", "Muy grande"];
+const sizeLabel = (size) =>
+  `${sizeNames[vehicleSizes.indexOf(size)]} (${size === 1 ? "1.0" : size}×)`;
 
 export default function DevicesPage() {
   const devices = useSelector((s) => s.devices.items),
@@ -65,12 +72,14 @@ export default function DevicesPage() {
   const [editing, setEditing] = useState(null),
     [type, setType] = useState("sedan"),
     [color, setColor] = useState(vehicleColors[0]),
+    [size, setSize] = useState(1),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const open = (device) => {
     const value = appearance(device);
     setType(value.type);
     setColor(value.color);
+    setSize(value.size);
     setEditing(device);
     setError("");
   };
@@ -92,6 +101,7 @@ export default function DevicesPage() {
             ...latest.attributes,
             vehicleType: type,
             vehicleColor: color,
+            vehicleSize: size,
           },
         }),
       });
@@ -316,20 +326,69 @@ export default function DevicesPage() {
               />
             ))}
           </Stack>
+          <Typography component="h3" variant="subtitle2" sx={{ mt: 2 }}>
+            3 · Vista previa
+          </Typography>
           <Box
             sx={{
               mt: 2,
               bgcolor: "background.default",
               borderRadius: 3,
-              display: "grid",
-              placeItems: "center",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-around",
+              minHeight: 220,
             }}
           >
-            <Box
-              component="img"
-              alt={`Vista previa: ${vehicleLabels[type]}`}
-              src={vehicleDataUrl(type, color)}
-              sx={{ width: 200, height: 200 }}
+            <Box sx={{ textAlign: "center", width: "45%" }}>
+              <Box
+                component="img"
+                alt="Tamaño normal"
+                src={vehicleDataUrl(type, color)}
+                sx={{ width: 120, height: 120 }}
+              />
+              <Typography variant="caption" sx={{ display: "block" }}>
+                Normal · 1.0×
+              </Typography>
+            </Box>
+            <Box sx={{ textAlign: "center", width: "45%" }}>
+              <Box
+                component="img"
+                alt={`Vista previa: ${vehicleLabels[type]}`}
+                src={vehicleDataUrl(type, color)}
+                sx={{ width: 120 * size, height: 120 * size }}
+              />
+              <Typography variant="caption" sx={{ display: "block" }}>
+                {sizeLabel(size)}
+              </Typography>
+            </Box>
+          </Box>
+          <Typography
+            id="vehicle-size-label"
+            component="h3"
+            variant="subtitle2"
+            sx={{ mt: 2 }}
+          >
+            4 · Tamaño del icono en el mapa
+          </Typography>
+          <Typography sx={{ mt: 1 }}>Tamaño: {sizeLabel(size)}</Typography>
+          <Box sx={{ px: 3, pt: 1, pb: 2 }}>
+            <Slider
+              aria-labelledby="vehicle-size-label"
+              aria-label="Tamaño del icono"
+              disabled={busy}
+              value={vehicleSizes.indexOf(size)}
+              min={0}
+              max={4}
+              step={1}
+              marks={vehicleSizes.map((value, index) => ({
+                value: index,
+                label: `${value}×`,
+              }))}
+              getAriaValueText={(value) => sizeLabel(vehicleSizes[value])}
+              valueLabelDisplay="auto"
+              valueLabelFormat={(value) => sizeLabel(vehicleSizes[value])}
+              onChange={(_, value) => setSize(vehicleSizes[value])}
             />
           </Box>
           <Button
