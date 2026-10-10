@@ -44,7 +44,11 @@ import MapOverlay from "../map/overlay/MapOverlay";
 import fetchOrThrow from "../common/util/fetchOrThrow";
 import DataTable from "../common/components/v2/DataTable";
 import { colors, radii, shadows } from "../common/theme/v2/tokens";
-import { vehicleDataUrl } from "../map/core/vehicleIcons";
+import {
+  vehicleDataUrl,
+  normalizeVehicleSize,
+  normalizeVehicleColor,
+} from "../map/core/vehicleIcons";
 import ReplayTimeline from "./replay/ReplayTimeline";
 import ReplayChart from "./replay/ReplayChart";
 import ReplayMarkers from "./replay/ReplayMarkers";
@@ -275,6 +279,9 @@ export default function ReplayPage() {
           events={events}
           current={current}
           deviceName={devices[deviceId]?.name}
+          vehicleSize={normalizeVehicleSize(
+            devices[deviceId]?.attributes?.vehicleSize,
+          )}
           onSelect={seek}
         />
         {current && (
@@ -339,7 +346,29 @@ export default function ReplayPage() {
                           d.attributes?.vehicleType || d.category,
                           d.attributes?.vehicleColor,
                         )}
-                        sx={{ width: 28, height: 28 }}
+                        sx={{
+                          width:
+                            28 *
+                            normalizeVehicleSize(d.attributes?.vehicleSize),
+                          height:
+                            28 *
+                            normalizeVehicleSize(d.attributes?.vehicleSize),
+                          flexShrink: 0,
+                        }}
+                      />
+                      <Box
+                        component="span"
+                        aria-label={`Color ${normalizeVehicleColor(d.attributes?.vehicleColor)}`}
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          bgcolor: normalizeVehicleColor(
+                            d.attributes?.vehicleColor,
+                          ),
+                          border: "1px solid #CBD5E1",
+                          flexShrink: 0,
+                        }}
                       />
                       <span>{d.name}</span>
                     </Stack>
@@ -396,7 +425,7 @@ export default function ReplayPage() {
             px: 2,
             pb: 2,
             display: "grid",
-            gridTemplateColumns: "1fr 1fr",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
             gap: 1,
             flexShrink: 0,
           }}
@@ -430,9 +459,14 @@ export default function ReplayPage() {
               </Typography>
               <Typography
                 sx={{
-                  fontSize: 18,
                   fontWeight: 700,
                   fontVariantNumeric: "tabular-nums",
+                  width: "100%",
+                  minWidth: 0,
+                  minHeight: 28,
+                  textAlign: "left",
+                  whiteSpace: "nowrap",
+                  fontSize: "clamp(12px, 1.15vw, 18px)",
                 }}
               >
                 {value}

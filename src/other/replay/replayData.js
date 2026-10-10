@@ -37,13 +37,24 @@ export const durationLabel = (seconds = 0) => {
     : `${Math.floor(n / 60)} min ${n % 60} s`;
 };
 export const eventKind = (event) =>
-  event.type?.startsWith("ignition")
+  ["ignitionOn", "ignitionOff"].includes(event.type)
     ? "ignition"
     : event.type === "deviceMoving"
       ? "moving"
       : event.type === "deviceStopped"
         ? "stopped"
-        : "alert";
+        : [
+              "alarm",
+              "deviceOverspeed",
+              "deviceFuelDrop",
+              "deviceFuelIncrease",
+              "geofenceEnter",
+              "geofenceExit",
+              "maintenance",
+              "driverChanged",
+            ].includes(event.type)
+          ? "alert"
+          : null;
 export const eventColors = {
   moving: "#22C55E",
   stopped: "#E53935",
@@ -57,6 +68,13 @@ export const eventLabel = (event) =>
     deviceMoving: "En ruta",
     deviceStopped: "Detenido",
     alarm: "Alerta",
+    deviceOverspeed: "Exceso de velocidad",
+    deviceFuelDrop: "Descenso de combustible",
+    deviceFuelIncrease: "Carga de combustible",
+    geofenceEnter: "Entrada a geocerca",
+    geofenceExit: "Salida de geocerca",
+    maintenance: "Mantenimiento",
+    driverChanged: "Cambio de conductor",
   })[event.type] || event.type;
 export function buildReplayData(positions, events) {
   if (!positions.length) return { metrics: [], timeline: [] };
@@ -114,6 +132,7 @@ export function buildReplayData(positions, events) {
     const index = nearestIndex(positions, eventTime(event)),
       kind = eventKind(event),
       label = eventLabel(event);
+    if (!kind) return;
     if (
       kind === "ignition" &&
       timeline.some(

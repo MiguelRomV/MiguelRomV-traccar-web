@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildReplayData,
+  eventKind,
   nearestIndex,
 } from "../../src/other/replay/replayData.js";
 const start = Date.parse("2026-01-01T00:00:00Z");
@@ -55,4 +56,22 @@ test("Nearest index supports sparse data spanning more than 120 days", () => {
   assert.equal(nearestIndex(positions, start - 86400000), 0);
   assert.equal(nearestIndex([], start), 0);
   assert.equal(buildReplayData([positions[0]], []).timeline.length, 1);
+});
+test("Unknown and connectivity events are excluded; relevant alerts remain", () => {
+  const positions = [point(0, 0), point(1, 10)];
+  const { timeline } = buildReplayData(
+    positions,
+    [
+      "deviceUnknown",
+      "deviceOnline",
+      "deviceOffline",
+      "customEvent",
+      "alarm",
+      "deviceOverspeed",
+      "geofenceEnter",
+    ].map((type, id) => ({ id, type, eventTime: positions[0].fixTime })),
+  );
+  assert.equal(timeline.filter((item) => item.kind === "alert").length, 3);
+  assert(!timeline.some((item) => item.label === "deviceUnknown"));
+  assert.equal(eventKind({ type: "deviceUnknown" }), null);
 });

@@ -41,6 +41,14 @@ const positions = Array.from({ length: 120 }, (_, i) => ({
 }));
 const events = [
   {
+    id: 2,
+    deviceId: 991,
+    positionId: 1030,
+    type: "deviceUnknown",
+    eventTime: positions[30].fixTime,
+    attributes: {},
+  },
+  {
     id: 1,
     deviceId: 991,
     positionId: 1045,
@@ -232,6 +240,10 @@ let browser;
         }),
     );
     await page.getByText("Distancia total", { exact: true }).waitFor();
+    assert.equal(
+      await page.getByText("deviceUnknown", { exact: true }).count(),
+      0,
+    );
     await page
       .getByRole("slider", { name: "Progreso del recorrido" })
       .waitFor();
@@ -290,6 +302,15 @@ let browser;
       ),
     );
     await page.screenshot({ path: path.join(output, "replay-altitud-v2.png") });
+    const chartBounds = await page.locator(".recharts-wrapper").boundingBox();
+    await page.mouse.move(
+      chartBounds.x + chartBounds.width * 0.5,
+      chartBounds.y + chartBounds.height * 0.5,
+    );
+    await page
+      .locator(".recharts-tooltip-item-value")
+      .filter({ hasText: /\d.* m$/ })
+      .waitFor();
     await page.getByRole("combobox", { name: "Variable", exact: true }).click();
     await page.getByRole("option", { name: "Ignición", exact: true }).click();
     await page.getByRole("combobox", { name: "Variable", exact: true }).click();
@@ -351,6 +372,30 @@ let browser;
         .locator(".maplibregl-popup")
         .getByText(/Vehículo QA/)
         .waitFor();
+      await page.locator(".maplibregl-popup").getByText(/km\/h/).waitFor();
+      await page
+        .locator(".maplibregl-popup")
+        .getByText("Ruta de prueba local", { exact: true })
+        .waitFor();
+      await page.screenshot({ path: path.join(output, "replay-popup-v4.png") });
+      await page.mouse.move(1500, 550);
+      await page.locator(".maplibregl-popup").waitFor({ state: "hidden" });
+      await page.evaluate(() => {
+        const map = window.__qaMap;
+        map.zoomTo(map.getZoom() + 0.25, { duration: 0 });
+        map.panBy([35, 15], { duration: 0 });
+      });
+      const moved = await page.evaluate((point) => {
+        const xy = window.__qaMap.project([point.longitude, point.latitude]);
+        return { x: xy.x, y: xy.y };
+      }, positions[59]);
+      await page.mouse.move(moved.x + canvasBounds.x, moved.y + canvasBounds.y);
+      await page
+        .locator(".maplibregl-popup")
+        .getByText(/Vehículo QA/)
+        .waitFor();
+      await page.mouse.move(1500, 550);
+      await page.locator(".maplibregl-popup").waitFor({ state: "hidden" });
     }
     await page.screenshot({ path: path.join(output, "replay-v4.png") });
     rangeQueries.length = 0;

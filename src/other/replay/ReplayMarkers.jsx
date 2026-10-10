@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Popup } from "maplibre-gl";
 import useMapLayer from "../../map/core/useMapLayer";
 import { toMapCoordinates } from "../../map/core/mapUtil";
@@ -16,11 +16,13 @@ export default function ReplayMarkers({
   events,
   current,
   deviceName,
+  vehicleSize = 1,
   onSelect,
 }) {
   const popupRef = useRef();
+  const activePopupRef = useRef(false);
   const latestRef = useRef();
-  latestRef.current = { current, deviceName, onSelect };
+  latestRef.current = { current, deviceName, onSelect, vehicleSize };
   useEffect(() => () => popupRef.current?.remove(), []);
   const features = useMemo(() => {
     if (!positions.length) return [];
@@ -48,6 +50,7 @@ export default function ReplayMarkers({
     events.forEach((event) => {
       const index = nearestIndex(positions, eventTime(event)),
         kind = eventKind(event);
+      if (!kind) return;
       add(
         positions[index],
         index,
@@ -85,20 +88,88 @@ export default function ReplayMarkers({
         : [],
     [current],
   );
-  const show = (event, activePoint = false) => {
+  const show = useCallback((event, activePoint = false) => {
     const { current, deviceName } = latestRef.current;
     popupRef.current?.remove();
+    activePopupRef.current = activePoint;
     const content = document.createElement("div");
     content.style.cssText =
       "font:12px Roboto, sans-serif;line-height:1.6;max-width:260px";
-    content.textContent = activePoint
-      ? `${deviceName || "Vehículo"} · ${new Date(current.fixTime).toLocaleString()} · ${((current.speed || 0) * 1.852).toFixed(1)} km/h · ${current.address || `${current.latitude.toFixed(5)}, ${current.longitude.toFixed(5)}`}`
-      : `${event.features[0].properties.details} · ${event.features[0].properties.time}`;
-    popupRef.current = new Popup({ closeButton: false, offset: 14 })
+    const lines = activePoint
+      ? [
+          deviceName || "Vehículo",
+          new Date(current.fixTime).toLocaleString(),
+          `${((current.speed || 0) * 1.852).toFixed(1)} km/h`,
+          current.address ||
+            `Dirección: ${Math.round(current.course || 0)}° · ${current.latitude.toFixed(5)}, ${current.longitude.toFixed(5)}`,
+        ]
+      : [
+          event.features[0].properties.details,
+          event.features[0].properties.time,
+        ];
+    lines.forEach((line, i) => {
+      const row = document.createElement(i === 0 ? "strong" : "div");
+      row.textContent = line;
+      row.style.display = "block";
+      content.appendChild(row);
+    });
+    popupRef.current = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 22,
+      maxWidth: "300px",
+    })
       .setLngLat(event.lngLat)
       .setDOMContent(content)
       .addTo(map);
-  };
+    popupRef.current.getElement().style.pointerEvents = "none";
+  }, []);
+  // Listen on the canvas, not the small circle underneath the vehicle symbol.
+  // Finish after delegated layer handlers so stop/event hover cannot replace it.
+  useEffect(() => {
+    let frame;
+    const leave = () => {
+      cancelAnimationFrame(frame);
+      popupRef.current?.remove();
+      activePopupRef.current = false;
+    };
+    const move = (event) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const { current, vehicleSize } = latestRef.current;
+        if (!current) return;
+        const coordinates = toMapCoordinates(
+          current.longitude,
+          current.latitude,
+        );
+        const point = map.project(coordinates);
+        const radius = 20 * vehicleSize;
+        if (
+          Math.abs(event.point.x - point.x) <= radius &&
+          Math.abs(event.point.y - point.y) <= radius
+        ) {
+          if (!activePopupRef.current || !popupRef.current?.isOpen())
+            show({ lngLat: coordinates }, true);
+        } else if (activePopupRef.current) leave();
+      });
+    };
+    const canvas = map.getCanvas();
+    map.on("mousemove", move);
+    map.on("movestart", leave);
+    canvas.addEventListener("mouseleave", leave);
+    return () => {
+      map.off("mousemove", move);
+      map.off("movestart", leave);
+      canvas.removeEventListener("mouseleave", leave);
+      leave();
+    };
+  }, [show]);
+  useEffect(() => {
+    if (activePopupRef.current) {
+      popupRef.current?.remove();
+      activePopupRef.current = false;
+    }
+  }, [current]);
   useMapLayer({
     layers: [
       {
@@ -142,10 +213,6 @@ export default function ReplayMarkers({
           "circle-color": "#1E88FF",
           "circle-stroke-color": "#FFFFFF",
           "circle-stroke-width": 3,
-        },
-        on: {
-          mouseenter: (e) => show(e, true),
-          mouseleave: () => popupRef.current?.remove(),
         },
       },
     ],

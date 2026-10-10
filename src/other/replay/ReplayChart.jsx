@@ -179,6 +179,8 @@ export default function ReplayChart({
             type="number"
             domain={["dataMin", "dataMax"]}
             minTickGap={60}
+            tickMargin={18}
+            height={44}
             tickFormatter={(v) =>
               new Date(v).toLocaleString([], {
                 month: "short",
