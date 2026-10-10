@@ -198,3 +198,37 @@ Base: 5d971c86, rama refactor-v2-integral. Los 13 documentos/untracked originale
 El cargador central usa v3 y los identificadores MapLibre vehicle-v3 evitan reutilizar imágenes antiguas en caché. v2/v4 archivados en _old/v2-v4. Preview con 91 combinaciones. Chrome QA verifica 13 tipos simultáneos, cambio de color/tamaño desde el modal hasta Redux/mapa sin recargar y conservación de atributos. Red interceptada explícitamente: cero escrituras reales. Capturas icons-v5-grid.png, icons-v5-mapa.png, icons-v5-comparison.png. Comparación con la paleta original verifica equivalencia de geometría y tonos; no se dibujaron siluetas nuevas. Pendiente aprobación visual y persistencia real con la sesión de Miguel.
 
 Validación: lint global y build/PWA verdes antes del commit (confirmados en registro de ejecución).
+
+### Tarea 2 — VL110C — Reporte de altitud
+
+Implementación frontend completada; recuperación de altitud del dispositivo pendiente de captura del paquete/firmware. Se excluyen 0, null, undefined y valores no numéricos. Con menos de dos lecturas se muestra «Este dispositivo no reporta datos de altitud.»; la ruta y sus otras variables siguen disponibles. Los mismos valores inválidos se excluyen de máximo/mínimo y ascenso/descenso; no se acumulan desniveles atravesando huecos sin lectura. Elevaciones negativas siguen siendo válidas. Esta regla de V3 reemplaza expresamente la anterior que admitía cero.
+
+#### Dispositivos afectados
+
+Consulta local readonly de los últimos 30 días, ejecutada el 10 de octubre (ventana móvil; las cifras cambian con NOW()):
+
+| Dispositivo | Protocolo | Posiciones | Altitud no cero | GPS válido | Rango |
+| --- | --- | ---: | ---: | ---: | --- |
+| VT900 PRUEBA | meiligao | 15,836 | 15,436 | 15,236 | 0–1,799 m |
+| MOTO DT150 | gt06 | 17,726 | 0 | 17,031 | 0–0 m |
+| NUEVO | Sin posiciones recientes | 0 | 0 | 0 | Sin datos |
+
+Ninguna posición reciente contiene attributes.altitude. La columna model de MOTO DT150 está vacía: su asociación física al VL110C procede del operador, no de identificación automática en DB. No son todas posiciones LBS: hay más de 17 mil fixes GPS válidos con altitud cero. La DB ya almacena ceros; el gráfico no perdió elevaciones existentes. Las consultas GET /api/positions para ids 1 y 263 devolvieron 401 sin sesión: comparación API real pendiente con Miguel; QA visual usa respuestas sintéticas declaradas.
+
+#### Causa raíz y solución de backend
+
+El [decoder GT06 de Traccar 6.15.3](https://github.com/traccar/traccar/blob/v6.15.3/src/main/java/org/traccar/protocol/Gt06ProtocolDecoder.java) no contiene asignación de altitude; decodeGps lee coordenadas, velocidad, rumbo y validez. Esto explica que esta cadena de ingestión no produzca elevación. Sin un paquete original y su especificación no se puede distinguir si el firmware omite altitud o la transmite en una extensión no soportada. No se diagnostica firmware viejo ni falta de fix 3D sin evidencia. [Keys.java 6.15.3](https://github.com/traccar/traccar/blob/v6.15.3/src/main/java/org/traccar/config/Keys.java) no define gt06.altitude: no se recomienda ni se añade esa clave.
+
+Leer tc_positions desde sidecar devolvería los mismos ceros; attributes.altitude tampoco está disponible. No se fabrican elevaciones ni se sustituye GPS por datos de terreno. Próximo paso técnico: obtener firmware/modelo y una trama GT06 de ese equipo, contrastarla con el documento del fabricante y proponer decoder solo si existe el campo transmitido.
+
+#### Configuración recomendada y comandos SMS
+
+No se cambia configuración Traccar. El [manual oficial VL110C V1.1](https://www.jimiiot.com/wp-content/uploads/2024/11/VL110C-User-Manual-V1.1.pdf) sirve para identificar el equipo. No se ha confirmado en documentación específica de ese firmware la sintaxis WHERE# (posición), STATUS# (estado) o CONFIG# (configuración) sugerida por el operador; quedan como comandos por verificar con fabricante/distribuidor. No se envió ningún SMS. La [API oficial Jimi IoT](https://sp.jimiiot.com/api.html) incluye STATUS# como ejemplo general, que no prueba compatibilidad de todos los firmwares VL110C.
+
+#### Lecturas de producción autorizadas
+
+find de *gt06*/*Gt06* no encontró archivos sueltos; esto no inspecciona clases dentro del JAR. Lectura filtrada de /opt/traccar/conf/traccar.xml denegada por permisos. No se usó sudo ni se amplió la lista autorizada. Pendiente verificar los filtros efectivos con el operador. Sin cambios de producción.
+
+#### Validación
+
+Cuatro pruebas de chartData pasan, incluidos ceros, negativos, faltantes y acumulados. Chrome sin errores confirma gráfica con 1,650–1,845 m y ascenso +195 m; segundo escenario con ceros muestra mensaje sin gráfica engañosa. Capturas replay-altitud-valida.png y replay-sin-altitud.png. Lint/build verdes antes del commit. QA sintético; cero escrituras reales.

@@ -6,6 +6,7 @@ export const chartValue = (point, variable) => {
       : variable === "speed"
         ? point.speed
         : point.attributes?.ignition;
+  if (variable === "altitude" && value === 0) return null;
   if (variable === "ignition")
     return typeof value === "boolean" ? Number(value) : null;
   return typeof value === "number" && Number.isFinite(value)
@@ -81,6 +82,7 @@ export function buildChartData(positions, variable) {
       .map((i) => all[i]),
     minimum,
     maximum,
+    validCount: count,
     average: count ? total / count : null,
     ascent,
     descent,

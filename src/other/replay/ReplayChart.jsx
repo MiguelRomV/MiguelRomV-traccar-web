@@ -63,6 +63,13 @@ export default function ReplayChart({
         subtitle="Elige un vehículo y un período para consultar su historial."
       />
     );
+  if (variable === "altitude" && chart.validCount < 2)
+    return (
+      <EmptyState
+        title="Este dispositivo no reporta datos de altitud."
+        subtitle="El recorrido se mantiene disponible. Se necesitan al menos dos lecturas de altitud distintas de cero."
+      />
+    );
   const label = {
       speed: "Velocidad",
       altitude: "Altitud",

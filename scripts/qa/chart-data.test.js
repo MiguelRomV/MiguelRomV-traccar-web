@@ -23,7 +23,7 @@ test("Altitude uses real elevations, cumulative ascent/descent and missing readi
   assert.equal(data.descent, 180);
   assert.equal(data.minimum.value, 1650);
   assert.equal(data.maximum.value, 1845);
-  assert.equal(chartValue(point(0, 0), "altitude"), 0);
+  assert.equal(chartValue(point(0, 0), "altitude"), null);
   assert.equal(chartValue(point(0, undefined), "altitude"), null);
   assert.equal(chartValue(point(0, "1720"), "altitude"), null);
   assert.equal(buildChartData([], "altitude").minimum, null);
@@ -48,4 +48,20 @@ test("Speed average excludes unknown and ignition duration follows prior state",
   assert.equal(data.offSeconds, 60);
   assert.equal(data.onSeconds, 120);
   assert.equal(buildChartData(positions, "speed").average, 1.5 * 1.852);
+});
+
+test("Zero altitude is missing; negative elevations remain valid and gaps do not add climbing", () => {
+  const data = buildChartData(
+    [point(0, 0), point(1, null), point(2, undefined)],
+    "altitude",
+  );
+  assert.equal(data.validCount, 0);
+  assert.equal(data.minimum, null);
+  const mixed = buildChartData(
+    [point(0, -10), point(1, 0), point(2, 20)],
+    "altitude",
+  );
+  assert.equal(mixed.validCount, 2);
+  assert.equal(mixed.minimum.value, -10);
+  assert.equal(mixed.ascent, 0);
 });
