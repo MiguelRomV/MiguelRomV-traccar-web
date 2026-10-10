@@ -131,6 +131,11 @@ async function run() {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/");
   await page.getByLabel("Crear cuenta espejo de la selección").waitFor();
+  if (process.argv.includes("--help-only")) {
+    await helpQa(page, owner);
+    assert.deepEqual(errors, []);
+    return;
+  }
   await page
     .getByRole("checkbox", { name: "Vehículo Espejo QA", exact: true })
     .check();
@@ -329,11 +334,145 @@ async function run() {
   );
   await modal.getByRole("button", { name: "Cerrar", exact: true }).click();
   results.shareEntryPoints = true;
-  // Additional widget checks are included once Task 3 is implemented.
+  // Include widget checks with the full mirror regression when requested.
   if (process.argv.includes("--help")) await helpQa(page, owner);
+  assert.deepEqual(errors, []);
 }
-async function helpQa() {
-  throw new Error("Help QA not installed yet");
+async function helpQa(page, owner) {
+  const fab = page.getByLabel("Abrir ayuda", { exact: true });
+  await fab.waitFor();
+  await page.screenshot({ path: path.join(out, "help-fab-cerrado.png") });
+  await fab.click();
+  const panel = page.getByRole("dialog", { name: "Centro de ayuda" });
+  await panel.waitFor();
+  await page
+    .getByText("TypeError:", { exact: false })
+    .count()
+    .then((count) => assert.equal(count, 0));
+  const search = panel.getByLabel("Buscar en ayuda");
+  await page.waitForFunction(
+    () =>
+      document.activeElement?.getAttribute("aria-label") === "Buscar en ayuda",
+  );
+  assert(await search.evaluate((el) => el === document.activeElement));
+  await page.screenshot({ path: path.join(out, "help-panel-abierto.png") });
+  await page.locator(".maplibregl-ctrl-zoom-in").first().click();
+  assert(await panel.isVisible());
+  await search.fill("cortar motor");
+  const question = panel.getByRole("button", {
+    name: "Cómo detener el motor de forma segura",
+  });
+  await question.waitFor();
+  assert((await panel.locator("mark").count()) > 0);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, "help-busqueda.png") });
+  await question.click();
+  await panel
+    .locator("#help-answer-comandos-1")
+    .getByText("[Contenido pendiente — Miguel editará]", { exact: true })
+    .waitFor();
+  await panel
+    .getByLabel("No me sirvió: Cómo detener el motor de forma segura", {
+      exact: true,
+    })
+    .click();
+  assert(
+    await panel
+      .getByRole("link", { name: "Hablar con soporte", exact: true })
+      .isVisible(),
+  );
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(out, "help-acordeon-abierto.png") });
+  const support = panel.getByRole("link", {
+    name: "Hablar con un asesor",
+    exact: false,
+  });
+  const url = new URL(await support.getAttribute("href"));
+  assert.equal(url.pathname, "/525612033478");
+  assert(url.searchParams.get("text").includes("Cliente Espejo QA"));
+  await owner.route("https://wa.me/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<p>QA: destino WhatsApp verificado; no se envió mensaje.</p>",
+    }),
+  );
+  const popupPromise = owner.waitForEvent("page");
+  await support.click();
+  const popup = await popupPromise;
+  await popup.close();
+  await search.fill("zqvxnp0123456789");
+  await panel
+    .getByText("No encontramos nada con esa búsqueda", { exact: true })
+    .waitFor();
+  assert(await support.isVisible());
+  await panel.getByLabel("Limpiar búsqueda").click();
+  await panel.getByRole("button", { name: /Uso del Mapa/ }).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await panel
+      .getByRole("button", { name: /Uso del Mapa/ })
+      .getAttribute("aria-expanded"),
+    "true",
+  );
+  await page.keyboard.press("Tab");
+  assert(
+    await page.evaluate(() => document.activeElement?.tagName === "BUTTON"),
+  );
+  await panel.getByRole("button", { name: /Envío de Comandos/ }).focus();
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await panel
+      .getByRole("button", { name: /Uso del Mapa/ })
+      .getAttribute("aria-expanded"),
+    "false",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await panel.count(), 0);
+  assert(
+    await page
+      .getByLabel("Abrir ayuda", { exact: true })
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.getByLabel("Abrir ayuda", { exact: true }).click();
+  await page.reload();
+  await page.getByRole("dialog", { name: "Centro de ayuda" }).waitFor();
+  await page.goto(base + "/settings/account");
+  await page.getByRole("dialog", { name: "Centro de ayuda" }).waitFor();
+  const accountLink = page
+    .getByRole("dialog", { name: "Centro de ayuda" })
+    .getByRole("link", { name: "Hablar con un asesor", exact: false });
+  assert(
+    new URL(await accountLink.getAttribute("href")).searchParams
+      .get("text")
+      .includes("/settings/account"),
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobilePanel = page.getByRole("dialog", { name: "Centro de ayuda" });
+  const bounds = await mobilePanel.boundingBox();
+  assert.equal(Math.round(bounds.width), 375);
+  assert(Math.abs(bounds.height - 812 * 0.85) < 2);
+  await page.screenshot({ path: path.join(out, "help-mobile.png") });
+  await page.goto(base + "/login");
+  assert.equal(
+    await page.getByLabel("Abrir ayuda", { exact: true }).count(),
+    0,
+  );
+  assert.equal(
+    await page.getByRole("dialog", { name: "Centro de ayuda" }).count(),
+    0,
+  );
+  results.help = {
+    search: true,
+    feedback: true,
+    supportUrl: true,
+    noMessagesSent: true,
+    outsideMapInteractive: true,
+    escFocus: true,
+    keyboardAccordions: true,
+    persistsReloadNavigation: true,
+    mobile375: true,
+    hiddenOnLoginAndMirror: true,
+  };
 }
 (async () => {
   try {

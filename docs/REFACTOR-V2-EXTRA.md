@@ -382,3 +382,27 @@ Verificación: 17 tests backend aprobados, incluyendo anónimo 401, alcance ajen
 Capturas: mirror-modal-crear.png, mirror-historial.png (URL sensible oculta), mirror-vista-publica.png, mirror-revocado.png, mirror-expirado.png. Usuario/vehículo/posiciones/tokens/accesos temporales eliminados por cascada al cerrar QA. Lint cero warnings y build/PWA verdes antes del segundo commit.
 
 Límites: selección de grupo fija al emitir, autorización pública actual basada en permisos directos/grupos (no delegación implícita a usuarios gestionados); rangos y límites indicados, reducir el período si se alcanza el máximo. Ante revocación, el próximo GET falla; una vista abierta sondea cada 10 s. Datos ya vistos/descargados no pueden recuperarse del tercero. Antes del deploy revisar `PUBLIC_ORIGIN`, HTTPS y redacción de `/mirror/:token` y `/api/mirror/:token/*` en logs del proxy/observabilidad, dado que el enlace es una credencial bearer. No se modificó ninguna infraestructura productiva.
+
+### Tarea 3 — Ayuda flotante
+
+HelpWidget montado en App, fuera de Outlet: persiste entre secciones autenticadas y no se monta en login ni en la vista pública espejo. FAB 56/48 px con token primario v2, rotación de 200 ms y X; panel opaco 380 × 520 en escritorio y bottom sheet de 85dvh a 375 px. Sin backdrop ni cierre al hacer clic fuera: se comprobó que el zoom del mapa responde mientras el panel está abierto. Cierra por X/FAB/Esc, devuelve foco al FAB y recuerda estado en sessionStorage; al abrir enfoca el buscador.
+
+Fuse.js busca títulos, respuestas y keywords, normaliza acentos/mayúsculas, tolera errores y resalta coincidencias con debounce de 150 ms. Siete categorías, una abierta a la vez, preguntas en acordeón, votos locales de utilidad y escalamiento tras voto negativo. Soporte permanece al pie, abre WhatsApp al número público indicado por Miguel y prellena usuario/sección; horario lunes–sábado 9–18 en America/Mexico_City y mensaje distinto fuera de horario. Se verificó el destino interceptando solo la navegación externa de WhatsApp; no se enviaron mensajes.
+
+Incidencia encontrada y corregida: el selector anidado `input::placeholder` dentro de sx activaba un TypeError en el prefixer Stylis al abrir el panel, capturado por el ErrorBoundary de React (no emitía pageerror). La regla se trasladó a HelpWidget.css; no se deshabilitó el prefixer ni se cambió el tema global. Existe un reporte coincidente en el [proyecto del plugin Stylis](https://github.com/styled-components/stylis-plugin-rtl/issues/46); el diagnóstico y la corrección se comprobaron en este entorno local.
+
+Verificación: 14 tests frontend/utilidades (incluye búsqueda con acentos/typos, horario y regresiones previas), 17 backend, lint global cero warnings y build/PWA verdes. Chrome real: apertura, búsqueda «cortar motor», resaltado, pregunta/voto negativo, soporte, cero resultados, mapa interactivo, cierre y foco con Esc, persistencia al recargar/navegar, login oculto y dimensiones móviles. Capturas inspeccionadas: help-fab-cerrado.png, help-panel-abierto.png, help-busqueda.png, help-acordeon-abierto.png, help-mobile.png.
+
+**Contenido pendiente:** se generaron 34 preguntas en las siete categorías con respuestas `[Contenido pendiente — Miguel editará]`. El adjunto menciona una «spec original» con una lista completa de preguntas y una referencia visual adicional, pero esos materiales no están entre los adjuntos disponibles/localizados. Los títulos propuestos quedan pendientes de cotejo con esa lista; no se afirma haber replicado contenido o imagen ausentes. Miguel debe completar/revisar las respuestas antes de usarlas como ayuda operativa. Los votos son estado local del componente, no analítica persistida en servidor.
+
+### Cierre de esta entrega
+
+| Tarea | Estado | Commit local |
+| --- | --- | --- |
+| 1 · Compartir | Completada y entradas verificadas en Chrome | ad2ace39 |
+| 2 · Cuentas espejo | Completada, reapertura sin sesión y revocación/expiración verificadas | 87d66600 |
+| 3 · Widget | Implementado y verificado; contenido editorial pendiente | Tercer commit de esta entrega |
+
+Entorno de revisión: http://localhost:3001. Traccar local :18082; Vite envía toda API al sidecar :8090, que proxifica el Traccar local; no usa el túnel SSH 8082. DB aislada traccar_local. Ninguna prueba envió comandos reales ni modificó cuentas reales. Las diez capturas requeridas están en docs/screenshots/refactor-v2-extra. Los 13 untracked originales permanecen fuera de staging/commits. Sin push, sin deploy, sin producción.
+
+Regresión final completa en Chrome aprobada (espejos + ayuda), más prueba de teclado Tab/Enter en acordeones. SQL posterior a la limpieza: cero usuarios QA y cero dispositivos QA. Smoke: frontend, /api/server y /api/crm/health → 200; /api/devices anónimo → 401. E: 5,275,758,592 bytes, sin caer bajo 5 GB. Escaneo del diff desde 45825c10: sin claves privadas, JWT ni credenciales literales; tres coincidencias IPv4 revisadas, todas loopback de fixtures/QA. El teléfono de soporte es el número público provisto por el operador. Instalación de Fuse sin actualizaciones forzadas: npm informa 10 vulnerabilidades en el árbol frontend (1 baja, 3 moderadas, 6 altas); su evaluación/actualización queda pendiente, junto con las dependencias del sidecar ya documentadas, antes de desplegar.

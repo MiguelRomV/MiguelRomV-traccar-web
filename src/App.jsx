@@ -14,6 +14,7 @@ import TermsDialog from "./common/components/TermsDialog";
 import Loader from "./common/components/Loader";
 import fetchOrThrow from "./common/util/fetchOrThrow";
 import MirrorShareModal from "./mirror/MirrorShareModal";
+import HelpWidget from "./help/HelpWidget";
 
 const useStyles = makeStyles()((theme) => ({
   page: {
@@ -90,6 +91,7 @@ const App = () => {
     <>
       <SocketController />
       <MirrorShareModal />
+      <HelpWidget />
       <CachingController />
       <UpdateController />
       <MotionController />

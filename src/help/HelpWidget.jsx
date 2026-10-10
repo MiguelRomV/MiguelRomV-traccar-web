@@ -1,0 +1,418 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Button,
+  Chip,
+  Fab,
+  IconButton,
+  InputAdornment,
+  Paper,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import Close from "@mui/icons-material/Close";
+import Search from "@mui/icons-material/Search";
+import ExpandMore from "@mui/icons-material/ExpandMore";
+import content from "./content.json";
+import { helpIndex, normalize, officeOpen, supportUrl } from "./search";
+import { colors, shadows } from "../common/theme/v2/tokens";
+import "./HelpWidget.css";
+const icons = {
+  map: "📍",
+  commands: "⚙️",
+  mirror: "🔗",
+  events: "🔔",
+  reports: "📊",
+  billing: "💳",
+  problems: "🛠️",
+};
+function Highlight({ text, query, ranges }) {
+  const source = normalize(text),
+    term = normalize(query.trim());
+  const start = term ? source.indexOf(term) : -1;
+  if (ranges?.length) {
+    const marked = new Set(
+      ranges.flatMap(([from, to]) =>
+        Array.from({ length: to - from + 1 }, (_v, i) => from + i),
+      ),
+    );
+    return Array.from(text).map((character, i) =>
+      marked.has(i) ? (
+        <mark
+          key={i}
+          style={{ background: colors.emptyAccent, color: colors.text }}
+        >
+          {character}
+        </mark>
+      ) : (
+        character
+      ),
+    );
+  }
+  if (start < 0) return text;
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark style={{ background: colors.emptyAccent, color: colors.text }}>
+        {text.slice(start, start + term.length)}
+      </mark>
+      {text.slice(start + term.length)}
+    </>
+  );
+}
+export default function HelpWidget() {
+  const user = useSelector((s) => s.session.user),
+    location = useLocation();
+  const [open, setOpen] = useState(
+      () => sessionStorage.getItem("vigilateh:help-open") === "true",
+    ),
+    [query, setQuery] = useState(""),
+    [debounced, setDebounced] = useState(""),
+    [category, setCategory] = useState(false),
+    [question, setQuestion] = useState(false),
+    [votes, setVotes] = useState({}),
+    [now, setNow] = useState(() => new Date());
+  const buttonRef = useRef(null),
+    searchRef = useRef(null);
+  const index = useMemo(() => helpIndex(content), []);
+  const results = useMemo(
+    () => (debounced.trim() ? index.search(normalize(debounced.trim())) : []),
+    [index, debounced],
+  );
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(query), 150);
+    return () => clearTimeout(timer);
+  }, [query]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+  useEffect(() => {
+    sessionStorage.setItem("vigilateh:help-open", String(open));
+    if (!open) return undefined;
+    const timer = setTimeout(() => searchRef.current?.focus(), 50);
+    const escape = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", escape);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  if (
+    !user ||
+    location.pathname.startsWith("/mirror/") ||
+    location.pathname === "/login"
+  )
+    return null;
+  const support = supportUrl(user.name, location.pathname);
+  const questionView = (q, matches) => (
+    <Accordion
+      key={q.id}
+      disableGutters
+      elevation={0}
+      expanded={question === q.id}
+      onChange={(_e, expanded) => setQuestion(expanded ? q.id : false)}
+      sx={{
+        borderBottom: `1px solid ${colors.border}`,
+        "&:before": { display: "none" },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={<ExpandMore />}
+        id={`help-${q.id}`}
+        aria-controls={`help-answer-${q.id}`}
+      >
+        <Typography>
+          <Highlight
+            text={q.question}
+            query={debounced}
+            ranges={
+              Array.isArray(matches)
+                ? matches
+                    .filter((m) => m.key === "title")
+                    .flatMap((m) => m.indices)
+                : undefined
+            }
+          />
+        </Typography>
+      </AccordionSummary>
+      <AccordionDetails id={`help-answer-${q.id}`}>
+        <Typography sx={{ whiteSpace: "pre-line" }}>
+          <Highlight
+            text={q.answer}
+            query={debounced}
+            ranges={
+              Array.isArray(matches)
+                ? matches
+                    .filter((m) => m.key === "body")
+                    .flatMap((m) => m.indices)
+                : undefined
+            }
+          />
+        </Typography>
+        <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+          <Typography variant="caption">¿Te sirvió?</Typography>
+          <Button
+            aria-label={`Sí me sirvió: ${q.question}`}
+            aria-pressed={votes[q.id] === "yes"}
+            size="small"
+            onClick={() => setVotes({ ...votes, [q.id]: "yes" })}
+          >
+            👍
+          </Button>
+          <Button
+            aria-label={`No me sirvió: ${q.question}`}
+            aria-pressed={votes[q.id] === "no"}
+            size="small"
+            onClick={() => setVotes({ ...votes, [q.id]: "no" })}
+          >
+            👎
+          </Button>
+        </Stack>
+        {votes[q.id] === "no" && (
+          <Button
+            component="a"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={support}
+          >
+            Hablar con soporte
+          </Button>
+        )}
+      </AccordionDetails>
+    </Accordion>
+  );
+  return (
+    <>
+      <Tooltip title="¿Necesitas ayuda?">
+        <Fab
+          ref={buttonRef}
+          aria-label={open ? "Cerrar ayuda" : "Abrir ayuda"}
+          aria-expanded={open}
+          aria-controls="help-panel"
+          onClick={() => (open ? close() : setOpen(true))}
+          sx={{
+            position: "fixed",
+            right: 20,
+            bottom: { xs: 90, md: 20 },
+            zIndex: 1201,
+            width: { xs: 48, md: 56 },
+            height: { xs: 48, md: 56 },
+            minHeight: 48,
+            bgcolor: colors.primary,
+            color: colors.surface,
+            boxShadow: "0 4px 12px rgba(0,0,0,.25)",
+            fontSize: 24,
+            fontWeight: 700,
+            "&:hover": { bgcolor: colors.primary },
+            transform: open ? "rotate(90deg)" : "rotate(0)",
+            transition: "transform 200ms",
+          }}
+        >
+          {open ? <Close /> : "?"}
+        </Fab>
+      </Tooltip>
+      {open && (
+        <Paper
+          id="help-panel"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="help-heading"
+          sx={{
+            position: "fixed",
+            right: { xs: 0, md: 20 },
+            bottom: { xs: 0, md: 88 },
+            width: { xs: "100%", md: 380 },
+            height: { xs: "85dvh", md: 520 },
+            maxHeight: { md: "calc(100dvh - 108px)" },
+            zIndex: 1200,
+            borderRadius: { xs: "16px 16px 0 0", md: "16px" },
+            boxShadow: shadows.md,
+            bgcolor: colors.surface,
+            color: colors.text,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+          }}
+        >
+          <Stack direction="row" alignItems="center" sx={{ p: 2 }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography id="help-heading" variant="h3">
+                Centro de ayuda
+              </Typography>
+              <Typography variant="caption">
+                Encuentra respuestas rápidas
+              </Typography>
+            </Box>
+            <IconButton aria-label="Cerrar panel de ayuda" onClick={close}>
+              <Close />
+            </IconButton>
+          </Stack>
+          <TextField
+            inputRef={searchRef}
+            size="small"
+            sx={{
+              mx: 2,
+              mb: 1,
+            }}
+            placeholder="Busca: cortar motor, cuenta espejo, geocerca…"
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Search />
+                  </InputAdornment>
+                ),
+                endAdornment: query ? (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label="Limpiar búsqueda"
+                      size="small"
+                      onClick={() => setQuery("")}
+                    >
+                      <Close fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ) : null,
+              },
+              htmlInput: {
+                "aria-label": "Buscar en ayuda",
+                className: "help-search-input",
+              },
+            }}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <Box
+            sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: 1 }}
+            aria-live="polite"
+          >
+            {debounced.trim() ? (
+              results.length ? (
+                results.map(({ item, matches }) => (
+                  <Box key={item.id}>
+                    <Chip
+                      size="small"
+                      label={item.category}
+                      sx={{ ml: 2, mt: 1 }}
+                    />
+                    {questionView(item, matches)}
+                    <Typography
+                      variant="caption"
+                      sx={{ ml: 2, color: colors.muted }}
+                    >
+                      {item.keywords.map((keyword, i) => (
+                        <span key={keyword}>
+                          {i > 0 ? " · " : ""}
+                          <Highlight
+                            text={keyword}
+                            query={debounced}
+                            ranges={matches
+                              .filter(
+                                (m) => m.key === "terms" && m.refIndex === i,
+                              )
+                              .flatMap((m) => m.indices)}
+                          />
+                        </span>
+                      ))}
+                    </Typography>
+                  </Box>
+                ))
+              ) : (
+                <Box sx={{ p: 2 }}>
+                  <Typography>No encontramos nada con esa búsqueda</Typography>
+                  <Typography color="text.secondary">
+                    Prueba con «motor», «espejo», «geocerca» o habla con un
+                    asesor.
+                  </Typography>
+                </Box>
+              )
+            ) : (
+              content.categories.map((c) => (
+                <Accordion
+                  key={c.id}
+                  disableGutters
+                  elevation={0}
+                  expanded={category === c.id}
+                  onChange={(_e, expanded) => {
+                    setCategory(expanded ? c.id : false);
+                    setQuestion(false);
+                  }}
+                >
+                  <AccordionSummary
+                    expandIcon={<ExpandMore />}
+                    aria-controls={`help-category-${c.id}`}
+                    id={`help-category-heading-${c.id}`}
+                  >
+                    <Typography sx={{ flex: 1 }}>
+                      {icons[c.icon]} {c.name}
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={c.questions.filter((q) => q.active).length}
+                    />
+                  </AccordionSummary>
+                  <AccordionDetails
+                    id={`help-category-${c.id}`}
+                    sx={{ p: 0, pl: 1 }}
+                  >
+                    {c.questions
+                      .filter((q) => q.active)
+                      .sort((a, b) => a.order - b.order)
+                      .map(questionView)}
+                  </AccordionDetails>
+                </Accordion>
+              ))
+            )}
+          </Box>
+          <Box
+            sx={{
+              p: 2,
+              borderTop: `1px solid ${colors.border}`,
+              bgcolor: colors.surface,
+              flexShrink: 0,
+            }}
+          >
+            <Button
+              fullWidth
+              variant="contained"
+              component="a"
+              href={support}
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{ bgcolor: colors.primary, color: colors.text }}
+            >
+              💬 Hablar con un asesor
+            </Button>
+            <Typography
+              variant="caption"
+              display="block"
+              sx={{ mt: 1, textAlign: "center" }}
+            >
+              {officeOpen(now)
+                ? "Atención de lunes a sábado, 9:00 a 18:00"
+                : "Te responderemos en cuanto abramos"}
+            </Typography>
+          </Box>
+        </Paper>
+      )}
+    </>
+  );
+}
