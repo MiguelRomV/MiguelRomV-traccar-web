@@ -1,26 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useSelector } from "react-redux";
 import { Map, Marker, NavigationControl } from "maplibre-gl";
 import { vehicleDataUrl, normalizeVehicleSize } from "../map/core/vehicleIcons";
 import { colors } from "../common/theme/v2/tokens";
+import { mirrorMapStyle, mirrorTileRequest } from "./mapStyle";
 import "maplibre-gl/dist/maplibre-gl.css";
 export default function MirrorMap({ devices, track = [], current }) {
   const containerRef = useRef(null),
     mapRef = useRef(null);
+  const server = useSelector((s) => s.session.server);
+  const style = useMemo(() => mirrorMapStyle(server), [server]);
   useEffect(() => {
     const map = new Map({
       container: containerRef.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: "© OpenStreetMap contributors",
-          },
-        },
-        layers: [{ id: "osm", type: "raster", source: "osm" }],
-      },
+      style: style.style,
+      transformRequest: (url, type) => ({
+        ...style.transformRequest?.(url, type),
+        ...mirrorTileRequest(style.transformRequest?.(url, type)?.url || url),
+      }),
       center: [-99.14, 19.43],
       zoom: 5,
     });
@@ -30,7 +27,7 @@ export default function MirrorMap({ devices, track = [], current }) {
       mapRef.current = null;
       map.remove();
     };
-  }, []);
+  }, [style]);
   useEffect(() => {
     const map = mapRef.current,
       markers = [];
@@ -96,7 +93,7 @@ export default function MirrorMap({ devices, track = [], current }) {
       map.off("load", draw);
       markers.forEach((m) => m.remove());
     };
-  }, [devices, track, current]);
+  }, [devices, track, current, style]);
   return (
     <div
       ref={containerRef}

@@ -180,6 +180,20 @@ async function run() {
       forbidden.push(p);
   });
   publicPage.on("pageerror", (e) => errors.push(e.message));
+  const tileResponses = [];
+  publicPage.on("response", (r) => {
+    const url = new URL(r.url());
+    if (
+      /locationiq|openfreemap|openstreetmap|maptiler|cartocdn/.test(
+        url.hostname,
+      )
+    )
+      tileResponses.push({
+        host: url.hostname,
+        status: r.status(),
+        request: r.request(),
+      });
+  });
   for (let i = 0; i < 2; i++) {
     await publicPage.goto(mirror.url);
     await publicPage
@@ -195,6 +209,60 @@ async function run() {
   await publicPage.screenshot({
     path: path.join(out, "mirror-vista-publica.png"),
   });
+  if (process.argv.includes("--tiles-only")) {
+    await publicPage
+      .waitForResponse(
+        (r) =>
+          /locationiq|openfreemap|openstreetmap|maptiler|cartocdn/.test(
+            new URL(r.url()).hostname,
+          ) && r.ok(),
+      )
+      .catch(() => assert(tileResponses.some((r) => r.status === 200)));
+    await publicPage.locator(".maplibregl-ctrl-zoom-in").click();
+    const canvas = publicPage.locator(".maplibregl-canvas");
+    const box = await canvas.boundingBox();
+    await publicPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await publicPage.mouse.down();
+    await publicPage.mouse.move(
+      box.x + box.width / 2 + 40,
+      box.y + box.height / 2 + 20,
+    );
+    await publicPage.mouse.up();
+    await publicPage
+      .getByRole("button", { name: /Vehículo Espejo QA/ })
+      .click();
+    await publicPage.waitForTimeout(1000);
+    assert(tileResponses.some((r) => r.status === 200));
+    assert(!tileResponses.some((r) => r.status === 403));
+    for (const r of tileResponses) {
+      const headers = await r.request.allHeaders();
+      if (headers.referer) assert.equal(headers.referer, base + "/");
+    }
+    await publicPage.screenshot({
+      path: path.join(out, "mirror-tiles-fix.png"),
+    });
+    const diagnostic = await publicContext.newPage();
+    await diagnostic.setContent(
+      '<h1>Espejo: diagnóstico de red local</h1><p>Respuestas reales del proveedor, sin URLs ni credenciales.</p><pre id="results"></pre>',
+    );
+    await diagnostic.locator("#results").evaluate(
+      (el, rows) => {
+        el.textContent = JSON.stringify(rows, null, 2);
+      },
+      tileResponses.map(({ host, status }) => ({ host, status })),
+    );
+    await diagnostic.screenshot({
+      path: path.join(out, "mirror-tiles-consola.png"),
+    });
+    results.tiles = {
+      responses: tileResponses.length,
+      no403: true,
+      originOnlyReferrer: true,
+      zoomPanSelection: true,
+    };
+    assert.deepEqual(errors, []);
+    return;
+  }
   assert.equal(await publicPage.getByLabel("Abrir ayuda").count(), 0);
   assert.equal((await publicContext.cookies()).length, 0);
   await publicContext.close();
