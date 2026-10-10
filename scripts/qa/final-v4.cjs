@@ -27,7 +27,14 @@ const positions = Array.from({ length: 120 }, (_, i) => ({
   serverTime: new Date(base + i * 60000).toISOString(),
   valid: true,
   speed: i % 30 < 5 ? 0 : 15 + (i % 20),
-  altitude: 1500 + i,
+  altitude:
+    i <= 20
+      ? 1700 - i * 2.5
+      : i <= 60
+        ? 1650 + (i - 20) * 4.875
+        : i <= 100
+          ? 1845 - (i - 60) * 4.5
+          : 1665,
   course: 45,
   address: "Ruta de prueba local",
   attributes: { ignition: i % 30 >= 5 },
@@ -263,12 +270,38 @@ let browser;
     );
     await page.getByRole("combobox", { name: "Variable", exact: true }).click();
     await page.getByRole("option", { name: "Altitud", exact: true }).click();
+    await page
+      .getByTestId("chart-metrics")
+      .getByText(/Ascenso Acumulado: \+195 m/)
+      .waitFor();
+    await page
+      .getByTestId("chart-metrics")
+      .getByText(/Descenso Acumulado: -230 m/)
+      .waitFor();
+    await page.getByText("Máx: 1,845 m", { exact: true }).waitFor();
+    await page.getByText("Mín: 1,650 m", { exact: true }).waitFor();
+    assert(
+      (
+        await page
+          .locator(".recharts-yAxis .recharts-cartesian-axis-tick-value")
+          .allTextContents()
+      ).every(
+        (t) => t.includes("m") && Number(t.replace(/[^\d.]/g, "")) > 1200,
+      ),
+    );
+    await page.screenshot({ path: path.join(output, "replay-altitud-v2.png") });
     await page.getByRole("combobox", { name: "Variable", exact: true }).click();
     await page.getByRole("option", { name: "Ignición", exact: true }).click();
     await page.getByRole("combobox", { name: "Variable", exact: true }).click();
     await page.getByRole("option", { name: "Velocidad", exact: true }).click();
+    await page.evaluate(async () => {
+      const resource = performance
+        .getEntriesByType("resource")
+        .find((e) => e.name.includes("/src/map/core/MapView.jsx"));
+      window.__qaMap = (await import(resource.name)).map;
+    });
     await page.waitForFunction(
-      async () => {
+      () => {
         const map = window.__qaMap;
         const f = map.queryRenderedFeatures();
         return (
@@ -286,7 +319,7 @@ let browser;
       "59",
     );
     await page.waitForFunction(
-      async (point) => {
+      (point) => {
         const map = window.__qaMap;
         return map
           .queryRenderedFeatures()

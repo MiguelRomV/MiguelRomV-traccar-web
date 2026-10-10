@@ -5,13 +5,31 @@ import {
   AreaChart,
   CartesianGrid,
   ReferenceLine,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import EmptyState from "../../common/components/v2/EmptyState";
-import { eventColors } from "./replayData";
+import { durationLabel, eventColors } from "./replayData";
+import { buildChartData, chartValue } from "./chartData";
+import ArrowUpward from "@mui/icons-material/ArrowUpward";
+import ArrowDownward from "@mui/icons-material/ArrowDownward";
+const number = (value) =>
+  value == null
+    ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(
+        value,
+      );
+const timestamp = (value) =>
+  new Date(value).toLocaleString("es-MX", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 export default function ReplayChart({
   positions,
   index,
@@ -19,22 +37,25 @@ export default function ReplayChart({
   items,
   onSelect,
 }) {
-  const data = useMemo(() => {
-    const step = Math.max(1, Math.ceil(positions.length / 2000));
-    return positions
-      .filter((_, i) => i % step === 0 || i === positions.length - 1)
-      .map((p) => ({
-        time: Date.parse(p.fixTime),
-        value:
-          variable === "speed"
-            ? Math.round((p.speed || 0) * 1.852)
-            : variable === "altitude"
-              ? (p.altitude ?? null)
-              : p.attributes?.ignition === undefined
-                ? null
-                : Number(p.attributes.ignition),
-      }));
-  }, [positions, variable]);
+  const chart = useMemo(
+    () => buildChartData(positions, variable),
+    [positions, variable],
+  );
+  const { data, minimum, maximum } = chart;
+  const current = positions[index] || positions[0];
+  const padding = Math.max(
+    5,
+    ((maximum?.value || 0) - (minimum?.value || 0)) * 0.18,
+  );
+  const domain =
+    variable === "ignition"
+      ? [0, 1]
+      : variable === "altitude" && minimum
+        ? [
+            Math.floor(minimum.value - padding),
+            Math.ceil(maximum.value + padding),
+          ]
+        : [0, "auto"];
   if (!data.length)
     return (
       <EmptyState
@@ -60,10 +81,88 @@ export default function ReplayChart({
         flexDirection: "column",
       }}
     >
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 1.5,
+          px: 2,
+          mb: 0.5,
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Typography
+          data-testid="chart-current"
+          variant="caption"
+          sx={{ fontWeight: 700 }}
+        >
+          {label}:{" "}
+          {variable === "ignition"
+            ? chartValue(current, variable) === null
+              ? "Sin dato"
+              : chartValue(current, variable)
+                ? "ON"
+                : "OFF"
+            : `${number(chartValue(current, variable))} ${unit}`}{" "}
+          · {timestamp(current.fixTime)}
+        </Typography>
+        <Box
+          data-testid="chart-metrics"
+          sx={{
+            display: "flex",
+            gap: 1.5,
+            flexWrap: "wrap",
+            fontSize: 12,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {variable === "altitude" ? (
+            <>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "#2E7D32",
+                }}
+              >
+                <ArrowUpward sx={{ fontSize: 16 }} />
+                Ascenso Acumulado: +{number(chart.ascent)} m
+              </Box>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "#C62828",
+                }}
+              >
+                <ArrowDownward sx={{ fontSize: 16 }} />
+                Descenso Acumulado: -{number(chart.descent)} m
+              </Box>
+              <span>
+                Altitud Máx/Mín: {number(maximum?.value)} m /{" "}
+                {number(minimum?.value)} m
+              </span>
+            </>
+          ) : variable === "speed" ? (
+            <span>
+              Máx: {number(maximum?.value)} km/h · Mín: {number(minimum?.value)}{" "}
+              km/h · Promedio: {number(chart.average)} km/h
+            </span>
+          ) : (
+            <span>
+              ON: {durationLabel(chart.onSeconds)} · OFF:{" "}
+              {durationLabel(chart.offSeconds)}
+            </span>
+          )}
+        </Box>
+      </Box>
       <ResponsiveContainer width="100%" height="100%" minHeight={140}>
         <AreaChart
           data={data}
-          margin={{ top: 12, right: 20, left: 0, bottom: 0 }}
+          margin={{ top: 26, right: 64, left: 12, bottom: 8 }}
           onClick={(state) => {
             if (state?.activeLabel != null) onSelect(Number(state.activeLabel));
           }}
@@ -91,14 +190,28 @@ export default function ReplayChart({
             tick={{ fontSize: 11 }}
           />
           <YAxis
-            width={60}
-            domain={variable === "ignition" ? [0, 1] : [0, "auto"]}
+            width={70}
+            domain={domain}
+            allowDataOverflow
+            tickFormatter={(value) =>
+              variable === "ignition"
+                ? value === 1
+                  ? "ON"
+                  : value === 0
+                    ? "OFF"
+                    : ""
+                : `${number(value)} ${unit}`
+            }
             tick={{ fontSize: 11 }}
           />
           <Tooltip
-            labelFormatter={(v) => new Date(v).toLocaleString()}
+            labelFormatter={(v) => timestamp(v)}
             formatter={(v) => [
-              variable === "ignition" ? (v ? "ON" : "OFF") : `${v} ${unit}`,
+              variable === "ignition"
+                ? v
+                  ? "ON"
+                  : "OFF"
+                : `${number(v)} ${unit}`,
               label,
             ]}
           />
@@ -107,11 +220,43 @@ export default function ReplayChart({
             dataKey="value"
             stroke="#1E88FF"
             strokeWidth={2}
+            connectNulls={false}
+            baseValue={variable === "altitude" ? domain[0] : 0}
             fill="url(#replayAreaV3)"
             isAnimationActive={false}
           />
+          {variable !== "ignition" && maximum && (
+            <ReferenceDot
+              x={maximum.time}
+              y={maximum.value}
+              r={4}
+              fill="#1E88FF"
+              stroke="white"
+              label={{
+                value: `Máx: ${number(maximum.value)} ${unit}`,
+                position: "top",
+                fontSize: 11,
+                fill: "#0A192F",
+              }}
+            />
+          )}
+          {variable !== "ignition" && minimum && (
+            <ReferenceDot
+              x={minimum.time}
+              y={minimum.value}
+              r={4}
+              fill="#0A76C4"
+              stroke="white"
+              label={{
+                value: `Mín: ${number(minimum.value)} ${unit}`,
+                position: "bottom",
+                fontSize: 11,
+                fill: "#0A192F",
+              }}
+            />
+          )}
           <ReferenceLine
-            x={Date.parse(positions[index].fixTime)}
+            x={Date.parse(current.fixTime)}
             stroke="#1E88FF"
             strokeWidth={2}
           />
