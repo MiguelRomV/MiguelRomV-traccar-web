@@ -27,7 +27,7 @@ export default function Modal({
       slotProps={{
         paper: {
           sx: {
-            maxWidth: { sm: 480, md: 720, lg: 960 }[size],
+            maxWidth: { sm: 480, md: 720, lg: 960, xl: 1440 }[size],
             width: "calc(100% - 32px)",
           },
         },
@@ -53,5 +53,5 @@ Modal.propTypes = {
   title: PropTypes.string,
   children: PropTypes.node,
   actions: PropTypes.node,
-  size: PropTypes.oneOf(["sm", "md", "lg"]),
+  size: PropTypes.oneOf(["sm", "md", "lg", "xl"]),
 };

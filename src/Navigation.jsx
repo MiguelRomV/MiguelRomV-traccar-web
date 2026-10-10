@@ -38,6 +38,7 @@ const PhotosPage = lazy(() => import("./photos/PhotosPage"));
 const VideoPage = lazy(() => import("./video/VideoPage"));
 const ChatPage = lazy(() => import("./chat/ChatPage"));
 const HelpPage = lazy(() => import("./help/HelpPage"));
+const MirrorViewPage = lazy(() => import("./mirror/MirrorViewPage"));
 const VehicleNotificationsPage = lazy(
   () => import("./notifications/NotificationsPage"),
 );
@@ -113,6 +114,7 @@ const Navigation = () => {
   return (
     <Suspense fallback={<Loader />}>
       <Routes>
+        <Route path="/mirror/:token" element={<MirrorViewPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

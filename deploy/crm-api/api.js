@@ -1,4 +1,5 @@
 import { createBff } from "./bff.js";
+import { registerMirrorRoutes } from "./mirror.js";
 import { createCommandService } from "./command-service.js";
 import express from "express";
 import { createHash } from "node:crypto";
@@ -68,7 +69,7 @@ export function createApp({ pool, config, request = fetch }) {
   const parseJson = express.json({ limit: "32kb" });
   app.use((req, res, next) => {
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -83,7 +84,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -201,6 +202,17 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
 
+  registerMirrorRoutes(app, {
+    pool,
+    authenticate,
+    traccar,
+    transaction,
+    id,
+    text,
+    failure,
+    rate,
+    config,
+  });
   registerAccountRoutes(app, {
     pool,
     authenticate,

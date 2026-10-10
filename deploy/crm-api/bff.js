@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { publicMirrorPath } from "./mirror.js";
 import { Buffer } from "node:buffer";
 import { isIP } from "node:net";
 import cookieParser from "cookie-parser";
@@ -229,6 +230,7 @@ export function createBff({ pool, config, request = fetch }) {
     if (!/^\/api(?:\/|$)/i.test(req.path)) return next();
     try {
       await cookies(req);
+      if (req.method === "GET" && publicMirrorPath(req.path)) return next();
       if (Number(req.headers["content-length"]) > 10 * 1024 * 1024)
         throw failure(413, "payload_too_large");
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !sameOrigin(req))

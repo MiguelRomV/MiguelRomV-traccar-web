@@ -33,6 +33,7 @@ const app = createApp({
   pool,
   config: {
     production: process.env.NODE_ENV === "production",
+    publicOrigin: process.env.PUBLIC_ORIGIN,
     traccarUrl: (
       process.env.TRACCAR_URL || "http://vigilateh-local-traccar:8082"
     ).replace(/\/$/, ""),

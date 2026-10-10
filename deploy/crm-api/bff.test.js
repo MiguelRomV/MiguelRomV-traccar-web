@@ -55,6 +55,19 @@ test("BFF epoch binds credentials, rejects missing/stale/forged cookies and cann
     assert.equal(f.audits.length, 1);
     assert.equal((await fetch(f.url + "/api/session/anything")).status, 401);
     assert.equal(
+      (await fetch(f.url + `/api/mirror/${"a".repeat(48)}/public`)).status,
+      404,
+    );
+    assert.equal((await fetch(f.url + "/api/mirror/list")).status, 401);
+    assert.equal(
+      (
+        await fetch(f.url + `/api/mirror/${"a".repeat(48)}/public`, {
+          method: "POST",
+        })
+      ).status,
+      401,
+    );
+    assert.equal(
       (await fetch(f.url + "/API/commands/send", { method: "POST" })).status,
       401,
     );
