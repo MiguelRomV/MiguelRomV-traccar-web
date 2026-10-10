@@ -1,4 +1,6 @@
-const files = import.meta.glob("../../resources/icons/vehicles/v2/*.svg", {
+import { applyVehicleColor, normalizeVehicleColor } from "./vehicleColor";
+export { applyVehicleColor, normalizeVehicleColor } from "./vehicleColor";
+const files = import.meta.glob("../../resources/icons/vehicles/v3/*.svg", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -50,17 +52,11 @@ const aliases = {
 };
 export const normalizeVehicleType = (type) =>
   vehicleTypes.includes(type) ? type : aliases[type] || "sedan";
-export const normalizeVehicleColor = (color = "#0A76C4") =>
-  /^#?[\da-f]{6}$/i.test(color)
-    ? "#" + String(color).replace("#", "").toUpperCase()
-    : "#0A76C4";
 export const vehicleColorSafe = (color) =>
   normalizeVehicleColor(color).slice(1);
 export const vehicleSizes = [0.5, 0.75, 1, 1.25, 1.5];
 export const normalizeVehicleSize = (size) =>
   vehicleSizes.includes(size) ? size : 1;
-export const applyVehicleColor = (svg, color) =>
-  svg.replaceAll("currentColor", normalizeVehicleColor(color));
 export const svgToDataUrl = (svg, color) =>
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(applyVehicleColor(svg, color));

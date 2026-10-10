@@ -53,7 +53,7 @@ const MapMarkers = ({
         ? {
             "icon-image": [
               "concat",
-              "vehicle-",
+              "vehicle-v3-",
               ["coalesce", ["get", "vehicleType"], "sedan"],
               "-",
               ["coalesce", ["get", "vehicleColorSafe"], "0A76C4"],
@@ -71,7 +71,7 @@ const MapMarkers = ({
         : {
             "icon-image": [
               "concat",
-              "vehicle-",
+              "vehicle-v3-",
               ["coalesce", ["get", "vehicleType"], "sedan"],
               "-",
               ["coalesce", ["get", "vehicleColorSafe"], "0A76C4"],

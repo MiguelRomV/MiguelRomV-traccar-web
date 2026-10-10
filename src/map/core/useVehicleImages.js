@@ -13,7 +13,7 @@ export default function useVehicleImages(map) {
     let disposed = false;
     const pending = new Set();
     const missing = ({ id }) => {
-      const match = /^vehicle-(.+)-([\dA-F]{6})$/i.exec(id);
+      const match = /^vehicle-v3-(.+)-([\dA-F]{6})$/i.exec(id);
       if (!match || pending.has(id) || map.hasImage(id)) return;
       pending.add(id);
       rasterVehicle(match[1], "#" + match[2])

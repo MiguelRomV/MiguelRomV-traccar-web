@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg data-body-color="#B3984E" xmlns="http://www.w3.org/2000/svg" viewBox="-132.9 -81.15 216.4 216.4" width="100" height="100" role="img" aria-labelledby="title description">
+<style>
+.paint-light{fill:#D5BA78}
+.paint-mid{fill:currentColor}
+.paint-dark{fill:#85703B}
+.paint-deep{fill:#564A2C}
+.paint-shine{fill:#EEE0AF}
+.glass-light{fill:#8CABBA}
+.glass-mid{fill:#597B8E}
+.glass-dark{fill:#354F63}
+.tire{fill:#252D39}
+.tire-wall{fill:#3B4554}
+.rim{fill:#AFBCC8}
+.rim-dark{fill:#6E7D8C}
+.metal-light{fill:#E1E7EB}
+.metal-mid{fill:#B7C3CB}
+.metal-dark{fill:#7C8C9A}
+.cargo-light{fill:#E4EAEE}
+.cargo-mid{fill:#C2CDD5}
+.cargo-dark{fill:#96A7B4}
+.light{fill:#FFF3CA}
+.red-light{fill:#D44B52}
+.amber{fill:#F3AA47}
+.shadow-fill{fill:#D5D8DF}
+.glass-deep{fill:#1A2A3C}
+.glass-shine{fill:#BDD7E2}
+.metal-deep{fill:#445366}
+.metal-shine{fill:#F6FAFC}
+.cargo-deep{fill:#687C8E}
+.cargo-shine{fill:#F8FAFC}
+.tire-deep{fill:#141C28}
+.tire-shine{fill:#535F70}
+.track-light{fill:#758292}
+.track-mid{fill:#596777}
+.track-dark{fill:#394858}
+.track-deep{fill:#26323F}
+.track-shine{fill:#9CABB8}
+.reflection{fill:#DEF3FA;fill-opacity:0.26}
+.outline{stroke:#263442;stroke-width:0.8;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none}
+</style>
+<title id="title">Bulldozer de orugas con pala frontal</title>
+<desc id="description">Bulldozer sin operador con zapatas, rodillos, pala frontal curva, brazos de empuje, cilindros hidráulicos, motor ventilado y cabina acristalada. Frente inferior izquierdo. Isométrico treinta grados a veinticuatro píxeles por metro.</desc>
+<g id="shadow">
+<path class="shadow-fill" d="M-78.5,51.5 -75,48.1 -3.9,7.1 2,5.1 8.8,5.1 14.8,7.1 64,35.5 67.4,38.9 67.4,42.9 64,46.3 -7.1,87.4 -13,89.3 -19.8,89.3 -25.8,87.4 -75,58.9 -78.5,55.5Z"/>
+<path class="shadow-fill" d="M-113.2,62.9 -110.4,60.2 -102.8,55.8 -98,54.1 -92.4,54.1 -87.6,55.8 -19.7,95 -16.9,97.7 -16.9,101 -19.7,103.8 -27.3,108.2 -32.1,109.8 -37.7,109.8 -42.5,108.2 -110.4,69 -113.2,66.2Z"/>
+</g>
+<g id="tracks">
+<path class="track-mid" d="M-86.2,44.3 -72.6,52.1 -74.3,49.4 -87.8,41.6Z"/>
+<path class="track-mid" d="M-87.8,41.6 -74.3,49.4 -74.8,45.6 -88.3,37.8Z"/>
+<path class="track-mid" d="M-88.3,37.8 -74.8,45.6 -74.3,41.2 -87.8,33.4Z"/>
+<path class="track-mid" d="M-87.8,33.4 -74.3,41.2 -72.6,36.6 -86.2,28.8Z"/>
+<path class="track-mid" d="M-86.2,28.8 -72.6,36.6 -70.1,32.2 -83.6,24.4Z"/>
+<path class="track-light" d="M-83.6,24.4 -70.1,32.2 -66.9,28.5 -80.4,20.7Z"/>
+<path class="track-light" d="M-80.4,20.7 -66.9,28.5 -63.4,25.8 -76.9,18Z"/>
+<path class="track-light" d="M-76.9,18 -63.4,25.8 1.5,-11.6 -12.1,-19.4Z"/>
+<path class="track-light" d="M-12.1,-19.4 1.5,-11.6 5,-13 -8.5,-20.8Z"/>
+<path class="track-light" d="M-8.5,-20.8 5,-13 8.2,-13 -5.3,-20.8Z"/>
+<path class="track-dark" d="M-63.4,52.2 -66.9,53.6 -70.1,53.6 -72.6,52.1 -74.3,49.4 -74.8,45.6 -74.3,41.2 -72.6,36.6 -70.1,32.2 -66.9,28.5 -63.4,25.8 1.5,-11.6 5,-13 8.2,-13 10.7,-11.5 12.3,-8.8 12.9,-5 12.3,-0.6 10.7,4 8.2,8.4 5,12.1 1.5,14.8Z"/>
+<path class="track-deep outline" d="M-63.2,52.3 -66.7,53.7 -69.9,53.7 -72.4,52.2 -74.1,49.5 -74.6,45.7 -74.1,41.3 -72.4,36.7 -69.9,32.3 -66.7,28.6 -63.2,25.9 1.7,-11.5 5.2,-12.9 8.4,-12.9 10.9,-11.4 12.5,-8.7 13.1,-4.9 12.5,-0.5 10.9,4.1 8.4,8.5 5.2,12.2 1.7,14.9Z"/>
+<path class="metal-dark" d="M6.1,-5.6A8.5,4.9 -60 1 1 -2.3,9.2A8.5,4.9 -60 1 1 6.1,-5.6Z"/>
+<path class="track-mid" d="M4.8,-2.9A5.6,3.2 -60 1 1 -0.8,6.7A5.6,3.2 -60 1 1 4.8,-2.9Z"/>
+<path class="metal-light" d="M3.2,0.1A2.1,1.2 -60 1 1 1,3.7A2.1,1.2 -60 1 1 3.2,0.1Z"/>
+<path class="metal-dark" d="M-10.1,3.8A8.5,4.9 -60 1 1 -18.5,18.6A8.5,4.9 -60 1 1 -10.1,3.8Z"/>
+<path class="track-mid" d="M-11.4,6.4A5.6,3.2 -60 1 1 -17,16A5.6,3.2 -60 1 1 -11.4,6.4Z"/>
+<path class="metal-light" d="M-13,9.5A2.1,1.2 -60 1 1 -15.2,13.1A2.1,1.2 -60 1 1 -13,9.5Z"/>
+<path class="metal-dark" d="M-26.4,13.1A8.5,4.9 -60 1 1 -34.8,27.9A8.5,4.9 -60 1 1 -26.4,13.1Z"/>
+<path class="track-mid" d="M-27.6,15.8A5.6,3.2 -60 1 1 -33.2,25.4A5.6,3.2 -60 1 1 -27.6,15.8Z"/>
+<path class="metal-light" d="M-29.2,18.8A2.1,1.2 -60 1 1 -31.4,22.4A2.1,1.2 -60 1 1 -29.2,18.8Z"/>
+<path class="metal-dark" d="M-42.6,22.5A8.5,4.9 -60 1 1 -51,37.3A8.5,4.9 -60 1 1 -42.6,22.5Z"/>
+<path class="track-mid" d="M-43.9,25.1A5.6,3.2 -60 1 1 -49.5,34.7A5.6,3.2 -60 1 1 -43.9,25.1Z"/>
+<path class="metal-light" d="M-45.5,28.2A2.1,1.2 -60 1 1 -47.7,31.8A2.1,1.2 -60 1 1 -45.5,28.2Z"/>
+<path class="metal-dark" d="M-58.8,31.8A8.5,4.9 -60 1 1 -67.2,46.6A8.5,4.9 -60 1 1 -58.8,31.8Z"/>
+<path class="track-mid" d="M-60.1,34.5A5.6,3.2 -60 1 1 -65.7,44.1A5.6,3.2 -60 1 1 -60.1,34.5Z"/>
+<path class="metal-light" d="M-61.7,37.6A2.1,1.2 -60 1 1 -63.9,41.2A2.1,1.2 -60 1 1 -61.7,37.6Z"/>
+<path class="track-mid" d="M-10,-21.5 4.4,-13.2 0.8,-11.2 -13.5,-19.4Z"/>
+<path class="track-shine" d="M-11.4,-21.4 3.1,-13 2.4,-12.5 -12.2,-20.9Z"/>
+<path class="track-light" d="M4.5,13.4 0.9,15.4 0.9,12.8 4.5,10.7Z"/>
+<path class="track-mid" d="M-14.5,-18.8 -0.2,-10.6 -3.7,-8.5 -18.1,-16.8Z"/>
+<path class="track-shine" d="M-16,-18.7 -1.5,-10.3 -2.2,-9.9 -16.7,-18.3Z"/>
+<path class="track-light" d="M-0.1,16 -3.6,18.1 -3.6,15.4 -0.1,13.4Z"/>
+<path class="track-mid" d="M-19.1,-16.2 -4.8,-7.9 -8.3,-5.9 -22.7,-14.2Z"/>
+<path class="track-shine" d="M-20.6,-16.1 -6,-7.7 -6.8,-7.3 -21.3,-15.7Z"/>
+<path class="track-light" d="M-4.7,18.7 -8.2,20.7 -8.2,18.1 -4.7,16Z"/>
+<path class="track-mid" d="M-23.7,-13.6 -9.4,-5.3 -12.9,-3.2 -27.2,-11.5Z"/>
+<path class="track-shine" d="M-25.1,-13.4 -10.6,-5 -11.3,-4.6 -25.9,-13Z"/>
+<path class="track-light" d="M-9.2,21.3 -12.8,23.3 -12.8,20.7 -9.2,18.7Z"/>
+<path class="track-mid" d="M-28.3,-10.9 -13.9,-2.6 -17.5,-0.6 -31.8,-8.9Z"/>
+<path class="track-shine" d="M-29.7,-10.8 -15.2,-2.4 -15.9,-2 -30.4,-10.4Z"/>
+<path class="track-light" d="M-13.8,23.9 -17.4,26 -17.4,23.3 -13.8,21.3Z"/>
+<path class="track-mid" d="M-32.8,-8.3 -18.5,0 -22,2 -36.4,-6.2Z"/>
+<path class="track-shine" d="M-34.3,-8.2 -19.7,0.2 -20.5,0.7 -35,-7.7Z"/>
+<path class="track-light" d="M-18.4,26.6 -21.9,28.6 -21.9,26 -18.4,23.9Z"/>
+<path class="track-mid" d="M-37.4,-5.6 -23.1,2.6 -26.6,4.7 -40.9,-3.6Z"/>
+<path class="track-shine" d="M-38.9,-5.5 -24.3,2.9 -25,3.3 -39.6,-5.1Z"/>
+<path class="track-light" d="M-23,29.2 -26.5,31.3 -26.5,28.6 -23,26.6Z"/>
+<path class="track-mid" d="M-42,-3 -27.6,5.3 -31.2,7.3 -45.5,-1Z"/>
+<path class="track-shine" d="M-43.4,-2.9 -28.9,5.5 -29.6,5.9 -44.2,-2.5Z"/>
+<path class="track-light" d="M-27.5,31.9 -31.1,33.9 -31.1,31.3 -27.5,29.2Z"/>
+<path class="track-mid" d="M-46.6,-0.4 -32.2,7.9 -35.7,10 -50.1,1.7Z"/>
+<path class="track-shine" d="M-48,-0.2 -33.5,8.2 -34.2,8.6 -48.7,0.2Z"/>
+<path class="track-light" d="M-32.1,34.5 -35.6,36.5 -35.6,33.9 -32.1,31.9Z"/>
+<path class="track-mid" d="M-51.1,2.3 -36.8,10.6 -40.3,12.6 -54.7,4.3Z"/>
+<path class="track-shine" d="M-52.6,2.4 -38,10.8 -38.8,11.2 -53.3,2.8Z"/>
+<path class="track-light" d="M-36.7,37.1 -40.2,39.2 -40.2,36.5 -36.7,34.5Z"/>
+<path class="track-mid" d="M-55.7,4.9 -41.4,13.2 -44.9,15.2 -59.2,7Z"/>
+<path class="track-shine" d="M-57.2,5 -42.6,13.4 -43.3,13.9 -57.9,5.5Z"/>
+<path class="track-light" d="M-41.3,39.8 -44.8,41.8 -44.8,39.2 -41.3,37.1Z"/>
+<path class="track-mid" d="M-60.3,7.6 -45.9,15.8 -49.5,17.9 -63.8,9.6Z"/>
+<path class="track-shine" d="M-61.7,7.7 -47.2,16.1 -47.9,16.5 -62.5,8.1Z"/>
+<path class="track-light" d="M-45.8,42.4 -49.4,44.5 -49.4,41.8 -45.8,39.8Z"/>
+<path class="track-mid" d="M-64.8,10.2 -50.5,18.5 -54,20.5 -68.4,12.2Z"/>
+<path class="track-shine" d="M-66.3,10.3 -51.8,18.7 -52.5,19.1 -67,10.7Z"/>
+<path class="track-light" d="M-50.4,45.1 -53.9,47.1 -53.9,44.5 -50.4,42.4Z"/>
+<path class="track-mid" d="M-69.4,12.8 -55.1,21.1 -58.6,23.2 -73,14.9Z"/>
+<path class="track-shine" d="M-70.9,13 -56.3,21.4 -57.1,21.8 -71.6,13.4Z"/>
+<path class="track-light" d="M-55,47.7 -58.5,49.7 -58.5,47.1 -55,45.1Z"/>
+<path class="track-mid" d="M-74,15.5 -59.7,23.8 -63.2,25.8 -77.5,17.5Z"/>
+<path class="track-shine" d="M-75.4,15.6 -60.9,24 -61.6,24.4 -76.2,16Z"/>
+<path class="track-light" d="M-59.5,50.3 -63.1,52.4 -63.1,49.7 -59.5,47.7Z"/>
+<path class="track-light" d="M2.2,-11.5 6.2,-12.8 5.2,-9.4 2.2,-8.3Z"/>
+<path class="track-light" d="M6.6,-12.9 9.9,-12.2 8,-8.9 5.5,-9.4Z"/>
+<path class="track-light" d="M10.2,-12 12.5,-9.5 10,-6.8 8.3,-8.7Z"/>
+<path class="track-light" d="M12.6,-9.1 13.4,-5 10.7,-3.4 10.1,-6.5Z"/>
+<path class="track-light" d="M13.4,-4.5 12.6,0.5 10.1,0.8 10.7,-3Z"/>
+<path class="track-light" d="M12.5,1.1 10.2,6.3 8.3,5.2 10,1.3Z"/>
+<path class="track-light" d="M9.9,6.8 6.6,11.3 5.5,9.1 8,5.6Z"/>
+<path class="track-light" d="M6.2,11.8 2.2,14.9 2.2,11.8 5.2,9.4Z"/>
+<path class="track-light" d="M-63.1,52.6 -67,54 -66,50.5 -63,49.5Z"/>
+<path class="track-light" d="M-67.4,54.1 -70.8,53.4 -68.9,50.1 -66.4,50.6Z"/>
+<path class="track-light" d="M-71.1,53.2 -73.3,50.7 -70.8,48 -69.1,49.9Z"/>
+<path class="track-light" d="M-73.5,50.3 -74.3,46.2 -71.6,44.6 -71,47.7Z"/>
+<path class="track-light" d="M-74.3,45.6 -73.5,40.7 -71,40.3 -71.6,44.1Z"/>
+<path class="track-light" d="M-73.3,40.1 -71.1,34.9 -69.1,36 -70.8,39.9Z"/>
+<path class="track-light" d="M-70.8,34.4 -67.4,29.9 -66.4,32.1 -68.9,35.5Z"/>
+<path class="track-light" d="M-67,29.4 -63.1,26.2 -63,29.3 -66,31.8Z"/>
+<path class="track-mid" d="M-81.6,46.3 -68.1,54.1 -71.4,53.4 -85,45.6Z"/>
+<path class="track-mid" d="M-85.4,45.4 -71.9,53.2 -74.1,50.6 -87.6,42.8Z"/>
+<path class="track-mid" d="M-87.8,42.3 -74.3,50.1 -75.1,46.1 -88.6,38.3Z"/>
+<path class="track-mid" d="M-88.6,37.6 -75.1,45.4 -74.3,40.4 -87.8,32.6Z"/>
+<path class="track-mid" d="M-87.6,31.9 -74.1,39.7 -71.9,34.6 -85.4,26.8Z"/>
+<path class="track-mid" d="M-85,26.1 -71.4,33.9 -68.1,29.4 -81.6,21.6Z"/>
+<path class="track-mid" d="M-81.1,21 -67.6,28.8 -63.7,25.7 -77.2,17.9Z"/>
+<path class="track-mid" d="M-37.3,72.5 -23.8,80.3 -25.4,77.6 -38.9,69.8Z"/>
+<path class="track-mid" d="M-38.9,69.8 -25.4,77.6 -26,73.8 -39.5,66Z"/>
+<path class="track-mid" d="M-39.5,66 -26,73.8 -25.4,69.4 -38.9,61.6Z"/>
+<path class="track-mid" d="M-38.9,61.6 -25.4,69.4 -23.8,64.8 -37.3,57Z"/>
+<path class="track-mid" d="M-37.3,57 -23.8,64.8 -21.3,60.4 -34.8,52.6Z"/>
+<path class="track-light" d="M-34.8,52.6 -21.3,60.4 -18.1,56.7 -31.6,48.9Z"/>
+<path class="track-light" d="M-31.6,48.9 -18.1,56.7 -14.5,54 -28.1,46.2Z"/>
+<path class="track-light" d="M-28.1,46.2 -14.5,54 50.3,16.6 36.8,8.8Z"/>
+<path class="track-light" d="M36.8,8.8 50.3,16.6 53.8,15.2 40.3,7.4Z"/>
+<path class="track-light" d="M40.3,7.4 53.8,15.2 57,15.2 43.5,7.4Z"/>
+<path class="track-dark" d="M-14.5,80.4 -18.1,81.8 -21.3,81.8 -23.8,80.3 -25.4,77.6 -26,73.8 -25.4,69.4 -23.8,64.8 -21.3,60.4 -18.1,56.7 -14.5,54 50.3,16.6 53.8,15.2 57,15.2 59.5,16.7 61.2,19.4 61.7,23.2 61.2,27.6 59.5,32.2 57,36.6 53.8,40.3 50.3,43Z"/>
+<path class="track-deep outline" d="M-14.3,80.5 -17.9,81.9 -21.1,81.9 -23.6,80.4 -25.2,77.7 -25.8,73.9 -25.2,69.5 -23.6,64.9 -21.1,60.5 -17.9,56.8 -14.3,54.1 50.5,16.7 54,15.3 57.2,15.3 59.8,16.8 61.4,19.5 61.9,23.3 61.4,27.7 59.8,32.3 57.2,36.7 54,40.4 50.5,43.1Z"/>
+<path class="metal-dark" d="M54.9,22.6A8.5,4.9 -60 1 1 46.5,37.4A8.5,4.9 -60 1 1 54.9,22.6Z"/>
+<path class="track-mid" d="M53.6,25.3A5.6,3.2 -60 1 1 48,34.9A5.6,3.2 -60 1 1 53.6,25.3Z"/>
+<path class="metal-light" d="M52,28.3A2.1,1.2 -60 1 1 49.8,31.9A2.1,1.2 -60 1 1 52,28.3Z"/>
+<path class="metal-dark" d="M38.7,32A8.5,4.9 -60 1 1 30.3,46.8A8.5,4.9 -60 1 1 38.7,32Z"/>
+<path class="track-mid" d="M37.4,34.6A5.6,3.2 -60 1 1 31.8,44.2A5.6,3.2 -60 1 1 37.4,34.6Z"/>
+<path class="metal-light" d="M35.8,37.7A2.1,1.2 -60 1 1 33.6,41.3A2.1,1.2 -60 1 1 35.8,37.7Z"/>
+<path class="metal-dark" d="M22.5,41.3A8.5,4.9 -60 1 1 14.1,56.1A8.5,4.9 -60 1 1 22.5,41.3Z"/>
+<path class="track-mid" d="M21.2,44A5.6,3.2 -60 1 1 15.6,53.6A5.6,3.2 -60 1 1 21.2,44Z"/>
+<path class="metal-light" d="M19.6,47A2.1,1.2 -60 1 1 17.4,50.6A2.1,1.2 -60 1 1 19.6,47Z"/>
+<path class="metal-dark" d="M6.3,50.7A8.5,4.9 -60 1 1 -2.1,65.5A8.5,4.9 -60 1 1 6.3,50.7Z"/>
+<path class="track-mid" d="M5,53.3A5.6,3.2 -60 1 1 -0.6,62.9A5.6,3.2 -60 1 1 5,53.3Z"/>
+<path class="metal-light" d="M3.4,56.4A2.1,1.2 -60 1 1 1.2,60A2.1,1.2 -60 1 1 3.4,56.4Z"/>
+<path class="metal-dark" d="M-9.9,60A8.5,4.9 -60 1 1 -18.3,74.8A8.5,4.9 -60 1 1 -9.9,60Z"/>
+<path class="track-mid" d="M-11.2,62.7A5.6,3.2 -60 1 1 -16.8,72.3A5.6,3.2 -60 1 1 -11.2,62.7Z"/>
+<path class="metal-light" d="M-12.8,65.8A2.1,1.2 -60 1 1 -15,69.4A2.1,1.2 -60 1 1 -12.8,65.8Z"/>
+<path class="track-mid" d="M38.9,6.7 53.2,15 49.7,17 35.3,8.8Z"/>
+<path class="track-shine" d="M37.4,6.8 52,15.2 51.2,15.7 36.7,7.3Z"/>
+<path class="track-light" d="M53.3,41.6 49.8,43.6 49.8,41 53.3,38.9Z"/>
+<path class="track-mid" d="M34.3,9.4 48.6,17.6 45.1,19.7 30.8,11.4Z"/>
+<path class="track-shine" d="M32.8,9.5 47.4,17.9 46.7,18.3 32.1,9.9Z"/>
+<path class="track-light" d="M48.7,44.2 45.2,46.3 45.2,43.6 48.7,41.6Z"/>
+<path class="track-mid" d="M29.7,12 44.1,20.3 40.5,22.3 26.2,14Z"/>
+<path class="track-shine" d="M28.3,12.1 42.8,20.5 42.1,20.9 27.5,12.5Z"/>
+<path class="track-light" d="M44.2,46.9 40.6,48.9 40.6,46.3 44.2,44.2Z"/>
+<path class="track-mid" d="M25.1,14.6 39.5,22.9 36,25 21.6,16.7Z"/>
+<path class="track-shine" d="M23.7,14.8 38.2,23.2 37.5,23.6 23,15.2Z"/>
+<path class="track-light" d="M39.6,49.5 36.1,51.5 36.1,48.9 39.6,46.9Z"/>
+<path class="track-mid" d="M20.6,17.3 34.9,25.6 31.4,27.6 17,19.3Z"/>
+<path class="track-shine" d="M19.1,17.4 33.7,25.8 32.9,26.2 18.4,17.8Z"/>
+<path class="track-light" d="M35,52.1 31.5,54.2 31.5,51.5 35,49.5Z"/>
+<path class="track-mid" d="M16,19.9 30.3,28.2 26.8,30.2 12.5,22Z"/>
+<path class="track-shine" d="M14.5,20 29.1,28.4 28.4,28.9 13.8,20.5Z"/>
+<path class="track-light" d="M30.4,54.8 26.9,56.8 26.9,54.2 30.4,52.1Z"/>
+<path class="track-mid" d="M11.4,22.6 25.8,30.8 22.2,32.9 7.9,24.6Z"/>
+<path class="track-shine" d="M10,22.7 24.5,31.1 23.8,31.5 9.2,23.1Z"/>
+<path class="track-light" d="M25.9,57.4 22.3,59.5 22.3,56.8 25.9,54.8Z"/>
+<path class="track-mid" d="M6.9,25.2 21.2,33.5 17.7,35.5 3.3,27.2Z"/>
+<path class="track-shine" d="M5.4,25.3 20,33.7 19.2,34.1 4.7,25.7Z"/>
+<path class="track-light" d="M21.3,60.1 17.8,62.1 17.8,59.5 21.3,57.4Z"/>
+<path class="track-mid" d="M2.3,27.8 16.6,36.1 13.1,38.2 -1.2,29.9Z"/>
+<path class="track-shine" d="M0.8,28 15.4,36.4 14.7,36.8 0.1,28.4Z"/>
+<path class="track-light" d="M16.7,62.7 13.2,64.7 13.2,62.1 16.7,60.1Z"/>
+<path class="track-mid" d="M-2.3,30.5 12.1,38.8 8.5,40.8 -5.8,32.5Z"/>
+<path class="track-shine" d="M-3.7,30.6 10.8,39 10.1,39.4 -4.5,31Z"/>
+<path class="track-light" d="M12.2,65.3 8.6,67.4 8.6,64.7 12.2,62.7Z"/>
+<path class="track-mid" d="M-6.9,33.1 7.5,41.4 3.9,43.4 -10.4,35.2Z"/>
+<path class="track-shine" d="M-8.3,33.2 6.2,41.6 5.5,42.1 -9,33.7Z"/>
+<path class="track-light" d="M7.6,68 4.1,70 4.1,67.4 7.6,65.3Z"/>
+<path class="track-mid" d="M-11.4,35.8 2.9,44 -0.6,46.1 -15,37.8Z"/>
+<path class="track-shine" d="M-12.9,35.9 1.7,44.3 0.9,44.7 -13.6,36.3Z"/>
+<path class="track-light" d="M3,70.6 -0.5,72.7 -0.5,70 3,68Z"/>
+<path class="track-mid" d="M-16,38.4 -1.7,46.7 -5.2,48.7 -19.5,40.4Z"/>
+<path class="track-shine" d="M-17.5,38.5 -2.9,46.9 -3.6,47.3 -18.2,38.9Z"/>
+<path class="track-light" d="M-1.6,73.3 -5.1,75.3 -5.1,72.7 -1.6,70.6Z"/>
+<path class="track-mid" d="M-20.6,41 -6.2,49.3 -9.8,51.4 -24.1,43.1Z"/>
+<path class="track-shine" d="M-22,41.2 -7.5,49.6 -8.2,50 -22.8,41.6Z"/>
+<path class="track-light" d="M-6.1,75.9 -9.7,77.9 -9.7,75.3 -6.1,73.3Z"/>
+<path class="track-mid" d="M-25.1,43.7 -10.8,52 -14.3,54 -28.7,45.7Z"/>
+<path class="track-shine" d="M-26.6,43.8 -12.1,52.2 -12.8,52.6 -27.3,44.2Z"/>
+<path class="track-light" d="M-10.7,78.5 -14.2,80.6 -14.2,77.9 -10.7,75.9Z"/>
+<path class="track-light" d="M51.1,16.7 55,15.4 54,18.8 51,19.9Z"/>
+<path class="track-light" d="M55.4,15.3 58.8,16 56.9,19.3 54.3,18.8Z"/>
+<path class="track-light" d="M59.1,16.2 61.3,18.7 58.8,21.4 57.1,19.5Z"/>
+<path class="track-light" d="M61.5,19.1 62.3,23.2 59.6,24.8 59,21.7Z"/>
+<path class="track-light" d="M62.3,23.7 61.5,28.7 59,29 59.6,25.2Z"/>
+<path class="track-light" d="M61.3,29.3 59.1,34.5 57.1,33.4 58.8,29.5Z"/>
+<path class="track-light" d="M58.8,35 55.4,39.5 54.3,37.3 56.9,33.8Z"/>
+<path class="track-light" d="M55,40 51.1,43.1 51,40 54,37.6Z"/>
+<path class="track-light" d="M-14.2,80.8 -18.2,82.2 -17.2,78.7 -14.2,77.7Z"/>
+<path class="track-light" d="M-18.6,82.3 -21.9,81.6 -20.1,78.3 -17.5,78.8Z"/>
+<path class="track-light" d="M-22.3,81.4 -24.5,78.9 -22,76.2 -20.3,78.1Z"/>
+<path class="track-light" d="M-24.7,78.5 -25.4,74.4 -22.7,72.8 -22.1,75.9Z"/>
+<path class="track-light" d="M-25.4,73.8 -24.7,68.9 -22.1,68.5 -22.7,72.3Z"/>
+<path class="track-light" d="M-24.5,68.3 -22.3,63.1 -20.3,64.2 -22,68.1Z"/>
+<path class="track-light" d="M-21.9,62.6 -18.6,58.1 -17.5,60.3 -20.1,63.7Z"/>
+<path class="track-light" d="M-18.2,57.6 -14.2,54.4 -14.2,57.5 -17.2,60Z"/>
+<path class="track-mid" d="M-32.8,74.5 -19.3,82.3 -22.6,81.6 -36.1,73.8Z"/>
+<path class="track-mid" d="M-36.5,73.6 -23,81.4 -25.2,78.8 -38.7,71Z"/>
+<path class="track-mid" d="M-39,70.5 -25.4,78.3 -26.2,74.3 -39.7,66.5Z"/>
+<path class="track-mid" d="M-39.7,65.8 -26.2,73.6 -25.4,68.6 -39,60.8Z"/>
+<path class="track-mid" d="M-38.7,60.1 -25.2,67.9 -23,62.8 -36.5,55Z"/>
+<path class="track-mid" d="M-36.1,54.3 -22.6,62.1 -19.3,57.6 -32.8,49.8Z"/>
+<path class="track-mid" d="M-32.3,49.2 -18.7,57 -14.8,53.9 -28.4,46.1Z"/>
+</g>
+<g id="body-fill" fill="currentColor">
+<path class="track-mid" d="M-69.6,29.4 -27.2,53.9 -27.2,43.8 -69.6,19.3Z"/>
+<path class="track-dark" d="M44.1,12.7 -27.2,53.9 -27.2,43.8 44.1,2.6Z"/>
+<path class="track-light" d="M1.7,-21.8 44.1,2.6 -27.2,43.8 -69.6,19.3Z"/>
+<path id="counterweight" class="paint-mid outline" d="M4.6,-22.6Q27.4,-19.7 45.9,1.3L30.8,2.6L-10.6,-21.2Z"/>
+<path id="engine-side" class="paint-dark outline" d="M13.7,20.4L-29.1,45.1Q-31.6,39.6 -31.4,28.2L6.4,3Q11.6,7 13.7,20.4Z"/>
+<path id="engine-hood" class="paint-light outline" d="M-30.8,-18.5Q-9.8,-10.7 6.4,3L-31.4,28.2Q-52.4,17.3 -68.6,6.7Z"/>
+<path class="paint-mid outline" d="M-68.6,6.7Q-52.4,17.3 -31.4,28.2L-29.1,45.1L-71.3,20.8Z"/>
+<path class="paint-shine" d="M-30.1,-16.7 -26.6,-15.5 -61.3,7.3 -64.4,5.9Z"/>
+<path class="paint-deep" d="M10,21.4 -25.8,42 -25.8,40.1 10,19.4Z"/>
+</g>
+<g id="cabin">
+<path class="paint-dark outline" d="M41.4,6.8L9.8,25.1L7.7,-8Q8.9,-18.1 13.1,-22.4L38.2,-37Q41.4,-38 41.4,-34Z"/>
+<path class="paint-light outline" d="M7.7,-54.6Q26.1,-49 38.2,-37L13.1,-22.4Q-5.9,-30.5 -17.5,-40.1Z"/>
+<path class="paint-mid outline" d="M-17.5,-40.1Q-5.9,-30.5 13.1,-22.4Q8.9,-18.1 7.7,-8L9.8,25.1L-20.8,7.4L-22.9,-25.7Q-21.6,-35.8 -17.5,-40.1Z"/>
+<path class="paint-shine" d="M8.5,-53 11.6,-52.1 -11.2,-38.9 -13.9,-40.1Z"/>
+<path class="paint-deep" d="M39.4,6.7 11.5,22.7 11.5,17.5 39.4,1.4Z"/>
+</g>
+<g id="glass">
+<path class="glass-deep outline" d="M38.8,-1.6L12.2,13.7L9.6,-8.3Q10.5,-15.3 14.2,-19.1L37.9,-32.8Z"/>
+<path class="paint-mid" d="M26,6.1 24.9,6.8 24.9,-25.4 26,-26Z"/>
+<path class="reflection" d="M36.9,-31.3 32.5,-28.7 36.7,-0.9 38.3,-1.9Z"/>
+<path class="glass-dark outline" d="M-18.9,-1.1L6.7,13.7L5.7,-9.5L-19.8,-24.3Z"/>
+<path class="reflection" d="M-18,-22.7 -14.3,-20.5 -16.5,-0.3 -18.6,-1.5Z"/>
+</g>
+<g id="details">
+<path class="line outline" d="M40.7,6.2L40.7,-34.6M40.7,6.2L11.2,23.3"/>
+<path class="metal-deep" d="M37.4,2.4 33.3,4.8 33.3,3.1 37.4,0.7Z"/>
+<path class="metal-shine" d="M37.1,2 33.8,3.9 33.8,3.3 37.1,1.4Z"/>
+<path class="metal-mid" d="M25.8,17.5 34.1,22.3 34.1,19.9 25.8,15.1Z"/>
+<path class="metal-dark" d="M42.4,17.5 34.1,22.3 34.1,19.9 42.4,15.1Z"/>
+<path class="metal-light" d="M34.1,10.3 42.4,15.1 34.1,19.9 25.8,15.1Z"/>
+<path class="metal-deep" d="M34.5,12.4 39.3,15.1 38.5,15.6 33.7,12.8Z"/>
+<path class="metal-deep" d="M31.6,14 36.4,16.8 35.5,17.3 30.8,14.5Z"/>
+<path class="paint-deep" d="M3.8,20.2 2.5,21 2.5,13.6 3.8,12.8Z"/>
+<path class="paint-deep" d="M0.3,22.3 -1,23 -1,15.6 0.3,14.8Z"/>
+<path class="paint-deep" d="M-3.2,24.3 -4.6,25.1 -4.6,17.6 -3.2,16.9Z"/>
+<path class="paint-deep" d="M-6.8,26.3 -8.1,27.1 -8.1,19.7 -6.8,18.9Z"/>
+<path class="paint-deep" d="M-10.3,28.4 -11.6,29.2 -11.6,21.7 -10.3,20.9Z"/>
+<path class="paint-deep" d="M-13.8,30.4 -15.2,31.2 -15.2,23.8 -13.8,23Z"/>
+<path class="paint-deep" d="M-17.4,32.5 -18.7,33.2 -18.7,25.8 -17.4,25Z"/>
+<path class="paint-deep" d="M-20.9,34.5 -22.2,35.3 -22.2,27.8 -20.9,27.1Z"/>
+<path class="metal-deep" d="M-65.9,21.2 -35.1,39 -35.1,29.6 -65.9,11.9Z"/>
+<path class="metal-mid" d="M-64,22.1 -63.1,22.6 -63.1,14.2 -64,13.7Z"/>
+<path class="metal-mid" d="M-59.7,24.6 -58.7,25.1 -58.7,16.7 -59.7,16.2Z"/>
+<path class="metal-mid" d="M-55.3,27.1 -54.4,27.7 -54.4,19.3 -55.3,18.7Z"/>
+<path class="metal-mid" d="M-50.9,29.6 -50,30.2 -50,21.8 -50.9,21.2Z"/>
+<path class="metal-mid" d="M-46.6,32.2 -45.6,32.7 -45.6,24.3 -46.6,23.8Z"/>
+<path class="metal-mid" d="M-42.2,34.7 -41.3,35.2 -41.3,26.8 -42.2,26.3Z"/>
+<path class="metal-mid" d="M-37.8,37.2 -36.9,37.7 -36.9,29.3 -37.8,28.8Z"/>
+<path class="metal-dark" d="M-34.5,-29.8 -34.3,-30.2 -33.9,-30.6 -33.2,-30.9 -31.6,-30.9 -31,-30.6 -30.5,-30.2 -30.4,-29.8 -30.4,-11 -30.5,-10.6 -31,-10.2 -31.6,-9.9 -33.2,-9.9 -33.9,-10.2 -34.3,-10.6 -34.5,-11Z"/>
+<path class="metal-light" d="M-31,-28.9 -31.6,-28.7 -32.4,-28.6 -33.2,-28.7 -33.9,-28.9 -34.3,-29.3 -34.5,-29.8 -34.3,-30.2 -33.9,-30.6 -33.2,-30.9 -32.4,-30.9 -31.6,-30.9 -31,-30.6 -30.5,-30.2 -30.4,-29.8 -30.5,-29.3Z"/>
+<path class="metal-dark" d="M-35.4,-30.7 -35.1,-31.4 -34.5,-31.9 -33.5,-32.3 -32.4,-32.4 -31.3,-32.3 -30.3,-31.9 -29.7,-31.4 -29.5,-30.7 -29.5,-28.6 -29.7,-27.9 -30.3,-27.4 -31.3,-27 -32.4,-26.9 -33.5,-27 -34.5,-27.4 -35.1,-27.9 -35.4,-28.6Z"/>
+<path class="metal-light" d="M-30.3,-29.5 -31.3,-29.2 -32.4,-29 -33.5,-29.2 -34.5,-29.5 -35.1,-30.1 -35.4,-30.7 -35.1,-31.4 -34.5,-31.9 -33.5,-32.3 -32.4,-32.4 -31.3,-32.3 -30.3,-31.9 -29.7,-31.4 -29.5,-30.7 -29.7,-30.1Z"/>
+<path class="metal-mid" d="M-97,45.4 -93.5,47.5 -93.4,41.9 -96.9,39.9Z"/>
+<path class="metal-light" d="M-96.9,39.9 -93.4,41.9 -17.7,0.4 -21.3,-1.6Z"/>
+<path class="metal-dark" d="M-17.7,0.4 -17.8,5 -93.5,47.5 -93.4,41.9Z"/>
+<path class="metal-mid" d="M-76.7,26.6 -73.4,28.5 -74.2,24.5 -77.5,22.6Z"/>
+<path class="metal-light" d="M-77.5,22.6 -74.2,24.5 -56.7,10.1 -60.1,8.2Z"/>
+<path class="metal-dark" d="M-56.7,10.1 -55.9,14.1 -73.4,28.5 -74.2,24.5Z"/>
+<path class="metal-mid" d="M-95,41.1 -93.4,42 -93.7,40.5 -95.3,39.6Z"/>
+<path class="metal-light" d="M-95.3,39.6 -93.7,40.5 -74.8,25.2 -76.4,24.3Z"/>
+<path class="metal-dark" d="M-74.8,25.2 -74.5,26.8 -93.4,42 -93.7,40.5Z"/>
+<path class="metal-deep" d="M-54,9.1A3.8,2.2 -60 1 1 -57.8,15.7A3.8,2.2 -60 1 1 -54,9.1Z"/>
+<path class="metal-light" d="M-54.8,10.9A1.8,1 -60 1 1 -56.6,14.1A1.8,1 -60 1 1 -54.8,10.9Z"/>
+<path class="metal-deep" d="M-90.4,38.7A3.8,2.2 -60 1 1 -94.2,45.3A3.8,2.2 -60 1 1 -90.4,38.7Z"/>
+<path class="metal-light" d="M-91.2,40.5A1.8,1 -60 1 1 -93,43.7A1.8,1 -60 1 1 -91.2,40.5Z"/>
+<path class="metal-mid" d="M-46.3,74.7 -42.8,76.8 -42.7,71.2 -46.2,69.2Z"/>
+<path class="metal-light" d="M-46.2,69.2 -42.7,71.2 33,29.7 29.4,27.6Z"/>
+<path class="metal-dark" d="M33,29.7 32.9,34.3 -42.8,76.8 -42.7,71.2Z"/>
+<path class="metal-mid" d="M-26,55.9 -22.7,57.8 -23.5,53.8 -26.8,51.9Z"/>
+<path class="metal-light" d="M-26.8,51.9 -23.5,53.8 -6,39.4 -9.4,37.5Z"/>
+<path class="metal-dark" d="M-6,39.4 -5.2,43.4 -22.7,57.8 -23.5,53.8Z"/>
+<path class="metal-mid" d="M-44.3,70.4 -42.7,71.3 -43,69.7 -44.6,68.8Z"/>
+<path class="metal-light" d="M-44.6,68.8 -43,69.7 -24.1,54.5 -25.7,53.6Z"/>
+<path class="metal-dark" d="M-24.1,54.5 -23.8,56.1 -42.7,71.3 -43,69.7Z"/>
+<path class="metal-deep" d="M-3.3,38.3A3.8,2.2 -60 1 1 -7.1,44.9A3.8,2.2 -60 1 1 -3.3,38.3Z"/>
+<path class="metal-light" d="M-4.1,40.2A1.8,1 -60 1 1 -5.9,43.4A1.8,1 -60 1 1 -4.1,40.2Z"/>
+<path class="metal-deep" d="M-39.7,68A3.8,2.2 -60 1 1 -43.5,74.6A3.8,2.2 -60 1 1 -39.7,68Z"/>
+<path class="metal-light" d="M-40.5,69.8A1.8,1 -60 1 1 -42.3,73A1.8,1 -60 1 1 -40.5,69.8Z"/>
+<path class="metal-dark" d="M7.1,-51.7 7.3,-52.3 7.9,-52.8 8.8,-53.1 9.8,-53.2 10.8,-53.1 11.6,-52.8 12.2,-52.3 12.4,-51.7 12.4,-49.3 12.2,-48.7 11.6,-48.2 10.8,-47.9 9.8,-47.8 8.8,-47.9 7.9,-48.2 7.3,-48.7 7.1,-49.3Z"/>
+<path class="metal-light" d="M11.6,-50.6 10.8,-50.3 9.8,-50.2 8.8,-50.3 7.9,-50.6 7.3,-51.1 7.1,-51.7 7.3,-52.3 7.9,-52.8 8.8,-53.1 9.8,-53.2 10.8,-53.1 11.6,-52.8 12.2,-52.3 12.4,-51.7 12.2,-51.1Z"/>
+</g>
+<g id="lights">
+<path class="light" d="M-20.2,-24.6 -16.4,-22.4 -16.4,-24.8 -20.2,-27Z"/>
+<path class="light" d="M0.8,-12.5 4.6,-10.3 4.6,-12.7 0.8,-14.9Z"/>
+<path class="metal-dark" d="M7.7,-54.6 7.9,-55.1 8.3,-55.4 9,-55.7 9.8,-55.8 10.6,-55.7 11.2,-55.4 11.7,-55.1 11.8,-54.6 11.8,-51.7 11.7,-51.3 11.2,-50.9 10.6,-50.6 9.8,-50.5 9,-50.6 8.3,-50.9 7.9,-51.3 7.7,-51.7Z"/>
+<path class="metal-light" d="M11.2,-53.8 10.6,-53.5 9.8,-53.4 9,-53.5 8.3,-53.8 7.9,-54.1 7.7,-54.6 7.9,-55.1 8.3,-55.4 9,-55.7 9.8,-55.8 10.6,-55.7 11.2,-55.4 11.7,-55.1 11.8,-54.6 11.7,-54.1Z"/>
+<path class="amber" d="M12.3,-51.5 10.6,-50.5 10.6,-52.7 12.3,-53.6Z"/>
+</g>
+<g id="blade">
+<path id="large-blade" class="metal-mid outline" d="M-107.5,13.6C-88.3,28.7 -59.2,45.5 -30.6,58L-39.5,99.1C-68.2,89.3 -97.3,72.5 -116.4,54.7C-112.9,42.4 -108.5,27.6 -107.5,13.6Z"/>
+<path class="metal-shine" d="M-107.5,13.6C-88.3,28.7 -59.2,45.5 -30.6,58L-32.6,61.8C-61.3,49.3 -90.4,32.5 -109.5,17.4Z"/>
+<path class="metal-deep" d="M-116.4,54.7C-97.3,72.5 -68.2,89.3 -39.5,99.1L-38.7,95.3C-67.3,85.4 -96.4,68.6 -115.6,50.9Z"/>
+<path class="metal-dark outline" d="M-30.6,58L-25.8,59.5L-34.1,99.1L-39.5,99.1C-36,86.8 -31.6,72 -30.6,58Z"/>
+<path class="metal-light" d="M-112.9,44C-94.8,61.2 -65.7,78 -38,87.2L-37.4,84.2C-65.1,75 -94.2,58.2 -112.2,41Z"/>
+<path class="metal-shine" d="M-110,58.7 -108.6,59.5 -108.6,57.9 -110,57.1Z"/>
+<path class="metal-shine" d="M-97.5,65.9 -96.1,66.7 -96.1,65.1 -97.5,64.3Z"/>
+<path class="metal-shine" d="M-85,73.1 -83.7,73.9 -83.7,72.3 -85,71.5Z"/>
+<path class="metal-shine" d="M-72.5,80.3 -71.2,81.1 -71.2,79.5 -72.5,78.7Z"/>
+<path class="metal-shine" d="M-60.1,87.5 -58.7,88.3 -58.7,86.7 -60.1,85.9Z"/>
+<path class="metal-shine" d="M-47.6,94.7 -46.2,95.5 -46.2,93.9 -47.6,93.1Z"/>
+</g>
+</svg>

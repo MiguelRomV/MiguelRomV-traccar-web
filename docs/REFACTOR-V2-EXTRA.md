@@ -186,3 +186,15 @@ Local disponible en http://localhost:3001. Último chequeo: /api/server en 18082
 Pendiente con sesión real de Miguel: guardar vehicleSize en un dispositivo, recargar y confirmar persistencia en Traccar; revisar altitud y acumulados con su recorrido real y aprobar el aspecto visual de cada icono. El QA usa red interceptada y telemetría sintética explícita, sin escrituras al backend real. No se afirma inspección de paneles DevTools externos. La diferencia visual respecto de la referencia queda abierta según la regla de tres iteraciones; Miguel decide si se dibujan manualmente los tipos pendientes.
 
 Cuatro commits locales separados, sin squash de los cambios anteriores, sin push, deploy ni acceso a producción. Primeros tres: 1d299023 (iconos), 39f4247c (tamaño), 6f67988e (altitud); el cuarto contiene este cierre y la revisión de Replay. Escaneo de secretos del diff de esta corrida: sin secretos detectados. El único hallazgo del patrón IPv4 es la dirección loopback local del entorno de desarrollo documentada arriba; se revisó y no es una credencial. Los 13 untracked originales permanecen intactos; puerta omitida por autorización explícita del operador, no working tree limpio.
+
+## Refactor V3 — 10 de octubre de 2026
+
+Base: 5d971c86, rama refactor-v2-integral. Los 13 documentos/untracked originales se preservan: puerta omitida por autorización explícita del operador. E: 5,275,758,592 bytes; docker system df revisado, sin podas ni cambios a openintel-*.
+
+### Tarea 1 — Pack SVG premium v5: completada
+
+19 SVG adjuntos importados en vehicles/v3; 13 tipos activos y seis adicionales conservados. Todos son vectores sin imágenes embebidas ni scripts. El pack utiliza clases de color plano y cinco tonos de carrocería, con grupos independientes para cristales, ruedas y detalles. Se identifica body-fill/currentColor y se recolorean los cinco tonos conservando sus relaciones de iluminación. Los datos geométricos de todos los paths permanecen idénticos; se añade margen cuadrado al viewBox para evitar deformación en el raster del mapa. El manifest registra SHA256 de los originales.
+
+El cargador central usa v3 y los identificadores MapLibre vehicle-v3 evitan reutilizar imágenes antiguas en caché. v2/v4 archivados en _old/v2-v4. Preview con 91 combinaciones. Chrome QA verifica 13 tipos simultáneos, cambio de color/tamaño desde el modal hasta Redux/mapa sin recargar y conservación de atributos. Red interceptada explícitamente: cero escrituras reales. Capturas icons-v5-grid.png, icons-v5-mapa.png, icons-v5-comparison.png. Comparación con la paleta original verifica equivalencia de geometría y tonos; no se dibujaron siluetas nuevas. Pendiente aprobación visual y persistencia real con la sesión de Miguel.
+
+Validación: lint global y build/PWA verdes antes del commit (confirmados en registro de ejecución).
