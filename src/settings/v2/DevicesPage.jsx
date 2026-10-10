@@ -137,7 +137,11 @@ export default function DevicesPage() {
               label: "Vehículo",
               sortable: true,
               render: (d) => (
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center" }}
+                >
                   {icon(d)}
                   <Typography>{d.name}</Typography>
                 </Stack>
@@ -152,7 +156,11 @@ export default function DevicesPage() {
               key: "color",
               label: "Color",
               render: (d) => (
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center" }}
+                >
                   <Box
                     sx={{
                       bgcolor: appearance(d).color,

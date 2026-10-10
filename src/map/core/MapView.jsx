@@ -71,7 +71,7 @@ const initMap = async () => {
   }
 };
 
-const MapView = ({ children }) => {
+const MapView = ({ children, styleId }) => {
   const theme = useTheme();
 
   const containerRef = useRef(null);
@@ -91,10 +91,12 @@ const MapView = ({ children }) => {
 
   const styles = useMemo(() => {
     const filtered = mapStyles.filter(
-      (s) => s.available && activeMapStyles.includes(s.id),
+      (s) =>
+        s.available &&
+        (styleId ? s.id === styleId : activeMapStyles.includes(s.id)),
     );
     return filtered.length ? filtered : mapStyles.filter((s) => s.id === "osm");
-  }, [mapStyles, activeMapStyles]);
+  }, [mapStyles, activeMapStyles, styleId]);
 
   useAsyncTask(async () => {
     if (theme.direction === "rtl") {
@@ -126,7 +128,7 @@ const MapView = ({ children }) => {
   }, [maxZoom]);
 
   useEffect(() => {
-    const style = styles.find((s) => s.id === selectedStyleId);
+    const style = styles.find((s) => s.id === (styleId || selectedStyleId));
     if (!style) {
       setSelectedStyleId(styles[0].id);
       return;
@@ -146,7 +148,7 @@ const MapView = ({ children }) => {
     };
     map.once("styledata", waiting);
     return () => clearTimeout(timeoutId);
-  }, [styles, selectedStyleId, setSelectedStyleId]);
+  }, [styles, selectedStyleId, setSelectedStyleId, styleId]);
 
   useLayoutEffect(() => {
     const currentEl = containerRef.current;
@@ -159,11 +161,13 @@ const MapView = ({ children }) => {
 
   return (
     <div style={{ width: "100%", height: "100%" }} ref={containerRef}>
-      <MapSwitcher
-        styles={styles}
-        selectedId={selectedStyleId}
-        onSelect={setSelectedStyleId}
-      />
+      {!styleId && (
+        <MapSwitcher
+          styles={styles}
+          selectedId={selectedStyleId}
+          onSelect={setSelectedStyleId}
+        />
+      )}
       {mapReady && children}
     </div>
   );
