@@ -535,3 +535,33 @@ Eventos Traccar ordenados por eventTime descendente antes de paginar; desempate 
 Espejo con raíz 100dvh, mapa flexible y ResizeObserver; panel inferior móvil por debajo de 768 px y columna lateral en escritorio. Se corrigió además el acceso a server.attributes cuando server es null durante la carga. Countdown actualizado cada segundo y overflow contenido.
 
 Validación: lint global y build/PWA verdes; test de estilo con server null. Chrome aislado con fixture público: 375×812 y 1440×960 muestran mapa, vehículo y countdown, sin overflow horizontal ni errores de página. Capturas issue3-espejo-375.png e issue3-espejo-1440.png. No se crearon enlaces ni vehículos de producción; validación en Android real pendiente de Miguel.
+
+
+## Post-deploy fixes — Issue 4 detenido por guarda (2026-10-11)
+
+Autorización de Miguel: cambiar solo teléfono de usuario 1 y workflow, con CSV completo + SHA-256 previo; una prueba ignitionOn en deviceId263; detenerse ante cualquier guarda fallida. Backups: E:/VigilaTeh-backups/deploy-fixes-20261011/. CSV con todos los campos del usuario 1; no se copian su hash de contraseña ni attributes al reporte. Workflow anterior exportado, rollback-state.json y verificación final preservados fuera del repo.
+
+Hashes:
+```
+3AFFA2CA7CCB087E7E4E4B2C880A9CB5059C4EDFDA2D74F04B20F3AEC5AF6D0E  user-1-before.csv
+ED8AA088270979F07CAA707A39BB69FDDF5468A4DFB3671BBA7FAB4F5507D1F1  whatsapp-workflow-before.json
+```
+
+Diagnóstico: workflow ejplnFosQayoi0O3 activo. Ejecución4535 llega a Send WhatsApp y Evolution responde400 con exists=false para el teléfono guardado. Usuario1: habilitado, vigente, ignitionOn/Off y device263 configurados. La ejecución4538 se descarta en Supported Event por evento no compatible. El canal web de Traccar es el canal de eventos del navegador, no un webhook que requiera notificator.web.url; no se modificó traccar.xml.
+
+Teléfono anterior, autorizado registrar para rollback: +525612033478. Destino solicitado: +522382192708. Cambio teléfono: 2026-10-11T13:54:46.315055+00:00 UTC; restauración: 2026-10-11T13:54:51.471608+00:00 UTC. Solo usuario1 modificado y restaurado. Workflow: sin cambio aplicado; sin timestamp de modificación exitosa.
+
+Guarda fallida: el importador n8n rechaza --activeState=fromJson en despliegue regular (solo queue/multi-main). Confirmado leyendo el código instalado commands/import/workflow.js; la ayuda de CLI no explicaba esa restricción. No se reintenta. El intento de restaurar workflow usa la misma bandera y también se rechaza; comparación directa de DB con backup acredita que nodes, connections, versionId y activeVersionId nunca cambiaron. Workflow original activo; readiness200; teléfono idéntico al CSV/estado previo.
+
+Prueba controlada: NO enviada (guarda falló antes). Cero eventos sintéticos y cero mensajes enviados por el agente. No hay captura de llegada ni se afirma entrega. Parada expresa respetada; issues5 y deploy restante pendientes. Corrección local del workflow sin commit: payload anidado, teléfono en dígitos para Evolution, selección dispositivos numéricos/string, eventos configurados, fechas inválidas, saltos reales y exclusión de resultados negativos. Pruebas locales verdes; lint global sin errores y build independiente verde. Un build concurrente falló y quedó reemplazado por el independiente; no se publicó frontend ni sidecar y no se hizo commit4.
+
+Incidente de diagnóstico: un filtro demasiado amplio mostró la credencial Firebase del XML en salida de herramienta. La clave no se copia a este reporte ni al repositorio. Rotación pendiente; no se realizó sin alcance explícito. El filtro posterior usa lista cerrada de claves seguras.
+
+### Auto-piloto total — Fase 1 [HUMANO], pendiente de rotación — 2026-10-11
+
+Nuevo prompt recibido (attachment 91421cc6-5d51-4f62-b258-a8a808e77155). Verificación remota con lista cerrada de metadatos: parámetro real notificator.firebase.serviceAccount; type service_account; proyecto vigilateh-88d5f; cuenta firebase-adminsdk-fbsvc@vigilateh-88d5f.iam.gserviceaccount.com; identificador de clave expuesta termina en 29bd8d. La credencial expuesta es una clave privada de cuenta de servicio, por lo que regenerar una API Key/Server Key no la revoca. Se solicita a Miguel crear la clave JSON de esa cuenta, guardar el archivo local fuera del repo en E:/VigilaTeh-backups/deploy-fixes-20261011/firebase-service-account-new.json y revocar la anterior. No se imprime ni se copia material privado al reporte. Rotación, actualización XML, reinicio y commit todavía NO realizados. Parada en [HUMANO] hasta recibir listo; fases posteriores no iniciadas. E: 5,160,706,048 bytes (>5 GB).
+
+
+### Auto-piloto — Fase 1 completada (2026-10-11)
+
+Miguel confirmó «listo»: credencial JSON nueva guardada y anterior revocada según instrucción humana. Validación local sin exponer secretos: misma cuenta/proyecto, clave RSA válida, identificador distinto, Google OAuth200 con scope firebase.messaging. Actualización exclusiva de notificator.firebase.serviceAccount a 2026-10-11T14:38:59.593711+00:00; todas las otras entradas XML se compararon iguales, incluyendo web.address=127.0.0.1. Backup privado remoto: /tmp/firebase-rotation-20261011-143859/traccar.xml.bak; SHA-256 2bef1084eb4c6a09b2664765f3ed005819246380fd5686a59cdba4831d53b345. Restart y polling con límite90s: servicio active, /api/server200 a 2026-10-11T14:39:10.921049+00:00. No se envió una notificación FCM de prueba; la revocación anterior es confirmación del operador, no verificación IAM desde el agente. JSON temporal remoto eliminado; JSON temporal local eliminado después de instalarlo. Nueva credencial permanece únicamente en la configuración de producción y en el gestor del operador si la conservó allí. Evidencia segura: firebase-validation.json y firebase-rotation-result.json en el backup local. Sin material privado en el repositorio.

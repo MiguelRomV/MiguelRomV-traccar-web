@@ -27,3 +27,221 @@
 - Comprobar de nuevo health/login/REST/WS y registrar hora, versión, causa y resultado. Una restauración de DB solo se hará con autorización y análisis de los datos creados tras el backup.
 
 La certificación local no sustituye esta comprobación de infraestructura ni la validación de cámara real, HTTPS y Nginx en su host de destino.
+
+## Pre-deploy detenido — 2026-10-10
+
+- Solicitud de despliegue recibida para `refactor-v2-integral`, HEAD `cca28e92`; rama y últimos 15 commits comprobados. Los 13 untracked protegidos permanecen intactos. Puerta de working tree omitida por autorización explícita del operador; no se declara limpio.
+- Plan de rollback leído. Orden obligatorio: migraciones → sidecar → verificación → Nginx → frontend → smoke, con aprobación explícita en cada parada.
+- E: dispone de 5,275,758,592 bytes libres antes de los respaldos. SSH funciona con `ClearAllForwardings=yes` y `BatchMode=yes`.
+- **Puerta de aborto de Fase 0.8 incumplida:** `sudo ss -6 -ltnp sport = :8082` muestra `LISTEN *:8082`, proceso Java PID 2310483. `ss -4` no muestra un listener separado y `net.ipv6.bindv6only = 0`. El listener es wildcard IPv6 con compatibilidad IPv4, no el loopback requerido `127.0.0.1:8082`. No se comprobó accesibilidad desde Internet; el binding por sí mismo incumple el requisito.
+- Se detuvo la ejecución al confirmar este guard. No se crearon backups de esta corrida, no se solicitaron ni leyeron credenciales, no se creó el usuario de servicio, no se modificó `.env`, no se aplicaron migraciones ni se cambiaron servicios, Nginx o frontend. Sin push.
+- Inventario de lectura previo a la parada: imagen actual `vigilateh-whatsapp-crm-api:latest`, ID `61ac1d6f1ef2`; web actual 14 MiB y directorio sidecar 1 MiB según `du -sm`; base Traccar 367,189,015 bytes según `pg_database_size` (no representa el tamaño de un dump comprimido).
+- Para reanudar: corregir el binding con respaldo previo de configuración y ventana supervisada; verificar `127.0.0.1:8082`, disponibilidad de Traccar y acceso HTTPS. Después repetir Fase 0 y completar todos sus respaldos y prerrequisitos antes de Parada 0. La corrección del binding no se ejecutó durante esta corrida.
+
+## Vulnerabilidades npm aceptadas (2026-10-10)
+
+Decisión explícita del operador en el prompt de despliegue: aceptar la deuda para este despliegue, sin aplicar parches en esta corrida. Esta aceptación no resuelve ni omite la puerta de aborto del binding.
+
+- `brace-expansion`: FIX recomendado, postergado a fase separada.
+- `dompurify`: FIX recomendado, postergado a fase separada.
+- `uuid` (exceljs): ACEPTADO; el mecanismo vulnerable no es alcanzado desde el uso actual identificado.
+- `braces`/HPM: MONITOREAR upstream; filtro fijo, sin explotación conocida en el uso auditado.
+
+## Auto-piloto detenido con rollback de binding — 2026-10-10
+
+El nuevo procedimiento autoriza el avance automático y la corrección del binding; sustituye las aprobaciones por fase del procedimiento anterior. Conserva pausas humanas para credenciales y edición HTTPS, y exige detenerse después de cualquier guarda fallida con rollback.
+
+- Rama y HEAD verificados de nuevo: `refactor-v2-integral`, `cca28e92`. No commits ni push. Los untracked protegidos no se modificaron.
+- Backups: `E:\VigilaTeh-backups\deploy-20261010-1521\`. Cada archivo de respaldo tiene SHA-256 en archivo adyacente; el log contiene tamaños y hashes. Dump Traccar: 46,311,563 bytes, cabecera `PGDMP`, SHA-256 `3090f27a3f8057def46c27f46be5fad07c55427f4a3bf491515e26b6a9ff5a8c`.
+- Evolution: el comando con `-U postgres` falló porque ese rol no existe; el respaldo se completó usando `POSTGRES_USER` configurado dentro del contenedor, sin mostrar credenciales. Dump SQL: 644,601 bytes.
+- Otros respaldos: frontend 5,898,105 bytes; sidecar 18,500 bytes; configuración Nginx 2,828 + 2,334 bytes; configuración Traccar 3,554 bytes; bundle 61,419,856 bytes, `git bundle verify` correcto. Imagen anterior `61ac1d6f1ef2` registrada. Espacio E: 5,161,435,136 bytes tras los respaldos principales.
+- Captura real de Chrome: `prod-antes-login.png` dentro del directorio de backups; HTTPS respondió 200. Captura de mapa autenticado pendiente de credenciales; no se creó una sesión admin.
+- Las tres referencias a `:8082` encontradas en configuraciones activas usan `127.0.0.1`. Backup remoto previo al cambio: `/tmp/deploy-backup-binding-20261010-1521/traccar.xml.bak`; evidencia previa `ss-before.txt` en ese directorio.
+- **Intento de Fase 0.8bis:** XML validado con una única entrada `web.address=127.0.0.1`; reinicio registrado a las `2026-10-10T21:29:28Z`. Después de la espera de readiness, la guarda del listener falló: no apareció el binding requerido `127.0.0.1:8082`.
+- **Rollback ejecutado:** restauración del XML previo y segundo reinicio. Traccar quedó `active`, listener original `*:8082` (Java PID 3034215). Comprobaciones posteriores: API local 200, API HTTPS 200, frontend HTTPS 200, sidecar `/api/crm/health` 200.
+- Ejecución detenida por la guarda fallida. No se crearon usuarios ni se leyó/modificó `.env`; sin migraciones, sidecar nuevo, cambios Nginx o frontend. Los respaldos permanecen disponibles. La exposición por wildcard sigue siendo un pendiente; no se atribuye todavía una causa al hecho de que el cambio no produjera el listener esperado.
+- Próximo paso requiere intervención humana según el procedimiento: diagnosticar la configuración efectiva del listener y su arranque antes de otro intento autorizado. El deploy no se considera ejecutado ni exitoso.
+
+## Reintento autorizado con polling — 2026-10-10
+
+- Backup fresco remoto: `/tmp/deploy-backup-binding-20261010-220329/traccar.xml.bak`; SHA-256 `033efe5d71e50f653e1d140f10767fc8bd07828e9858d442d1c47e79b3a86e10`. `ss-before.txt` confirma listener original `*:8082`, Java PID 3034215.
+- Único cambio aplicado: insertar en línea 60 `<entry key="web.address">127.0.0.1</entry>` antes de `</properties>`. XML validado; una sola entrada `web.address`; `web.port=8082` permanece en línea 12. Inicio del reinicio: `2026-10-10T22:03:30Z`.
+- Evidencia nueva: el log registra a las `22:03:41` `Started oejs.ServerConnector ... {localhost:8082}` (~11 segundos desde el reinicio). `ss -6` y `ss` muestran exclusivamente `[::ffff:127.0.0.1]:8082`, PID 3036007; `ss -4` no muestra listener. El socket está ligado a loopback IPv4 representado en IPv6, sin wildcard local durante esa observación. API local, API HTTPS, frontend y salud CRM respondieron 200; los cuatro contenedores permanecieron Up.
+- La guarda R3 exigida consulta exclusivamente `ss -4` y por ello produjo un falso negativo ante este socket IPv4-mapped, aunque R4 permite expresamente esa representación. Se completaron las 30 iteraciones de 3 segundos (91.0 segundos medidos incluyendo ejecución de comandos) y se ejecutó el rollback automático, sin omitir la parada solicitada.
+- Rollback: XML original restaurado, Traccar `active`, Java PID 3036269, listener original wildcard `*:8082`; cuatro endpoints vuelven a responder 200. Acceso externo desde celular: pendiente, no realizado antes del rollback. El binding corregido NO permanece aplicado y el deploy sigue detenido.
+- Evidencia local: `E:\VigilaTeh-backups\deploy-20261010-1521\binding-retry-log.txt`, `binding-retry-mapped-observation.txt`, `binding-retry-after-rollback.txt` y `deploy-log.txt`. Sin migraciones ni despliegues adicionales; sin commits ni push.
+- Para un siguiente intento, la guarda deberá validar la dirección local del socket y aceptar tanto `127.0.0.1:8082` como `[::ffff:127.0.0.1]:8082`, rechazando wildcard IPv4/IPv6. No se modificó ni reintentó esa guarda en esta corrida; se requiere resolver esta discrepancia del procedimiento antes de avanzar.
+
+## Reintento 3 — binding corregido, pendiente prueba externa — 2026-10-10
+
+- Autorización recibida para aceptar loopback IPv4 puro o IPv4-mapped, polling hasta 120 segundos y rechazar wildcards. Se reutilizaron los respaldos existentes, sin repetir los backups completos.
+- Backup fresco de configuración: `/tmp/deploy-backup-binding-20261010-222102/traccar.xml.bak`; SHA-256 `033efe5d71e50f653e1d140f10767fc8bd07828e9858d442d1c47e79b3a86e10`. Estado previo: wildcard `*:8082`, Java PID 3036269.
+- Único cambio: insertar en línea 60 `<entry key="web.address">127.0.0.1</entry>`; `web.port=8082` conserva línea 12. Reinicio iniciado `2026-10-10T22:21:03Z`.
+- Guarda corregida: se analiza la columna de dirección LOCAL de `ss` y se normaliza IPv4-mapped con `ipaddress`; se acepta únicamente `127.0.0.1` en puerto 8082 y se rechaza cualquier otro listener local. No se confunde el peer wildcard `*:*` con el binding local. Confirmación en 9.4 segundos.
+- Listener confirmado: `[::ffff:127.0.0.1]:8082`, Java PID 3036773. `ss -4` sin listener; `ss -6` y `ss` muestran solo ese loopback, sin wildcard local.
+- Comprobaciones tras el cambio: API local 200, API HTTPS 200, frontend HTTPS 200, sidecar `/api/crm/health` 200. Contenedores `vigilateh-whatsapp-crm-api-1`, `evolution-api`, `n8n`, `evolution-postgres`: todos Up.
+- El fix permanece aplicado; no hubo rollback en este intento. Evidencia completa: `E:\VigilaTeh-backups\deploy-20261010-1521\binding-retry3-log.txt` y `deploy-log.txt`.
+- **Pausa humana vigente:** Miguel debe probar desde datos móviles `http://163.192.155.192:8082/api/server` y confirmar bloqueado/aún accesible. No se afirma todavía validación externa. Después de resultado bloqueado, solicitar y esperar `continúa` antes del resto del deploy, conforme al último procedimiento. No se solicitaron credenciales ni se avanzó a Fase 0.4; sin migraciones, deploy de sidecar, Nginx o frontend, commits ni push.
+
+### Confirmación del operador y continuación
+
+Miguel confirmó desde datos móviles que el acceso externo a 8082 está bloqueado (timeout o conexión rechazada) y posteriormente respondió `continúa`. Fase 0.8bis validada con la comprobación externa reportada por el operador. Se retoma Fase 0.4, reutilizando los backups existentes. Nueva pausa humana obligatoria: crear el archivo local de credenciales admin y esperar confirmación `listo` antes de leerlo. La confirmación de avance no sustituye esa entrega de credenciales. Sin nuevos cambios en producción en este paso.
+
+## Continuación del deploy — Fase 2 detenida con rollback — 2026-10-10
+
+**Deploy completo exitoso: NO.** Se completaron Fase 0 y las migraciones de Fase 1; el nuevo sidecar no pasó readiness. Se restauraron código e imagen previos y se detuvo el avance. Nginx y frontend no se desplegaron.
+
+### Fase 0 completada
+
+- Tras `listo`, las credenciales admin se leyeron desde el archivo local con soporte de BOM UTF-8 de PowerShell, sin imprimir valores. Login admin verificado; usuario `service@vigilateh.local` creado, ID 15, administrador; contraseña aleatoria de 32 caracteres y login de servicio verificados.
+- Credencial de servicio guardada en `/opt/vigilateh-whatsapp/crm-api/.env`, modo `0600`. Backup previo del entorno en `/tmp/deploy-env-backup-20261010-222702/crm.env.bak`, directorio `0700` y archivo `0600`. No se imprimieron contraseñas ni cookies. El archivo local `traccar-admin.env` fue eliminado y su ausencia comprobada; sesiones de validación cerradas.
+- Captura autenticada previa al deploy completada: `E:\VigilaTeh-backups\deploy-20261010-1521\prod-antes-mapa.png`; login ya estaba capturado.
+- Evolution verificado: clave no vacía, URL `http://127.0.0.1:8080`, instancia `vigilateh`. Se agregaron únicamente variables ausentes: `NODE_ENV=production`, `TRUST_PROXY=127.0.0.1`, `DRY_RUN=false`, `PUBLIC_ORIGIN=https://vigilateh.duckdns.org`; valores esperados comprobados.
+- La definición efectiva de `crm-api` está en `docker-compose.override.yml`, junto con `docker-compose.yml`; utiliza red `host` y `TRACCAR_URL=http://127.0.0.1:8082`. La consulta inicial con solo el YAML base no encontró el servicio; se corrigió la inspección usando ambos archivos efectivos antes del deploy.
+- Deuda npm aceptada conforme al procedimiento; no se aplicaron parches ni cambios de dependencias.
+
+### Fase 1 completada, permanece aplicada
+
+- CRM antiguo: 1 cliente, dentro del umbral autorizado. Las siete tablas `tc_crm_*` se exportaron con cabeceras a `crm-pre-drop-csv/` dentro del directorio de backups antes de eliminarlas; tamaños y hashes en `deploy-log.txt`. Se conserva además el dump completo previo.
+- Aplicadas con `psql -v ON_ERROR_STOP=1`: `003_billing.sql`, `004_command_history.sql`, `005_drop_crm.sql`, **`006_user_access.sql`** (nombre real del repositorio), `007_session_revocations.sql`, `008_mirror_accounts.sql`. Cada SQL contiene su propia transacción. Logs individuales y SHA-256 en el backup local.
+- Verificación: 6 planes; 0 tablas CRM; presentes las 14 tablas esperadas: billing (3), command history, login audit, user device access, user access policy, session registry, session revocations, BFF sessions y mirror (tokens, devices, groups, access log).
+- La primera comprobación auxiliar esperaba incorrectamente `tc_mirror_accounts`, nombre que el SQL no crea. Se corrigió la comprobación contra `008_mirror_accounts.sql` y se repitió solo la consulta; no se repitieron migraciones ni se restauró DB por ese error del verificador.
+
+### Fase 2 fallida y rollback completado
+
+- Solo se subieron archivos necesarios para Docker y migraciones, sin `.env`, `.env.local`, `node_modules` ni pruebas locales. Backup del código/config vigente: `/opt/vigilateh-whatsapp/crm-api.bak-20261010-222956`; backup de ambos YAML: `/tmp/deploy-compose-backup-20261010-222956/`.
+- Imagen anterior preservada como `vigilateh-crm-rollback:20261010-222956`, ID completo `sha256:61ac1d6f1ef2a2bd91748c9d351d4cee77f997a594d3e2b2ac32d17d6f7139f9`.
+- Build del nuevo sidecar correcto. Se reemplazó únicamente `crm-api` con `docker compose up -d --no-deps crm-api`; Evolution, n8n y Evolution Postgres no se recrearon. `/api/health` devolvió `000` (sin respuesta HTTP); la guarda falló y activó rollback.
+- Se restauraron código y **la imagen anterior**, recreando solo `crm-api`. El código fallido se conserva en `/opt/vigilateh-whatsapp/crm-api.failed-20261010-222956`. Imagen restaurada comprobada contra el ID anterior; contenedor `running`, `RestartCount=0`; salud CRM 200.
+- Diagnóstico de lectura posterior identifica un bloqueo real: el pool usa el rol PostgreSQL `traccar`; las tablas nuevas se crearon con owner `postgres`. `has_table_privilege` devuelve false para SELECT/DELETE/INSERT en `tc_login_audit`, `tc_bff_sessions`, `tc_billing_plans`, `tc_mirror_tokens`. En `tc_users`, owner `traccar`, devuelve true. El nuevo `server.js` ejecuta DELETE en `tc_login_audit` y `tc_bff_sessions` antes de escuchar HTTP; esos permisos ausentes impiden ese arranque. No se aplicaron GRANT ni cambios de owner después de la parada.
+- No se conservó la salida de arranque del contenedor nuevo antes de su retirada por rollback; la causa anterior se sustenta en los privilegios consultados y las operaciones de arranque del código, no en una excepción de startup capturada. Build log privado: `/tmp/deploy-compose-backup-20261010-222956/build.log`.
+- Comprobaciones posteriores: API Traccar local 200; API HTTPS 200; frontend HTTPS 200; salud CRM 200. Binding sigue exclusivamente `[::ffff:127.0.0.1]:8082`, PID 3036773. Cuatro contenedores Up.
+- **Límite del rollback:** las migraciones, incluida la eliminación del CRM antiguo, permanecen aplicadas. Restaurar el sidecar no restaura esas tablas; no se certifican las funciones del CRM antiguo con el frontend previo. Una restauración de DB requiere evaluación de los datos posteriores al backup y autorización; no se ejecutó automáticamente.
+- Evidencia: `deploy-log.txt`, `sidecar-deploy-log.txt`, `sidecar-post-rollback-diagnostic.txt`, exports CSV y logs de migración en `E:\VigilaTeh-backups\deploy-20261010-1521\`. Sin commits ni push.
+- Siguiente intervención: revisar y autorizar permisos/propiedad de las tablas y secuencias nuevas para el rol `traccar`, verificar acceso antes del nuevo arranque y reintentar Fase 2. Hasta entonces no avanzar a Nginx ni frontend. El usuario de servicio y las variables de entorno permanecen configurados.
+
+## Recovery de permisos y sidecar completado; pausa Nginx — 2026-10-10 (México)
+
+Autorización explícita recibida mediante el procedimiento PA2.1–PA2.9, con pausa humana obligatoria en F3.4. Las rutas remotas llevan fecha UTC 2026-10-11; corresponden a la noche local del 2026-10-10.
+
+- Rol efectivo de la DB comprobado: `traccar`. Antes del cambio, las 14 tablas de la nueva funcionalidad y las 9 secuencias consultadas eran de `postgres`. Sidecar anterior comprobado Up y salud CRM 200.
+- Respaldo de owners y ACLs: `/tmp/deploy-permissions-backup-20261011-023453/owners-acls-before.txt` (archivo 0600, directorio 0700). No se repitió el dump completo existente.
+- En una transacción con `ON_ERROR_STOP`: owner de las 11 tablas enumeradas en PA2.3 y de las 9 secuencias enumeradas en PA2.4 cambiado a `traccar`; se aplicaron los GRANT ALL sobre tablas, secuencias y esquema public expresamente autorizados en PA2.5. Las tres tablas auxiliares `tc_user_device_access`, `tc_user_access_policy`, `tc_session_registry` conservan owner `postgres` y reciben los grants.
+- Prueba real `SET LOCAL ROLE traccar`: lectura de planes (6), tokens espejo (0), INSERT y DELETE de una revocación sin error. La prueba de escritura se hizo con SAVEPOINT y se revirtió antes de COMMIT, preservando cualquier revocación existente; no se borró persistentemente el epoch del usuario 1 ni de otro usuario. Cambios de ownership y grants sí quedaron confirmados.
+- Recovery sidecar: código/config anterior respaldado en `/opt/vigilateh-whatsapp/crm-api.bak-20261011-023520`; ambos YAML y logs en `/tmp/deploy-compose-backup-20261011-023520`. Imagen anterior preservada como `vigilateh-crm-rollback:20261011-023520`.
+- Se subieron solo archivos del Dockerfile y migraciones, excluyendo secretos y node_modules; build correcto. Reemplazo solo de `crm-api` con `--no-deps`; IDs de Evolution/n8n/Postgres permanecen iguales. Polling de readiness correcto en 3.0 segundos.
+- Nueva imagen activa: `sha256:16889ea0a3979606146ce0bbd6614715d3cf8fce9a6922491e199a223d4e2d6c`. Guardas: `/api/health` 200, `/api/crm/health` 200, `/api/devices` anónimo 401, `/api/admin/whatsapp/status` anónimo 401. Log de arranque sin líneas error/fail; preservado con permisos 0600. Fase 2 recovery exitosa, sin rollback en este intento.
+- Fase 3 preparada: backup `/tmp/nginx-backup-20261011-023646/` contiene configuración principal, server original y conf.d completo. Se guardó también el path en `/tmp/nginx-backup-dir.txt`.
+- Adaptación necesaria del procedimiento: `bff-http.conf` es válido en contexto http y se colocó en conf.d. Los bloques location no son válidos directamente en conf.d (incluido desde http); por ello los snippets están en `/etc/nginx/snippets/vigilateh/bff-api.conf` y `commands-gateway.conf`. El snippet API excluye el `location /` de la plantilla, para conservar el frontend actual sin duplicarlo.
+- Se preparó un candidato completo y su diff, sin aplicarlos: `/tmp/nginx-backup-20261011-023646/vigilateh-gps.conf.prepared`, `vigilateh-gps.diff`. Copias locales en el backup E:. Mantiene TLS, frontend, gastos y bench-osmand; retira el location CRM antiguo y añade los dos includes tanto al server HTTPS como al HTTP por IP que también proxyfía a Traccar. El segundo server debe pasar por BFF para evitar bypass mediante IP pública.
+- `nginx -t` pasa tanto con la configuración actual como con el candidato en un main temporal. **No se editó el server activo ni se recargó Nginx.** Los cambios de tráfico siguen pendientes de Miguel en F3.4; frontend y smoke final no se ejecutaron.
+- Evidencia local: `permissions-recovery-log.txt`, `sidecar-deploy-log.txt`, `nginx-prepare-log.txt`, `nginx-preparation.json`, candidato/diff y `deploy-log.txt` en `E:\VigilaTeh-backups\deploy-20261010-1521\`. Sin commits ni push; untracked protegidos intactos.
+
+## Deploy ejecutado — F3.4bis y frontend; detenido por Cobro 503 — 2026-10-10 (México)
+
+**Deploy completo exitoso: NO.** La autorización posterior sustituyó la edición manual de Nginx por el swap del candidato preparado. Fase 3 pasó; Fase 4 pasó lint, build y guardas HTTP y se publicó. La inspección visual de Fase 5 detectó un fallo funcional real de Cobro; se restauró el frontend y se detuvo el avance. Esta sección sustituye el estado de pausa Nginx anterior, conservando el historial.
+
+### Fase 3: completada, permanece aplicada
+
+- Se imprimió el diff completo para el operador y se volvió a comparar candidato contra el server actual en producción antes del swap. Únicos cambios: dos includes en el primer server HTTP por IP; dos includes en el server HTTPS; retirada del bloque antiguo `location ^~ /api/crm/`. TLS, `location /`, `/gastos/` y `/bench-osmand/` conservados. Snippets `bff-api.conf` y `commands-gateway.conf` comprobados existentes y no vacíos.
+- Candidato subido a `/tmp/vigilateh-gps.conf.prepared`; hashes del original y candidato comprobados. Backup fresco exacto: `/tmp/vigilateh-gps.conf.pre-swap-20261011-024522.bak`. Archivo activo reemplazado con owner root:root y modo 0644; `nginx -t` correcto, reload correcto, servicio active.
+- Guarda desde Windows: server 200, health 200, devices 401, CRM 401, web 200. Por IP pública: server 200 y devices 401, verificando también ausencia de bypass anónimo mediante ese server. Fase 3 OK registrada a `2026-10-11T02:45:24Z`.
+- Evidencia: `vigilateh-gps.diff`, `vigilateh-gps.conf.prepared`, `nginx-swap-log.txt`, `nginx-swap-state.json`, `nginx-local-smoke.json` en el directorio local de backups.
+
+### Fase 4: publicada y posteriormente revertida
+
+- Rama `refactor-v2-integral`, commit `cca28e92`. Primer `npm ci` encontró EPERM por el módulo nativo bloqueado por el Vite local. Se verificó el proceso exacto del repositorio y se detuvo solo ese Vite; segundo `npm ci`, lint con cero warnings y build pasaron. Sin modificaciones de dependencias. Vite local reiniciado oculto y `http://127.0.0.1:3001/` comprobado 200.
+- Artefacto: 467 archivos, 12,335,689 bytes; manifiesto SHA-256 en `frontend-artifact-manifest.json`. Staging validado y rsync revisado mediante dry run antes de aplicar, conservando owner 984:984.
+- Backup previo: `/opt/traccar/web.bak-20261011-025149`. Log remoto de cambios: `/tmp/web-deploy-20261011-025149.log`. Web, `/api/server` y salud sidecar respondieron 200 tras publicar, a `2026-10-11T02:51:48Z`.
+- Espacio E: comprobado en 5,160,857,600 bytes libres; no se cruzó el umbral de 5,000,000,000 bytes, no se ejecutó prune ni se tocaron contenedores openintel.
+
+### Fase 5: fallo funcional confirmado y rollback
+
+- Smoke anónimo: web 200, CRM 401, billing 401, devices 401, server 200, WhatsApp 401. Login autenticado de servicio 200; dispositivos, planes y estado WhatsApp 200. Cookie epoch Secure, HttpOnly, SameSite=Lax comprobada sin exponer valores. WhatsApp devuelve estado real `open` y Evolution accesible.
+- Chrome instalado, ejecutado mediante Playwright: mapa con tiles, ayuda buscando `cortar motor`, pantalla de WhatsApp y pantalla Cobro capturados. Cero excepciones `pageerror`; esto NO acredita que todas las peticiones HTTP funcionen. La primera comprobación auxiliar de UI solo verificó render y ausencia de excepciones; la revisión visual posterior detectó explícitamente el error 503 de Cobro. El resultado previo `authenticated-ui-smoke.json` debe interpretarse con esta limitación y queda invalidado como certificación funcional de Cobro.
+- Diagnóstico autenticado posterior: `/api/billing/plans` 200; `/api/billing/kpis` y `/api/billing/clients` 503, ambos con `Service account not configured`. Causa en `deploy/crm-api/api.js:160`: `service(req)` acepta `config.serviceToken` o el fallback `allowSessionAdminActions`; no emplea `serviceAdminEmail/serviceAdminPassword`. Los handlers de KPIs y clientes lo invocan para consultar usuarios en Traccar. La sesión de servicio configurada y calentada por `command-service.js` no satisface ese helper de Cobro. No se cambió el código, no se habilitó el fallback ni se crearon tokens después de la parada.
+- Rollback del frontend ejecutado desde el backup exacto `/opt/traccar/web.bak-20261011-025149`, sin wildcard. Los 526 archivos restaurados se compararon por nombre y SHA-256 contra el backup. Guardas posteriores: web 200, server 200, salud sidecar 200, devices anónimo 401, Nginx sintaxis correcta y servicio active.
+- Nginx/BFF y el sidecar nuevo permanecen activos y sanos; no hubo caída del sidecar que activara rollback de Nginx. Las migraciones y permisos permanecen aplicados. **Límite:** restaurar el frontend no restaura tablas CRM eliminadas; no se certifica la compatibilidad del CRM antiguo. Se conserva dump completo y exports previos; no se restauró DB ni se modificaron datos de clientes.
+- Cuenta de servicio sin dispositivos asignados: la captura del mapa acredita tiles y render, NO marcadores ni apariencia. Prueba de cuentas espejo detenida antes de crear enlace por ausencia de dispositivo; no se asignaron permisos ni se creó un vehículo de prueba. `prod-espejo.png` pendiente.
+- Capturas en `docs/screenshots/deploy-prod/`: `prod-mapa.png`, `prod-ayuda.png`, `prod-ajustes-whatsapp.png`, `prod-cobro.png`. Corresponden al candidato antes del rollback; la última documenta el fallo, no un resultado exitoso. Sesiones de prueba cerradas; sin QR, mensajes WhatsApp ni comandos enviados.
+- Evidencia adicional local: `billing-failure-diagnostic.json`, `frontend-rollback-smoke-failure.json`, `frontend-deploy-log.txt`, `frontend-deploy-state.json`, `authenticated-backend-smoke.json`, `authenticated-ui-smoke.json`, y log acumulado `deploy-log.txt` bajo `E:\VigilaTeh-backups\deploy-20261010-1521\`.
+
+### Estado de parada y pendientes
+
+- Fases 0, 1, 2 y 3 aplicadas; Fase 4 revertida tras fallo en Fase 5; Fase 5 no aprobada y cierre exitoso Fase 6 no declarado. Sin commits ni push. Los 13 untracked protegidos permanecen intactos; working tree sucio, puerta omitida por autorización explícita del operador.
+- Próxima intervención: corregir la autenticación del helper de Cobro, verificar KPIs/clientes autenticados y ausencia de alertas HTTP en UI antes de una nueva publicación. No se ejecutó esa corrección automáticamente después del fallo, conforme a la regla de rollback y parada.
+- Validación manual con cuenta real de Miguel pendiente: vehículos, apariencia, espejo con recarga/revocación, comandos cancelados sin enviar, Reportes, Replay, Cobro y Video. Pendientes separados ya conocidos: contenido ayuda, parches npm aceptados, notificaciones WhatsApp reales y altitud VL110C/firmware.
+
+## SA1 — diagnóstico confirmado; PARADA SA
+
+- Se ejecutaron únicamente SA1.1–SA1.7 del procedimiento recibido; se respeta su instrucción final de detenerse en PARADA SA. Sin correcciones, builds, recreación de contenedores ni republicación. Nginx/BFF siguen activos y el frontend conserva el rollback previo.
+- Excepción exacta: `deploy/crm-api/api.js:166`, dentro de `service(req)` (líneas 161–167). Este helper solo acepta `config.serviceToken` o `config.allowSessionAdminActions` con usuario administrador. En `server.js:43–47`, esas opciones leen `TRACCAR_SERVICE_TOKEN` y `ALLOW_SESSION_ADMIN_ACTIONS`; las credenciales `SERVICE_ADMIN_EMAIL/PASSWORD` se cargan por separado y el helper de Cobro no las usa.
+- Contenedor real descubierto por label Compose: `vigilateh-whatsapp-crm-api-1`. `SERVICE_ADMIN_EMAIL`, `SERVICE_ADMIN_PASSWORD`, `TRACCAR_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE`, `EVOLUTION_URL` presentes; valores redactados en el reporte. `TRACCAR_SERVICE_TOKEN` ausente y fallback administrativo no habilitado. Credenciales del contenedor iguales a las del `.env` en disco.
+- Servicio definido en `docker-compose.override.yml`, no en el YAML base: build `/opt/vigilateh-whatsapp/crm-api`, restart `unless-stopped`, network_mode `host`, env_file `/opt/vigilateh-whatsapp/crm-api/.env`. Sin bloque `environment` que sobreescriba las variables.
+- `.env` owner 0:0 (root:root), modo 0600. Contenedor con usuario por defecto root; identidad efectiva UID 0/GID 0. No hay discrepancia de permisos ni evidencia de variables omitidas por Docker.
+- Login directo de cuenta de servicio contra `http://127.0.0.1:8082/api/session`: **200**; sesión de prueba cerrada con DELETE **204**. Credenciales y cookies mantenidas en memoria, sin imprimirlas. Hashes de `api.js`, `server.js`, `command-service.js` en disco de producción coinciden con los archivos locales.
+- Diagnóstico: fallo de integración del helper de Cobro, similar al caso B, pero NO por nombres de variables mal escritos. Las credenciales están bien cargadas y funcionan; renombrarlas, resetear contraseña o recrear el mismo contenedor no cambia la lógica del helper. Próxima corrección propuesta: usar autenticación de servicio con esas credenciales también para las operaciones de Cobro, conservando la autorización admin; verificar KPIs y clientes autenticados antes de republicar. No se habilitó el fallback ni se generó token como atajo.
+- Evidencia redactada: `E:\VigilaTeh-backups\deploy-20261010-1521\service-account-sa1-diagnostic.json` y `deploy-log.txt`. Sin commits ni push.
+
+## SA2 — detenido al generar Bearer: HTTP 415
+
+- Autorizada Opción A mediante el nuevo procedimiento: generar Bearer para la cuenta de servicio y configurar `TRACCAR_SERVICE_TOKEN`, sin habilitar `ALLOW_SESSION_ADMIN_ACTIONS`, con parada antes de republicar frontend.
+- Inicio registrado: `2026-10-11T03:29:45Z`. Login directo de servicio contra Traccar: **200**. POST `/api/session/token` con `Content-Type: application/json` y cuerpo `{}`, como prescribe SA2.1: **415 Unsupported Media Type**. La solicitud fue rechazada por su tipo de contenido; no es un fallo de las credenciales. No se expuso el cuerpo de respuesta ni valores sensibles.
+- Guarda de SA2.1 fallida: no se obtuvo Bearer. Se respetó la instrucción «Si el Bearer no se puede generar → DETENERSE y reportar». No se intentó otra variante de la solicitud tras este rechazo. Se ejecutó el cierre de la sesión temporal en el bloque finally; no se creó cookie jar en disco ni `/tmp/bearer.txt`.
+- No se editó `.env`, no se creó un backup nuevo porque no hubo cambio de configuración, no se recreó sidecar y no se tocó Nginx/BFF ni frontend. SA2.2–SA2.8 y F4bis/F5bis no ejecutadas. El frontend conserva el rollback anterior.
+- Próximo paso: ajustar el procedimiento al tipo de contenido que acepta el endpoint de tokens de Traccar antes de otro intento; el POST JSON actual no es compatible. No se declara resuelto Cobro ni deploy exitoso.
+- Evidencia: `E:\VigilaTeh-backups\deploy-20261010-1521\service-token-sa2-result.json` y `deploy-log.txt`. Un primer error del script auxiliar por colisión de nombre con el módulo de cookies se corrigió antes del intento HTTP; ocurrió antes del login y sin mutaciones de producción. Sin commits ni push.
+
+## SA2r — Bearer configurado y Cobro autenticado 200; PARADA SA2r
+
+- Inicio `2026-10-11T03:46:33Z`, fix finalizado `03:46:47Z` (UTC). Se verificó primero el endpoint real del JAR instalado, sin cambiar código. OPTIONS autenticado respondió 200, `Allow: POST,OPTIONS`, `Content-Type: text/plain`, Content-Length 13. Cabeceras completas sin cookies en `token-endpoint-metadata.json`.
+- `javap -p -v` ejecutado correctamente sobre `tracker-server.jar`: `public java.lang.String requestToken(java.util.Date)`; anotaciones `@Path("token")`, `@POST`, parámetro `@FormParam("expiration")`. La clase tiene `@Path("session")`, `@Consumes("application/x-www-form-urlencoded")`, `@Produces("application/json")`. Esto confirma por qué el JSON anterior recibió 415.
+- Login de servicio 200. Intento 1, POST sin Content-Type ni body: **400**. Intento 2, POST con `application/x-www-form-urlencoded` y cuerpo vacío: **200**. Intento 3 no necesario. Cuerpos retenidos en memoria y no impresos, pues la respuesta exitosa contiene el Bearer; el token recibido es de 187 caracteres. Se admite respuesta string JSON, objeto token o cadena cruda validada posteriormente contra la API.
+- Sesión temporal cerrada (204). Token probado después del logout contra `/api/users` de Traccar con Authorization Bearer: **200**. No se muestran token, usuarios ni cookies. Respaldo previo del entorno: `/tmp/service-token-backup-20261011-034633/crm.env.bak`, directorio 0700, archivo 0600, sin el nuevo token.
+- Se agregó una sola entrada `TRACCAR_SERVICE_TOKEN` al `.env`, root:root 0600. Se recreó únicamente `crm-api` mediante Compose con `--no-deps`; no se reconstruyó imagen ni se modificó código. Salud lista en 2.0 segundos. Variable presente exactamente una vez en el contenedor y valor igual al del `.env`; IDs del resto de contenedores sin cambios. Cero líneas error/fail/fatal en las últimas 40 líneas de arranque.
+- Guardas: KPIs HTTPS sin sesión **401**; KPIs internos con solo Bearer **401**, permitido por el procedimiento porque el BFF exige sesión. Se añadió una comprobación más fuerte con sesión real por HTTPS: planes **200**, KPIs **200**, clientes **200**, sin `Service account not configured`; sesión de prueba cerrada. El 503 de Cobro queda resuelto a nivel API, sin certificar todavía la UI nueva.
+- Bearer conservado únicamente en `.env` y memoria del contenedor; no se creó `/tmp/bearer.txt` ni archivo local con token. `ALLOW_SESSION_ADMIN_ACTIONS` no habilitado. Nginx y frontend no tocados; frontend permanece restaurado. Sin commits ni push.
+- Evidencia redactada: `service-token-sa2r-result.json`, `token-endpoint-metadata.json`, `billing-sa2r-authenticated-smoke.json` y `deploy-log.txt` en `E:\VigilaTeh-backups\deploy-20261010-1521\`. Se conserva el diagnóstico anterior del fallo por separado.
+- **PARADA SA2r respetada:** no se inicia F4bis ni F5bis. Pendiente republicar frontend y validar UI completa con cuenta real de Miguel en una continuación autorizada.
+
+## F4bis publicada y F5bis automático aprobado — pendiente respuesta de Miguel
+
+- Autorización recibida para republicar frontend, smoke completo y validación funcional con Miguel antes del cierre. Commit conserva `cca28e92`, rama `refactor-v2-integral`; sin cambios de código desde lint y build aprobados. Los 467 archivos del build se compararon por SHA-256 contra el manifiesto del artefacto validado: sin diferencias. Espacio E previo: 5,160,828,928 bytes, por encima del umbral de 5 GB.
+- Staging único nuevo validado antes de publicar; 467 archivos, 12,335,689 bytes. Backup fresco: `/opt/traccar/web.bak-20261011-050432`; path guardado en `/tmp/web-backup-path-v2.txt`. Dry run rsync revisado (333 líneas), log `/tmp/web-deploy-20261011-050432.log`. Aplicado preservando owner 984:984. No se tocó Nginx ni se recreó sidecar en esta fase.
+- F4bis guardas: web **200**, `/api/server` **200**, billing KPIs sin sesión **401**, salud sidecar **200**. No rollback en esta publicación.
+- F5bis smoke desde Windows: web **200**, CRM **401**, billing **401**, devices **401**, server **200**, WhatsApp **401**. Lectura de logs: CRM últimas 100 líneas, Traccar y Nginx últimas 50, todos con comando exitoso y cero líneas error/fail/fatal. Estas comprobaciones no sustituyen pruebas funcionales de todos los flujos.
+- Chrome real mediante Playwright: login servicio 200; dispositivos, planes, KPIs, clientes y estado WhatsApp autenticados **200**. Cookie epoch Secure/HttpOnly/SameSite Lax. Estado WhatsApp real `open`, Evolution accesible. Mapa con tiles, ayuda buscando `cortar motor`, cuenta WhatsApp y Cobro revisados visualmente. Cero excepciones `pageerror` y cero respuestas API >=400 durante las vistas recorridas. En Cobro se esperó explícitamente respuesta clientes 200 y se comprobó ausencia de alerta de error; KPIs muestran ceros y tabla carga tres clientes reales, sin 503. No se modificaron clientes ni facturación.
+- Capturas nuevas: `docs/screenshots/deploy-prod/prod-mapa.png`, `prod-cobro.png`, `prod-whatsapp.png`, `prod-ayuda.png`. Captura histórica de Cobro fallido preservada en el backup local como `prod-cobro-fallo-503.png`, separada de la evidencia actual. `prod-espejo.png` pendiente: cuenta de servicio sin dispositivos asignados, no se alteraron permisos para fabricar la prueba. La captura del mapa acredita render/tiles y no marcadores. Espejo, iconos y apariencia se validarán con la cuenta real de Miguel.
+- Sesión automática cerrada; sin comandos ni mensajes enviados. Sin tokens/cookies en logs, sin commits ni push. Los 13 untracked protegidos siguen intactos; puerta de working tree omitida por autorización explícita del operador.
+- Evidencia en `E:\VigilaTeh-backups\deploy-20261010-1521\`: `frontend-v2-artifact-manifest.json`, `frontend-v2-deploy-log.txt`, `frontend-v2-deploy-state.json`, `final-anonymous-smoke.json`, `final-authenticated-ui-smoke.json`, `final-log-review.json`, `deploy-log.txt`.
+- **Estado: frontend publicado y smoke automático aprobado; F6 pendiente de respuesta funcional de Miguel.** No se declara todavía cierre completo. Checklist solicitado: login, ocho elementos del menú, iconos mapa, Cobro, estado WhatsApp, cambio apariencia, espejo 2h incógnito, ayuda, modal apagar motor cancelado sin envío, Reportes/Replay/Video. Reportar cada punto OK/fallo.
+
+
+## Post-deploy fixes — Issue 4 detenido por guarda (2026-10-11)
+
+Autorización de Miguel: cambiar solo teléfono de usuario 1 y workflow, con CSV completo + SHA-256 previo; una prueba ignitionOn en deviceId263; detenerse ante cualquier guarda fallida. Backups: E:/VigilaTeh-backups/deploy-fixes-20261011/. CSV con todos los campos del usuario 1; no se copian su hash de contraseña ni attributes al reporte. Workflow anterior exportado, rollback-state.json y verificación final preservados fuera del repo.
+
+Hashes:
+```
+3AFFA2CA7CCB087E7E4E4B2C880A9CB5059C4EDFDA2D74F04B20F3AEC5AF6D0E  user-1-before.csv
+ED8AA088270979F07CAA707A39BB69FDDF5468A4DFB3671BBA7FAB4F5507D1F1  whatsapp-workflow-before.json
+```
+
+Diagnóstico: workflow ejplnFosQayoi0O3 activo. Ejecución4535 llega a Send WhatsApp y Evolution responde400 con exists=false para el teléfono guardado. Usuario1: habilitado, vigente, ignitionOn/Off y device263 configurados. La ejecución4538 se descarta en Supported Event por evento no compatible. El canal web de Traccar es el canal de eventos del navegador, no un webhook que requiera notificator.web.url; no se modificó traccar.xml.
+
+Teléfono anterior, autorizado registrar para rollback: +525612033478. Destino solicitado: +522382192708. Cambio teléfono: 2026-10-11T13:54:46.315055+00:00 UTC; restauración: 2026-10-11T13:54:51.471608+00:00 UTC. Solo usuario1 modificado y restaurado. Workflow: sin cambio aplicado; sin timestamp de modificación exitosa.
+
+Guarda fallida: el importador n8n rechaza --activeState=fromJson en despliegue regular (solo queue/multi-main). Confirmado leyendo el código instalado commands/import/workflow.js; la ayuda de CLI no explicaba esa restricción. No se reintenta. El intento de restaurar workflow usa la misma bandera y también se rechaza; comparación directa de DB con backup acredita que nodes, connections, versionId y activeVersionId nunca cambiaron. Workflow original activo; readiness200; teléfono idéntico al CSV/estado previo.
+
+Prueba controlada: NO enviada (guarda falló antes). Cero eventos sintéticos y cero mensajes enviados por el agente. No hay captura de llegada ni se afirma entrega. Parada expresa respetada; issues5 y deploy restante pendientes. Corrección local del workflow sin commit: payload anidado, teléfono en dígitos para Evolution, selección dispositivos numéricos/string, eventos configurados, fechas inválidas, saltos reales y exclusión de resultados negativos. Pruebas locales verdes; lint global sin errores y build independiente verde. Un build concurrente falló y quedó reemplazado por el independiente; no se publicó frontend ni sidecar y no se hizo commit4.
+
+Incidente de diagnóstico: un filtro demasiado amplio mostró la credencial Firebase del XML en salida de herramienta. La clave no se copia a este reporte ni al repositorio. Rotación pendiente; no se realizó sin alcance explícito. El filtro posterior usa lista cerrada de claves seguras.
+
+### Auto-piloto total — Fase 1 [HUMANO], pendiente de rotación — 2026-10-11
+
+Nuevo prompt recibido (attachment 91421cc6-5d51-4f62-b258-a8a808e77155). Verificación remota con lista cerrada de metadatos: parámetro real notificator.firebase.serviceAccount; type service_account; proyecto vigilateh-88d5f; cuenta firebase-adminsdk-fbsvc@vigilateh-88d5f.iam.gserviceaccount.com; identificador de clave expuesta termina en 29bd8d. La credencial expuesta es una clave privada de cuenta de servicio, por lo que regenerar una API Key/Server Key no la revoca. Se solicita a Miguel crear la clave JSON de esa cuenta, guardar el archivo local fuera del repo en E:/VigilaTeh-backups/deploy-fixes-20261011/firebase-service-account-new.json y revocar la anterior. No se imprime ni se copia material privado al reporte. Rotación, actualización XML, reinicio y commit todavía NO realizados. Parada en [HUMANO] hasta recibir listo; fases posteriores no iniciadas. E: 5,160,706,048 bytes (>5 GB).
+
+
+### Auto-piloto — Fase 1 completada (2026-10-11)
+
+Miguel confirmó «listo»: credencial JSON nueva guardada y anterior revocada según instrucción humana. Validación local sin exponer secretos: misma cuenta/proyecto, clave RSA válida, identificador distinto, Google OAuth200 con scope firebase.messaging. Actualización exclusiva de notificator.firebase.serviceAccount a 2026-10-11T14:38:59.593711+00:00; todas las otras entradas XML se compararon iguales, incluyendo web.address=127.0.0.1. Backup privado remoto: /tmp/firebase-rotation-20261011-143859/traccar.xml.bak; SHA-256 2bef1084eb4c6a09b2664765f3ed005819246380fd5686a59cdba4831d53b345. Restart y polling con límite90s: servicio active, /api/server200 a 2026-10-11T14:39:10.921049+00:00. No se envió una notificación FCM de prueba; la revocación anterior es confirmación del operador, no verificación IAM desde el agente. JSON temporal remoto eliminado; JSON temporal local eliminado después de instalarlo. Nueva credencial permanece únicamente en la configuración de producción y en el gestor del operador si la conservó allí. Evidencia segura: firebase-validation.json y firebase-rotation-result.json en el backup local. Sin material privado en el repositorio.
