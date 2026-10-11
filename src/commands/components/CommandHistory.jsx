@@ -8,7 +8,7 @@ export default function CommandHistory({ deviceId, version }) {
     [data, setData] = useState({ items: [], total: 0 }),
     [error, setError] = useState(false),
     [loading, setLoading] = useState(false);
-  useEffect(() => setPage(1), [deviceId]);
+  useEffect(() => setPage(1), [deviceId, version]);
   useEffect(() => {
     if (!deviceId) return;
     const ctrl = new AbortController();

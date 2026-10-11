@@ -9,6 +9,7 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
+import { newestEvents } from "../newestEvents";
 import fetchOrThrow from "../../common/util/fetchOrThrow";
 export default function EventHistory({ deviceId }) {
   const [items, setItems] = useState([]),
@@ -31,7 +32,7 @@ export default function EventHistory({ deviceId }) {
       headers: { Accept: "application/json" },
     })
       .then((r) => r.json())
-      .then(setItems)
+      .then((events) => setItems(newestEvents(events)))
       .catch((e) => {
         if (e.name !== "AbortError") setError("No se pudo cargar el historial");
       })

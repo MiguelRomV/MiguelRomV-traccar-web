@@ -500,7 +500,7 @@ export function createApp({ pool, config, request = fetch }) {
     const { limit, offset } = pageArgs(req.query);
     const items = (
       await pool.query(
-        "SELECT id,created_at,host(ip) AS ip,device_type,success FROM tc_login_audit WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+        "SELECT id,created_at,host(ip) AS ip,device_type,success FROM tc_login_audit WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3",
         [userId, limit, offset],
       )
     ).rows;
@@ -735,7 +735,7 @@ export function createApp({ pool, config, request = fetch }) {
     const { limit, offset } = pageArgs(req.query);
     const items = (
       await pool.query(
-        "SELECT * FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($4::boolean OR user_id=$5) ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+        "SELECT * FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($4::boolean OR user_id=$5) ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3",
         [ids, limit, offset, req.user.administrator === true, req.user.id],
       )
     ).rows;
