@@ -344,3 +344,30 @@ Deploy frontend: backup `/opt/traccar/web.bak-20261011-185928`, 467archivos, SHA
 Rollback de esa fase aplicado: teléfono anterior de PRUEBA conservado (sin configurar). Export posterior prueba-user-after-guard.csv comparado campo por campo contra el CSV previo: teléfono y TODOS los campos idénticos, sin cambios residuales. El teléfono del usuario1 sigue intacto y no se enviaron mensajes. Script local preparado para usar URL/Origin HTTPS concordantes, **no reejecutado**, respetando la parada solicitada tras fallo de guarda.
 
 Pendientes al reanudar: repetir una sola validación de guardado de teléfono PRUEBA por el endpoint público y verificar DB; smoke autenticado de la nueva UI publicada; validación final Miguel en escritorio/Android y Enviar prueba a mi número usando el teléfono actual de su sesión. Los cuatro fixes están publicados, pero no se declara cierre funcional completo. Rollbacks disponibles: web/sidecar en rutas anteriores, fila PRUEBA en CSV y JSON privado, dump completo y snapshot n8n. No activar cron ni cambiar teléfono del usuario1.
+
+
+### Recovery R1 completado — R2 validación manual pendiente (2026-10-11)
+
+Único intento de edición PRUEBA por PUT https://vigilateh.duckdns.org/api/admin/users/11, Origin exacto https://vigilateh.duckdns.org y Host vigilateh.duckdns.org comprobados antes de enviar. HTTP200 a 2026-10-11T20:48:46.222630+00:00. Antes: id11, nombrePRUEBA, emailprueba@gmail.com, teléfono sin configurar. Después: mismo id/nombre/email, teléfono autorizado terminado2708; persistencia verificada por SELECT y CSV posterior. No cambiaron otras columnas; attributes recibió únicamente la normalización de role=VIEWER del endpoint existente. Sin cambios de contraseña ni permisos.
+
+Backup nuevo completo de la fila antes del intento, CSV y JSON privado en `E:/VigilaTeh-backups/deploy-mobile-20261011-125533/recovery-validation-20261011-144807`, SHA-256 CSV `758616d53f7a1e75c15a5918500d1f954b8db2057b60bfa0b74ba249d36d0700`. Export seleccionado posterior con SHA-256 `5a2ba989637b2a1b1309f7de53ca04c9f90ca81921c84acffb62149d6c023345`; request con headers sanitizados y resultado R1 conservados fuera del repo. Tokens/cookies/hash de contraseña y teléfonos completos no se publican. El rechazo previo por Origin incorrecto queda resuelto; no se reintentó masivamente ni se redeployó código.
+
+Teléfono del usuario1 conservado, terminación3478; cero mensajes o comandos reales enviados por el agente. R2 enviado a Miguel: Replay Android, enlace espejo2h Android/incógnito y prueba única de Recordatorios. Se informó la diferencia entre el destino2708 pedido y el teléfono3478 de su sesión admin: el botón toma teléfono de sesión; no se cambia el admin por suposición. R2 pendiente de respuesta, por lo que NO se declara Validación final completa ni proyecto cerrado. Cron diario sigue inactivo.
+
+
+### Validación final completa
+
+Registro de cierre: 2026-10-11T20:54:25.899942+00:00. Miguel confirmó los tres resultados de R2 en el chat. La validación pendiente de la sección anterior queda cerrada; no se requirieron cambios adicionales ni otra publicación.
+
+| Validación | Resultado | Evidencia |
+| --- | --- | --- |
+| R1 — Editar PRUEBA (id11) | OK | Un PUT con Origin y Host públicos concordantes, HTTP200, teléfono terminado2708 persistido en DB; email sin cambios. |
+| R2 — Replay Android, MOTO DT150 | OK | Miguel confirmó recorrido visible, filtros colapsables y gráfica de velocidad legible. |
+| R2 — Enlace espejo2h, MOTO DT150, Android/incógnito | OK | Miguel confirmó carga sin pantalla blanca ni login. |
+| R2 — Recordatorios, prueba manual única | OK | Miguel confirmó recepción en el teléfono terminado3478 desde el remitente terminado2708, exactamente como quería. |
+
+La diferencia de números queda aclarada por Miguel:3478 es el destinatario de su sesión admin y2708 es el remitente de WhatsApp. El teléfono del usuario1 se conserva; el teléfono2708 se guardó únicamente en PRUEBA durante R1. No hace falta cambiar la cuenta admin. La prueba real de recordatorio fue realizada y confirmada por Miguel; el agente no envió pruebas adicionales, comandos ni nuevas notificaciones de ignición.
+
+Frontend y sidecar publicados con smoke200/200/401/401/401 y backups de rollback previamente verificados. Los cuatro commits de implementación permanecen separados: d0ff4780,5d44ecfc,7ff9b26b,d1fed0cd. Lint global y build/PWA verdes del código publicado conservan validez: este cierre modifica únicamente documentación, sin repetir builds ni cambiar código. Los13untracked protegidos y las capturas preexistentes siguen intactos. Sin push, sin nuevo deploy y sin cambios de Nginx/Traccar/servicios.
+
+**Proyecto cerrado para el alcance de estos fixes y su recovery.** R1,R2,R3 completados, sin validaciones bloqueantes pendientes de esta entrega. Cron diario permanece inactivo por decisión previa; activarlo o ampliar funcionalidades requiere una tarea posterior. Respaldos de producción en E:/VigilaTeh-backups/deploy-mobile-20261011-125533 y evidencia R1 en su subdirectorio recovery-validation-20261011-144807. Confirmaciones R2 registradas sin teléfonos completos ni secretos; evidencia fuente: respuesta directa de Miguel, no captura de WhatsApp.
