@@ -1,14 +1,16 @@
+import BillingSettings from "../settings/v2/BillingSettings";
 import KillSwitchDialog from "./KillSwitchDialog";
 import PageHeader from "../common/components/v2/PageHeader";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert, Box, MenuItem, TextField } from "@mui/material";
+import { Alert, Box, MenuItem, TextField, Tabs, Tab } from "@mui/material";
 import { billingRequest } from "./api";
 import KpiCards from "./KpiCards";
 import ClientsTable from "./ClientsTable";
 import ClientModal from "./ClientModal";
 export default function BillingPage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState(0);
   const [kpis, setKpis] = useState(),
     [plans, setPlans] = useState([]),
     [data, setData] = useState({ items: [], page: 1, pages: 0 }),
@@ -95,69 +97,84 @@ export default function BillingPage() {
         title="Cobro"
         subtitle="Control de ingresos y vigencias de tu operación"
       />
-      {feedback && (
-        <Alert severity="success" sx={{ mb: 2 }}>
-          {feedback}
-        </Alert>
-      )}
-      <KpiCards data={kpis} />
-      <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
-        <TextField
-          label="Buscar cliente…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <TextField
-          select
-          label="Estado"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          sx={{ minWidth: 180 }}
-        >
-          {[
-            ["", "Todos"],
-            ["active", "Activos"],
-            ["upcoming", "Por vencer"],
-            ["overdue", "Vencidos"],
-            ["suspended", "Suspendidos"],
-          ].map(([v, label]) => (
-            <MenuItem key={v} value={v}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
-      <ClientsTable
-        data={data}
-        loading={loading}
-        error={error}
-        onPage={setPage}
-        onAction={action}
-      />
-      {modal && (
-        <ClientModal
-          key={modal.client.userId + "-" + modal.action}
-          {...modal}
-          plans={plans}
-          onClose={() => setModal(undefined)}
-          onSaved={(message) => {
-            setModal(undefined);
-            setFeedback(message);
-            setVersion((v) => v + 1);
-          }}
-        />
-      )}
-      {confirm && (
-        <KillSwitchDialog
-          key={confirm.client.userId + confirm.action}
-          {...confirm}
-          saving={saving}
-          onClose={() => setConfirm(undefined)}
-          onConfirm={suspend}
-        />
+      <Tabs
+        value={tab}
+        onChange={(_event, value) => setTab(value)}
+        sx={{ mb: 3 }}
+        aria-label="Secciones de Cobro"
+      >
+        <Tab label="Clientes" />
+        <Tab label="Recordatorios" />
+      </Tabs>
+      {tab === 1 ? (
+        <BillingSettings />
+      ) : (
+        <>
+          {feedback && (
+            <Alert severity="success" sx={{ mb: 2 }}>
+              {feedback}
+            </Alert>
+          )}
+          <KpiCards data={kpis} />
+          <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
+            <TextField
+              label="Buscar cliente…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <TextField
+              select
+              label="Estado"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+              sx={{ minWidth: 180 }}
+            >
+              {[
+                ["", "Todos"],
+                ["active", "Activos"],
+                ["upcoming", "Por vencer"],
+                ["overdue", "Vencidos"],
+                ["suspended", "Suspendidos"],
+              ].map(([v, label]) => (
+                <MenuItem key={v} value={v}>
+                  {label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+          <ClientsTable
+            data={data}
+            loading={loading}
+            error={error}
+            onPage={setPage}
+            onAction={action}
+          />
+          {modal && (
+            <ClientModal
+              key={modal.client.userId + "-" + modal.action}
+              {...modal}
+              plans={plans}
+              onClose={() => setModal(undefined)}
+              onSaved={(message) => {
+                setModal(undefined);
+                setFeedback(message);
+                setVersion((v) => v + 1);
+              }}
+            />
+          )}
+          {confirm && (
+            <KillSwitchDialog
+              key={confirm.client.userId + confirm.action}
+              {...confirm}
+              saving={saving}
+              onClose={() => setConfirm(undefined)}
+              onConfirm={suspend}
+            />
+          )}
+        </>
       )}
     </Box>
   );

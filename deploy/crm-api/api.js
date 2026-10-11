@@ -1,3 +1,4 @@
+import { registerBillingReminderRoutes } from "./billing-reminders.js";
 import { createBff } from "./bff.js";
 import { registerMirrorRoutes } from "./mirror.js";
 import { registerWhatsappRoutes } from "./whatsapp.js";
@@ -266,6 +267,7 @@ export function createApp({ pool, config, request = fetch }) {
     res.status(201).json({ ok: true });
   });
   app.use("/api/billing", authenticate, admin);
+  registerBillingReminderRoutes(app, { pool, config, rate });
   app.get("/api/billing/plans", async (_req, res) =>
     res.json(
       (

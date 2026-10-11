@@ -589,3 +589,14 @@ Miguel liberó espacio y pidió revalidar: E:17,677,209,600 bytes libres (>5GB);
 ### Issue 4 cerrado por prueba real del operador; teléfono conservado (2026-10-11)
 
 Miguel respondió al paso humano: «conserva el telefono actual, encendi la moto y ya me llego la notificacion». Esta instrucción sustituye el cambio de teléfono y el evento sintético propuestos. El agente no modificó el teléfono ni envió pruebas nuevas; lectura enmascarada confirmó terminación3478. Entrega real de ignición confirmada por Miguel; no se afirma verificación física independiente ni se conserva captura porque no se adjuntó. Workflow corregido instalado/activo y readiness200 ya acreditados. Issue4 cerrado con esta validación del operador; se continúa a Issue5 y deploy autorizado. Lint global, build/PWA y prueba de workflow verdes antes del commit.
+
+
+### Issue 5 — recordatorios implementados y verificados en local (2026-10-11)
+
+Backend admin-only: GET/PUT settings, GET últimos20, POST run y test. Automatización deshabilitada por defecto; pruebas manuales exclusivamente al usuario de la sesión, sin aceptar destinatario del body. Días/plantilla validados, normalización de teléfono, Evolution reutilizado, una reserva por usuario cada24h incluso ante timeout. Locks PostgreSQL impiden ejecuciones/envíos concurrentes duplicados. Migración009 idempotente; clave única incluye due_date e is_test para permitir renovaciones futuras sin repetir avisos del mismo ciclo. IDs de motivo compatibles; fechas seleccionadas por configuración real.
+
+Cobro incluye Clientes/Recordatorios, activación guardada explícitamente, días antes/después, plantilla editable, prueba y últimos20 intentos. Cron10:00 America/Mexico_City preparado INACTIVO. Usa credencial Bearer cifrada en n8n y bootstrap de sesión BFF, con cookie de época; no modifica las verificaciones de revocación ni permite Bearer sin época en endpoints protegidos. No guarda datos de ejecución ni reintenta automáticamente. Ver deploy/n8n/BILLING-REMINDERS.md.
+
+Validación: lint global sin errores; build + PWA verdes. Suite general35pass/0fail/1skip (integración requiere DB); integración separada sobre PostgreSQL16 real local2pass/0fail/0skip, incluyendo aplicación009 dos veces, cuatro reglas, concurrencia, renovación de ciclo, límite24h, fallo de transporte, DRY_RUN y401/403/200. Chrome escritorio1440 y móvil375, guardado y prueba simulada, cero pageerror, cero WhatsApp reales. Capturas issue5-recordatorios-local.png e issue5-recordatorios-movil.png. Los datos de capturas son fixtures QA, no evidencia de envío real.
+
+Estado a este checkpoint: deploy de código, migración009 e import cron aún pendientes; Firebase/WhatsApp de fases previas permanecen instalados. Teléfono actual conservado por instrucción de Miguel. Archivos untracked protegidos sin tocar; puerta de working tree omitida por autorización explícita del operador, no se declara limpio. No push.
