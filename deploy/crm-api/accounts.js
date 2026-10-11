@@ -46,6 +46,26 @@ export function registerAccountRoutes(
       throw failure(400, "Password requirements not met");
     return v;
   };
+  const validPhone = (value) => {
+    const phone = text(value ?? "", 16);
+    if (phone && !/^\+?[1-9]\d{7,14}$/.test(phone))
+      throw failure(
+        400,
+        "Teléfono inválido. Usa formato internacional, por ejemplo +52 y diez dígitos.",
+      );
+    return phone;
+  };
+  const validEmail = async (value, uid = 0) => {
+    const email = text(value, 254).toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw failure(400, "Email inválido");
+    const duplicate = await pool.query(
+      "SELECT 1 FROM tc_users WHERE lower(email)=$1 AND id<>$2 LIMIT 1",
+      [email, uid],
+    );
+    if (duplicate.rowCount)
+      throw failure(409, "Ya existe un usuario con ese email");
+    return email;
+  };
   const audit = async (req, limit, offset) => {
     const result = await pool.query(
       "SELECT id,created_at,host(ip) AS ip,user_agent,device_type,success,session_key, count(*) OVER()::int AS total FROM tc_login_audit WHERE user_id=$1 AND created_at>=NOW()-INTERVAL '30 days' ORDER BY created_at DESC LIMIT $2 OFFSET $3",
@@ -95,7 +115,13 @@ export function registerAccountRoutes(
     const user = await traccar(
       "/api/users/" + req.user.id,
       req.auth,
-      json({ ...req.user, name }),
+      json({
+        ...req.user,
+        name,
+        ...(req.body.phone === undefined
+          ? {}
+          : { phone: validPhone(req.body.phone) }),
+      }),
     );
     res.json(user);
   });
@@ -211,7 +237,8 @@ export function registerAccountRoutes(
   });
   app.post("/api/admin/users", async (req, res) => {
     const name = text(req.body.name, 128),
-      email = text(req.body.email, 254).toLowerCase(),
+      email = await validEmail(req.body.email),
+      phone = validPhone(req.body.phone),
       password = validPassword(req.body.password);
     if (!name || !/^\S+@\S+\.\S+$/.test(email))
       throw failure(400, "Invalid name/email");
@@ -223,6 +250,7 @@ export function registerAccountRoutes(
       body: JSON.stringify({
         name,
         email,
+        phone,
         password,
         ...fields,
         limitCommands: true,
@@ -253,6 +281,16 @@ export function registerAccountRoutes(
         req.body.role ||
         (user.administrator ? "ADMIN" : user.attributes?.role || "VIEWER");
     if (!name) throw failure(400, "Name required");
+    const email =
+      req.body.email === undefined
+        ? user.email
+        : await validEmail(req.body.email, uid);
+    const phone =
+      req.body.phone === undefined ? user.phone : validPhone(req.body.phone);
+    const password =
+      req.body.password === undefined
+        ? undefined
+        : validPassword(req.body.password);
     if (uid === req.user.id && role !== "ADMIN")
       throw failure(400, "Cannot remove own administrator role");
     const expirationTime =
@@ -261,19 +299,21 @@ export function registerAccountRoutes(
         : req.body.expirationDate
           ? date(req.body.expirationDate) + "T23:59:59Z"
           : user.expirationTime;
-    res.json(
-      await traccar(
-        "/api/users/" + uid,
-        req.auth,
-        json({
-          ...user,
-          name,
-          ...roleFields(role),
-          expirationTime,
-          attributes: { ...user.attributes, role },
-        }),
-      ),
+    const updated = await traccar(
+      "/api/users/" + uid,
+      req.auth,
+      json({
+        ...user,
+        name,
+        email,
+        phone,
+        ...(password === undefined ? {} : { password }),
+        ...roleFields(role),
+        expirationTime,
+        attributes: { ...user.attributes, role },
+      }),
     );
+    res.json({ ...updated, password: undefined, totpKey: undefined });
   });
   app.get("/api/admin/users/:id/permissions", async (req, res) => {
     const uid = id(req.params.id);

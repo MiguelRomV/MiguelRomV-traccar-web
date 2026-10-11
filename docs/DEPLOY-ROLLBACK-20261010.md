@@ -304,3 +304,8 @@ Pendientes posteriores: activar deliberadamente el cron si se desean envíos dia
 ### Mobile fixes — Issue 1 completado (2026-10-11)
 
 Causa: literales con mojibake dentro de archivos UTF-8, no charset del servidor. Corregidos CommandSender, CommandHistory, StatusCard y mapStyles; escritos UTF-8 sin BOM. Barrido src: todos los textos decodifican UTF-8 y no quedan secuencias recuperables de mojibake; las letras legítimas de las traducciones portuguesas se conservan. index.html ya declara UTF-8. Chrome escritorio1440 y móviles375/414 muestra vehículo, acción crítica y Úselo con precaución correctamente, cero pageerror y cero comandos enviados. Lint global y build/PWA verdes. Capturas encoding-comandos-1440/375/414.png. Producción todavía sin cambios de esta corrida.
+
+
+### Mobile fixes — Issue 2 completado en local (2026-10-11)
+
+Wizard nuevo/editar: email editable, teléfono internacional opcional validado, teléfono/email en resumen y contraseña opcional mediante Cambiar contraseña. PUT/POST admin users valida email único sin distinguir mayúsculas (excluye propio id), formato de teléfono, contraseña si se solicita reset; usa Traccar para persistir y conservar attributes/rol/vigencia. Respuesta excluye password/totpKey. Mi cuenta permite editar teléfono para pruebas de cobro. Test backend:401/403, email duplicado409, formatos400, contactos correctos, reset opcional y perfil propio. Chrome recorrió los tres pasos y verificó PUT de email/teléfono sin contraseña al cancelar reset; creación también incluye teléfono. Lint global y build/PWA verdes. Cambio del usuario PRUEBA de producción pendiente del despliegue final y backup previo. No se modifica teléfono del usuario1.

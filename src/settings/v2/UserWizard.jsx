@@ -60,6 +60,8 @@ export default function UserWizard({
   const [step, setStep] = useState(permissionsOnly ? 1 : 0),
     [name, setName] = useState(user?.name || ""),
     [email, setEmail] = useState(user?.email || ""),
+    [phone, setPhone] = useState(user?.phone || ""),
+    [resetPassword, setResetPassword] = useState(false),
     [password, setPassword] = useState(""),
     [confirmation, setConfirmation] = useState(""),
     [show, setShow] = useState(false),
@@ -108,7 +110,9 @@ export default function UserWizard({
   const validBasics =
     Boolean(name.trim()) &&
     /^\S+@\S+\.\S+$/.test(email) &&
-    (Boolean(user) || (strongPassword(password) && password === confirmation));
+    (!phone.trim() || /^\+?[1-9]\d{7,14}$/.test(phone.trim())) &&
+    ((Boolean(user) && !resetPassword) ||
+      (strongPassword(password) && password === confirmation));
   const validFinal =
     Boolean(plan) &&
     (kind === "permanent" ||
@@ -147,6 +151,7 @@ export default function UserWizard({
           const created = await api("/api/admin/users", {
             name,
             email,
+            phone: phone.trim(),
             password,
             role,
           });
@@ -157,6 +162,9 @@ export default function UserWizard({
             "/api/admin/users/" + uid,
             {
               name,
+              email,
+              phone: phone.trim(),
+              ...(resetPassword ? { password } : {}),
               role,
               expirationDate: kind === "permanent" ? null : expires,
             },
@@ -191,6 +199,9 @@ export default function UserWizard({
   const summary = (
     <Card variant="outlined">
       <Typography fontWeight={600}>{name || "Nuevo usuario"}</Typography>
+      <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+        {email} · {phone || "Sin teléfono configurado"}
+      </Typography>
       <Typography color="text.secondary">
         {plans.find((p) => String(p.id) === plan)?.name || "Sin plan"} ·{" "}
         {kind === "permanent" ? "Sin vencimiento" : expires} ·{" "}
@@ -323,11 +334,39 @@ export default function UserWizard({
                 type="email"
                 label="Email"
                 value={email}
-                disabled={Boolean(user) || Boolean(createdId)}
+                disabled={busy}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="off"
               />
-              {!user && (
+              <TextField
+                type="tel"
+                label="Teléfono"
+                value={phone}
+                disabled={busy}
+                onChange={(e) => setPhone(e.target.value)}
+                autoComplete="tel"
+                error={
+                  Boolean(phone.trim()) &&
+                  !/^\+?[1-9]\d{7,14}$/.test(phone.trim())
+                }
+                helperText="Formato internacional: +52 y diez dígitos. Se usa para avisos de WhatsApp."
+                slotProps={{ htmlInput: { maxLength: 16 } }}
+              />
+              {user && (
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    setResetPassword(!resetPassword);
+                    setPassword("");
+                    setConfirmation("");
+                  }}
+                >
+                  {resetPassword
+                    ? "Cancelar cambio de contraseña"
+                    : "Cambiar contraseña"}
+                </Button>
+              )}
+              {(!user || resetPassword) && (
                 <>
                   <TextField
                     type={show ? "text" : "password"}

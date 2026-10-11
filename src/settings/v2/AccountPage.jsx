@@ -63,6 +63,7 @@ export default function AccountPage() {
     [error, setError] = useState(""),
     [modal, setModal] = useState(""),
     [name, setName] = useState(user.name),
+    [phone, setPhone] = useState(user.phone || ""),
     [password, setPassword] = useState(""),
     [current, setCurrent] = useState(""),
     [confirm, setConfirm] = useState(""),
@@ -222,6 +223,7 @@ export default function AccountPage() {
                 variant="outlined"
                 onClick={() => {
                   setName(user.name);
+                  setPhone(user.phone || "");
                   setModal("profile");
                 }}
               >
@@ -341,13 +343,18 @@ export default function AccountPage() {
             <>
               <Button onClick={() => setModal("")}>Cancelar</Button>
               <Button
-                disabled={busy || !name.trim()}
+                disabled={
+                  busy ||
+                  !name.trim() ||
+                  (Boolean(phone.trim()) &&
+                    !/^\+?[1-9]\d{7,14}$/.test(phone.trim()))
+                }
                 variant="contained"
                 onClick={() =>
                   execute(async () => {
                     const saved = await api(
                       "/api/account/profile",
-                      { name },
+                      { name, phone: phone.trim() },
                       "PUT",
                     );
                     dispatch(sessionActions.updateUser(saved));
@@ -366,6 +373,20 @@ export default function AccountPage() {
             label="Nombre"
             value={name}
             onChange={(e) => setName(e.target.value)}
+          />
+          <TextField
+            fullWidth
+            type="tel"
+            sx={{ mt: 2 }}
+            label="Teléfono"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+            error={
+              Boolean(phone.trim()) && !/^\+?[1-9]\d{7,14}$/.test(phone.trim())
+            }
+            helperText="Formato internacional: +52 y diez dígitos. Aquí recibirás la prueba de recordatorios."
+            slotProps={{ htmlInput: { maxLength: 16 } }}
           />
           <Typography color="text.secondary" sx={{ mt: 2 }}>
             El email permanece sin cambios.
