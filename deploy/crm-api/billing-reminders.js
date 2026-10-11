@@ -235,6 +235,8 @@ export function registerBillingReminderRoutes(app, { pool, config, rate }) {
       )
     ).rows[0];
     if (!client) throw failure(404, "Usuario no encontrado");
+    if (!client.phone?.trim())
+      throw failure(400, "Configura tu teléfono en Ajustes → Cuenta primero.");
     const current = await reminders.settings();
     const outcome = await reminders.deliver(
       client,

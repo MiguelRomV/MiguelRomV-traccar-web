@@ -15,6 +15,8 @@ const fixture = async (dryRun = true) => {
     },
   };
   const request = async (url, options) => {
+    if (new URL(url).hostname === "evolution.invalid")
+      return Response.json({ instance: { state: "open" } });
     const token = options.headers.Authorization;
     const user =
       token === "Bearer admin"
@@ -32,6 +34,7 @@ const fixture = async (dryRun = true) => {
                   id: 2,
                   name: "Test client",
                   email: "test@example.invalid",
+                  phone: "+525550100100",
                   administrator: false,
                 },
               ]
@@ -45,6 +48,10 @@ const fixture = async (dryRun = true) => {
       bffEnabled: false,
       traccarUrl: "http://test.invalid",
       dryRun,
+      evolutionUrl: "http://evolution.invalid",
+      evolutionApiKey: "fixture",
+      evolutionInstance: "vigilateh",
+      emailConfigured: true,
       notifyTransport: async (message) => deliveries.push(message),
       serviceToken: "fixture",
     },

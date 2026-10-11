@@ -47,6 +47,7 @@ const app = createApp({
       process.env.ALLOW_SESSION_ADMIN_ACTIONS === "true",
     dryRun: process.env.DRY_RUN !== "false",
     notifyTransport: createNotifyTransport(process.env),
+    emailConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM),
     onDryRunNotify: () =>
       console.log(
         "DRY_RUN notification accepted; recipient and content withheld",

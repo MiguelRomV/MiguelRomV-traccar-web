@@ -1,4 +1,8 @@
-import { registerBillingReminderRoutes } from "./billing-reminders.js";
+import {
+  registerBillingReminderRoutes,
+  normalizePhone,
+} from "./billing-reminders.js";
+import { billingDeliveryStatus } from "./billing-delivery.js";
 import { createBff } from "./bff.js";
 import { registerMirrorRoutes } from "./mirror.js";
 import { registerWhatsappRoutes } from "./whatsapp.js";
@@ -475,24 +479,55 @@ export function createApp({ pool, config, request = fetch }) {
       });
       res.json({ ok: true });
     });
+  app.get("/api/billing/delivery", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(await billingDeliveryStatus(config, request));
+  });
   app.post("/api/billing/clients/:userId/notify", async (req, res) => {
     const userId = id(req.params.userId);
     const client = await clientUser(req, userId);
     const { channel, message } = req.body;
     if (!["whatsapp", "email"].includes(channel))
       throw failure(400, "Invalid channel");
-    text(message, 2000);
+    if (!text(message, 2000)) throw failure(400, "Escribe un mensaje");
+    if (channel === "whatsapp") {
+      if (!client.phone?.trim())
+        throw failure(
+          400,
+          "Este cliente no tiene teléfono configurado. Edítalo primero.",
+        );
+      client.phone = normalizePhone(client.phone);
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email || ""))
+      throw failure(400, "Este cliente no tiene un email válido.");
     rate(req, "notify:" + userId, 3, 3600000);
     if (config.dryRun) {
       config.onDryRunNotify?.();
       return res.json({ dryRun: true, accepted: true, channel });
     }
     if (!config.notifyTransport)
-      throw failure(503, "Delivery transport not configured");
+      throw failure(503, "El servicio de envío no está configurado.");
+    const delivery = await billingDeliveryStatus(config, request);
+    if (!delivery[channel].configured)
+      throw failure(
+        503,
+        channel === "whatsapp"
+          ? "La conexión con WhatsApp no está configurada. Verifica en Ajustes → Cuenta."
+          : "El envío por email no está configurado.",
+      );
+    if (!delivery[channel].available)
+      throw failure(
+        503,
+        "Evolution no disponible. Verifica en Ajustes → Cuenta.",
+      );
     try {
       await config.notifyTransport({ channel, client, message });
     } catch {
-      throw failure(502, "Delivery unavailable");
+      throw failure(
+        502,
+        channel === "whatsapp"
+          ? "No se pudo confirmar el envío por WhatsApp. Revisa Ajustes → Cuenta antes de reintentar."
+          : "No se pudo confirmar el envío por email.",
+      );
     }
     res.json({ dryRun: false, accepted: true, channel });
   });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Button,
@@ -37,7 +37,28 @@ export default function ClientModal({
     ),
     [notes, setNotes] = useState(client.notes || ""),
     [saving, setSaving] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [delivery, setDelivery] = useState(null);
+  useEffect(() => {
+    if (tab !== 3) return;
+    let active = true;
+    billingRequest("/delivery")
+      .then((value) => {
+        if (active) setDelivery(value);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab]);
+  const recipient = channel === "whatsapp" ? client.phone : client.email;
+  const canDeliver = Boolean(
+    recipient?.trim() &&
+    delivery &&
+    (delivery.dryRun || delivery[channel]?.available),
+  );
   const save = async () => {
     setSaving(true);
     setError("");
@@ -58,11 +79,17 @@ export default function ClientModal({
         await billingRequest(route + "/payment", { amount, method, notes });
       if (tab === 2)
         await billingRequest(route + "/extend", { days: Number(days) });
-      if (tab === 3)
-        await billingRequest(route + "/notify", { channel, message });
+      const sent =
+        tab === 3
+          ? await billingRequest(route + "/notify", { channel, message })
+          : null;
       onSaved(
         tab === 3
-          ? "Notificación aceptada en DRY_RUN, sin envío real."
+          ? sent.dryRun
+            ? "Prueba simulada: no se envió ningún mensaje real."
+            : channel === "whatsapp"
+              ? "Notificación enviada a WhatsApp."
+              : "Notificación enviada por email."
           : "Cambios guardados",
       );
     } catch (e) {
@@ -81,7 +108,7 @@ export default function ClientModal({
             Number(days) >= 1 &&
             Number(days) <= 365
           : tab === 3
-            ? Boolean(message.trim())
+            ? Boolean(message.trim()) && canDeliver
             : false;
   return (
     <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="md">
@@ -183,8 +210,36 @@ export default function ClientModal({
         )}{" "}
         {tab === 3 && (
           <>
-            <Alert severity="info">
-              Pruebas locales: no se enviará ningún mensaje real.
+            <Typography
+              data-sensitive="phone"
+              sx={{ overflowWrap: "anywhere" }}
+            >
+              {recipient
+                ? "Destinatario: " + recipient
+                : channel === "whatsapp"
+                  ? "Este cliente no tiene teléfono configurado. Edítalo primero."
+                  : "Este cliente no tiene email configurado."}
+            </Typography>
+            <Alert
+              severity={
+                !delivery || delivery.dryRun || delivery[channel]?.available
+                  ? "info"
+                  : "warning"
+              }
+            >
+              {!delivery
+                ? "Verificando servicio de envío…"
+                : delivery.dryRun
+                  ? "Pruebas locales: no se enviará ningún mensaje real."
+                  : delivery[channel]?.available
+                    ? channel === "whatsapp"
+                      ? "Se enviará vía WhatsApp al número del cliente."
+                      : "Se enviará por email al cliente."
+                    : channel === "whatsapp"
+                      ? delivery.whatsapp.configured
+                        ? "Evolution no disponible. Verifica en Ajustes → Cuenta."
+                        : "La conexión con WhatsApp no está configurada. Verifica en Ajustes → Cuenta."
+                      : "El envío por email no está configurado."}
             </Alert>
             <TextField
               select
@@ -216,7 +271,7 @@ export default function ClientModal({
             disabled={saving || !valid}
             onClick={save}
           >
-            Guardar
+            {tab === 3 ? "Enviar notificación" : "Guardar"}
           </Button>
         )}
       </DialogActions>
