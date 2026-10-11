@@ -50,18 +50,18 @@ export default function CommandSender({
   if (!devices.length)
     return (
       <EmptyState
-        title="Selecciona un vehÃ­culo"
-        subtitle="Elige un vehÃ­culo de la lista para consultar acciones e historial."
+        title="Selecciona un vehículo"
+        subtitle="Elige un vehículo de la lista para consultar acciones e historial."
       />
     );
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
       <Alert severity="warning">
-        El apagado de motor es una acciÃ³n crÃ­tica. Ãšselo con precauciÃ³n.
+        El apagado de motor es una acción crítica. Úselo con precaución.
       </Alert>
       {admin && (
         <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-          <Tab label="Comandos RÃ¡pidos" />
+          <Tab label="Comandos Rápidos" />
           <Tab label="Personalizados" />
         </Tabs>
       )}
@@ -80,7 +80,7 @@ export default function CommandSender({
                 !supported(type)
                   ? "No soportado por este dispositivo en Traccar 6.15.3"
                   : offline
-                    ? "El vehÃ­culo estÃ¡ fuera de lÃ­nea"
+                    ? "El vehículo está fuera de línea"
                     : label
               }
             >
@@ -140,7 +140,7 @@ export default function CommandSender({
               Enviar por GPRS
             </Button>
             <Tooltip
-              title={textEnabled ? "Enviar SMS" : "SMS no estÃ¡ configurado"}
+              title={textEnabled ? "Enviar SMS" : "SMS no está configurado"}
             >
               <span>
                 <Button
@@ -204,7 +204,7 @@ export default function CommandSender({
             </Stack>
             <Tooltip title="Sin plantilla y unidad de velocidad validadas para este modelo">
               <span>
-                <TextField disabled label="Velocidad mÃ¡xima (km/h)" />
+                <TextField disabled label="Velocidad máxima (km/h)" />
                 <Button disabled>Aplicar</Button>
               </span>
             </Tooltip>

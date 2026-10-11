@@ -630,7 +630,7 @@ const StatusCard = ({
               <Tooltip title="Crear cuenta espejo">
                 <IconButton
                   size="small"
-                  aria-label="Crear cuenta espejo del vehÃ­culo"
+                  aria-label="Crear cuenta espejo del vehículo"
                   onClick={() => openMirrorShare([deviceId])}
                 >
                   <ShareOutlined fontSize="small" />
@@ -639,7 +639,7 @@ const StatusCard = ({
             )}
             <IconButton
               size="small"
-              aria-label="MÃ¡s opciones del vehÃ­culo"
+              aria-label="Más opciones del vehículo"
               onClick={(event) => setAnchorEl(event.currentTarget)}
               disabled={!position}
             >
@@ -683,8 +683,8 @@ const StatusCard = ({
                               target="_blank"
                               rel="noopener"
                             >
-                              {position.latitude.toFixed(6)}Â°,{" "}
-                              {position.longitude.toFixed(6)}Â°
+                              {position.latitude.toFixed(6)}°,{" "}
+                              {position.longitude.toFixed(6)}°
                             </Link>
                           ) : metric.custom != null ? (
                             metric.custom
@@ -739,7 +739,7 @@ const StatusCard = ({
                             <span className={classes.messageDetail}>
                               {message.label}
                               {message.retries
-                                ? ` Â· ${t("commandRetry")} ${message.retries}/5`
+                                ? ` · ${t("commandRetry")} ${message.retries}/5`
                                 : ""}
                             </span>
                             <span

@@ -299,3 +299,8 @@ Rollback por fase preparado: frontend mediante rsync desde el backup indicado co
 Estado final provisional: Firebase Fase1 completada, WhatsApp Issue4 completado y entrega real confirmada por Miguel, teléfono actual conservado (terminación3478), Issue5 desplegado con automatización deshabilitada, Fase4 deploy/smoke técnico completado. P4.6[HUMANO] pendiente: Miguel debe validar login/menú, modal amigable de Restablecer Motor (cancelar es suficiente), historial reciente, espejo Android y prueba de recordatorio al teléfono de su sesión. Pregunta enviada; no se declara cierre funcional antes de su respuesta. No se solicita repetir la ignición ya validada.
 
 Pendientes posteriores: activar deliberadamente el cron si se desean envíos diarios; contenido de ayuda editable; mantenimiento npm en fase separada; altitudVL110C dependiente de firmware; validación FCM con dispositivo real. No hay tokens, claves ni passwords nuevos en archivos versionados; escaneo del diff antes de commit aprobado. Los13untracked protegidos y capturas preexistentes siguen sin tocar.
+
+
+### Mobile fixes — Issue 1 completado (2026-10-11)
+
+Causa: literales con mojibake dentro de archivos UTF-8, no charset del servidor. Corregidos CommandSender, CommandHistory, StatusCard y mapStyles; escritos UTF-8 sin BOM. Barrido src: todos los textos decodifican UTF-8 y no quedan secuencias recuperables de mojibake; las letras legítimas de las traducciones portuguesas se conservan. index.html ya declara UTF-8. Chrome escritorio1440 y móviles375/414 muestra vehículo, acción crítica y Úselo con precaución correctamente, cero pageerror y cero comandos enviados. Lint global y build/PWA verdes. Capturas encoding-comandos-1440/375/414.png. Producción todavía sin cambios de esta corrida.
