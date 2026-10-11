@@ -23,7 +23,10 @@ export default function MirrorMap({ devices, track = [], current }) {
     });
     map.addControl(new NavigationControl(), "top-right");
     mapRef.current = map;
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(containerRef.current);
     return () => {
+      resize.disconnect();
       mapRef.current = null;
       map.remove();
     };
@@ -98,7 +101,7 @@ export default function MirrorMap({ devices, track = [], current }) {
     <div
       ref={containerRef}
       aria-label="Mapa del enlace espejo"
-      style={{ width: "100%", height: "100%", minHeight: 320 }}
+      style={{ width: "100%", height: "100%", minHeight: 0 }}
     />
   );
 }

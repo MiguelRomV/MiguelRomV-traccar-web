@@ -39,3 +39,8 @@ test("Public map uses the main map's server provider and origin-only requests", 
     },
   );
 });
+
+test("Public map handles server still loading", () => {
+  assert.doesNotThrow(() => mirrorMapStyle(null));
+  assert.equal(mirrorMapStyle(null).id, mirrorMapStyle({}).id);
+});

@@ -529,3 +529,9 @@ Validación: unit test ACK positivo/negativo, otro dispositivo, evento antiguo, 
 ### Post-deploy fixes — Issue 2 completado
 
 Eventos Traccar ordenados por eventTime descendente antes de paginar; desempate por id descendente sin mutar el array original. Historial backend ya usaba created_at DESC y ahora añade id DESC para paginación determinista. La vista de comandos vuelve a primera página al refrescar por envío/ACK. Test de 26 eventos valida límite entre páginas y desempates; lint global y build/PWA verdes. Sin cambios en producción.
+
+### Post-deploy fixes — Issue 3 completado en local
+
+Espejo con raíz 100dvh, mapa flexible y ResizeObserver; panel inferior móvil por debajo de 768 px y columna lateral en escritorio. Se corrigió además el acceso a server.attributes cuando server es null durante la carga. Countdown actualizado cada segundo y overflow contenido.
+
+Validación: lint global y build/PWA verdes; test de estilo con server null. Chrome aislado con fixture público: 375×812 y 1440×960 muestran mapa, vehículo y countdown, sin overflow horizontal ni errores de página. Capturas issue3-espejo-375.png e issue3-espejo-1440.png. No se crearon enlaces ni vehículos de producción; validación en Android real pendiente de Miguel.

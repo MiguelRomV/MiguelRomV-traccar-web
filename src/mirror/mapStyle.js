@@ -1,6 +1,7 @@
 import { buildMapStyles } from "../map/core/mapStyles.js";
 
 export function mirrorMapStyle(server = {}) {
+  server ??= {};
   const options = { ...server.attributes, customMapUrl: server.mapUrl };
   const styles = buildMapStyles(options);
   const active =

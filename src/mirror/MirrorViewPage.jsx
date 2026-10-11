@@ -12,6 +12,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import MirrorVehiclesPanel from "./MirrorVehiclesPanel";
 import MirrorMap from "./MirrorMap";
 import VehicleIcon3D from "../common/components/VehicleIcon3D";
 import ReplayChart from "../other/replay/ReplayChart";
@@ -23,6 +24,11 @@ const localTime = (value) =>
     .slice(0, 16);
 export default function MirrorViewPage() {
   const { token } = useParams();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -170,7 +176,10 @@ export default function MirrorViewPage() {
   return (
     <Box
       sx={{
-        minHeight: "100dvh",
+        height: "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
         bgcolor: colors.background,
         color: colors.text,
       }}
@@ -181,34 +190,37 @@ export default function MirrorViewPage() {
         alignItems="center"
         spacing={2}
         sx={{
-          p: 2,
+          p: { xs: 1, md: 2 },
+          flexShrink: 0,
           bgcolor: colors.surface,
           borderBottom: `1px solid ${colors.border}`,
           flexWrap: "wrap",
         }}
       >
         <img src={logo} width="40" height="40" alt="VigilaTeh" />
-        <Typography variant="h2">VigilaTeh · {data.referenceName}</Typography>
+        <Typography variant="h2" sx={{ fontSize: { xs: 18, md: 28 } }}>
+          VigilaTeh · {data.referenceName}
+        </Typography>
         <Typography sx={{ ml: "auto" }}>
-          Vence: {new Date(data.expiresAt).toLocaleString()}
+          Vence en{" "}
+          {Math.max(0, Math.floor((new Date(data.expiresAt) - now) / 60000))}{" "}
+          min
         </Typography>
       </Stack>
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "320px 1fr" },
+          gridTemplateColumns: "1fr",
+          flex: 1,
+          minHeight: 0,
+          position: "relative",
+          overflow: "hidden",
+          "@media (min-width:768px)": {
+            gridTemplateColumns: "320px minmax(0,1fr)",
+          },
         }}
       >
-        <Stack
-          component="aside"
-          spacing={2}
-          sx={{
-            p: 2,
-            bgcolor: colors.surface,
-            maxHeight: { md: "calc(100dvh - 140px)" },
-            overflow: "auto",
-          }}
-        >
+        <MirrorVehiclesPanel>
           <Typography variant="h3">Vehículos compartidos</Typography>
           {data.devices.map((d) => (
             <Button
@@ -294,10 +306,11 @@ export default function MirrorViewPage() {
           {tab === "events" && !events.length && (
             <Typography>Sin eventos en el rango consultado.</Typography>
           )}
-        </Stack>
+        </MirrorVehiclesPanel>
         <Box
           sx={{
-            height: { xs: 480, md: "calc(100dvh - 140px)" },
+            height: "100%",
+            minHeight: 0,
             position: "relative",
           }}
         >
@@ -361,7 +374,15 @@ export default function MirrorViewPage() {
           )}
         </Box>
       </Box>
-      <Typography component="footer" sx={{ p: 2, textAlign: "center" }}>
+      <Typography
+        component="footer"
+        sx={{
+          p: 1,
+          textAlign: "center",
+          display: { xs: "none", md: "block" },
+          flexShrink: 0,
+        }}
+      >
         Enlace generado por {data.creatorName}. Vence el{" "}
         {new Date(data.expiresAt).toLocaleString()}.
       </Typography>
