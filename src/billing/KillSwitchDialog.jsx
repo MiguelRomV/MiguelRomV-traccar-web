@@ -59,8 +59,8 @@ export default function KillSwitchDialog({
       </Box>
       <Typography color="text.secondary" sx={{ mb: suspending ? 3 : 0 }}>
         {suspending
-          ? "El usuario no podrÃ¡ iniciar sesiÃ³n. Los GPS seguirÃ¡n enviando datos y el historial quedarÃ¡ intacto."
-          : "La cuenta recuperarÃ¡ el acceso si no tiene otra restricciÃ³n. Los datos e historial se conservan."}
+          ? "El usuario no podrá iniciar sesión. Los GPS seguirán enviando datos y el historial quedará intacto."
+          : "La cuenta recuperará el acceso si no tiene otra restricción. Los datos e historial se conservan."}
       </Typography>
       {suspending && (
         <TextField

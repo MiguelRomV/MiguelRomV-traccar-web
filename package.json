@@ -48,7 +48,7 @@
     "prebuild": "node scripts/sync-help-content.js",
     "build": "vite build",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.svg",
-    "lint": "eslint --max-warnings 0 .",
+    "lint": "node scripts/check-source-encoding.cjs && eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix --max-warnings 0 ."
   },
   "browserslist": {

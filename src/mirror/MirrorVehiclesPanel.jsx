@@ -3,7 +3,7 @@ export default function MirrorVehiclesPanel({ children }) {
   return (
     <Stack
       component="aside"
-      aria-label="Vehï¿½culos compartidos"
+      aria-label="Vehículos compartidos"
       spacing={2}
       sx={{
         p: 2,
