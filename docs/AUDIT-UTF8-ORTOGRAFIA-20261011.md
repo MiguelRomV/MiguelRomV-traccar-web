@@ -576,3 +576,11 @@ Nginx: backup local con SHA-256 y copia remota nginx.conf.audit-20261011-150735.
 Working tree: puerta omitida por autorización explícita del operador. Se conservan los 13 untracked originales y las cinco capturas preexistentes. E: disponía de 16.7 GB antes del build; Docker revisado sin necesidad de podar.
 
 Revisión adicional: 12 comprobaciones aprobadas (espejo público con etiqueta accesible corregida, pasos de permisos/plan del wizard y Reactivar cuenta), en los tres anchos. Total: 66 comprobaciones. Todas usan datos simulados y cancelan los diálogos; cero comandos, mensajes o cambios de cuentas reales. Inspección visual adicional de capturas: Suspender en 375 px, Restablecer en escritorio y espejo público en 375 px.
+
+Se repitieron 30 visitas de secciones con espera explícita al encabezado/canvas y al contenido cargado. Las capturas tempranas de Replay, Reportes y Video se reemplazaron. Evidencia definitiva: loaded-validation.json. Los 66 checks anteriores son comprobaciones automáticas de navegación/modales, no 66 inspecciones visuales manuales. Inspección visual adicional de Reportes móvil y Video escritorio. Sin mojibake, overflow horizontal ni errores de runtime en estos controles. Video conserva un filtro «All»: etiqueta heredada en inglés, no mojibake ni typo; mejora de localización pendiente.
+
+## Guarda de publicación disparada
+
+El frontend nuevo NO queda publicado: el script creó staging con modo 700 y rsync -a propagó ese modo al directorio web. La verificación sha256sum sin sudo falló por Permission denied. Se restauró inmediatamente el backup de esta fase y se detuvo la publicación, sin reintentos. Permisos restaurados 755, propietario 984:984, índice idéntico al backup por SHA-256 y árbol completo idéntico mediante rsync -acni --delete (sin diferencias). Smoke posterior: web200, server200, billing401. Nginx -t correcto y active; su cambio charset utf-8 ya había pasado su guarda y se conserva.
+
+Corrección local completa, exportación completa y dos commits de implementación/documentación guardados. Pendiente republicar tras corregir el manejo de modos del staging. La confirmación final de Miguel debe realizarse después de esa nueva publicación; no se declara deploy exitoso ni verificación manual de estos textos en producción.

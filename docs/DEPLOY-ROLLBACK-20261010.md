@@ -371,3 +371,22 @@ La diferencia de números queda aclarada por Miguel:3478 es el destinatario de s
 Frontend y sidecar publicados con smoke200/200/401/401/401 y backups de rollback previamente verificados. Los cuatro commits de implementación permanecen separados: d0ff4780,5d44ecfc,7ff9b26b,d1fed0cd. Lint global y build/PWA verdes del código publicado conservan validez: este cierre modifica únicamente documentación, sin repetir builds ni cambiar código. Los13untracked protegidos y las capturas preexistentes siguen intactos. Sin push, sin nuevo deploy y sin cambios de Nginx/Traccar/servicios.
 
 **Proyecto cerrado para el alcance de estos fixes y su recovery.** R1,R2,R3 completados, sin validaciones bloqueantes pendientes de esta entrega. Cron diario permanece inactivo por decisión previa; activarlo o ampliar funcionalidades requiere una tarea posterior. Respaldos de producción en E:/VigilaTeh-backups/deploy-mobile-20261011-125533 y evidencia R1 en su subdirectorio recovery-validation-20261011-144807. Confirmaciones R2 registradas sin teléfonos completos ni secretos; evidencia fuente: respuesta directa de Miguel, no captura de WhatsApp.
+
+
+### Auditoría UTF-8 + export ayuda — publicación detenida por guarda (2026-10-11)
+
+Correcciones locales: seis secuencias mojibake en src/billing/KillSwitchDialog.jsx:62–63 y una etiqueta accesible en src/mirror/MirrorVehiclesPanel.jsx:6. Barrido de 421 archivos: UTF-8 sin BOM; tres Ã legítimas de portugués preservadas; sin los typos comunes solicitados. Inventario por archivo en docs/AUDIT-UTF8-ORTOGRAFIA-20261011.md. Guard de encoding integrado en lint y tres pruebas aprobadas. Lint y build/PWA verdes.
+
+Chrome real con API local simulada en 1440/375/414 px: 54 controles de navegación/modales, 12 comprobaciones extra de espejo público, Reactivar y pasos del wizard, más 30 visitas esperando contenido cargado. Capturas tempranas reemplazadas. Sin mojibake, overflow horizontal, errores runtime ni escrituras API en los controles. Capturas docs/screenshots/audit-utf8. Inspección visual de Suspender móvil, Restablecer escritorio, espejo público móvil, Reportes móvil y Video escritorio. No se enviaron comandos, mensajes ni se modificaron cuentas.
+
+docs/help-preguntas.md conserva 34 preguntas, siete categorías, IDs y keywords originales, con espacios para respuestas e instrucciones de importación; content.json sin cambios. Commits: 652c024c (fix/guard) y d8f3558c (export).
+
+Backup previo en `E:/VigilaTeh-backups/deploy-audit-20261011-150735`: nginx.conf.before con SHA-256, web-audit.tar.gz validado y repo.bundle verificado. Nginx no tenía charset; se añadió charset utf-8 únicamente en http. Backup remoto: `/etc/nginx/nginx.conf.audit-20261011-150735.bak`. nginx -t y reload correctos; active. No se modificaron rutas, TLS, snippets, BFF, sidecar, Traccar o workflows.
+
+**Frontend nuevo no publicado: rollback aplicado y deploy detenido.** Staging `/tmp/vigilateh-web-audit-20261011-151509` creado con modo700; rsync -a propagó ese modo y sha256sum sin sudo falló por permiso. Error del script del agente, no de la aplicación. No se reintentó tras la guarda. Backup restaurado: `/opt/traccar/web.bak-20261011-151509`.
+
+Verificación de rollback: /opt/traccar/web y backup modo755, dueño984:984; SHA-256 de ambos índices eff43ec13fb727ec11546d273a40d60af534b80c3910b4444912c5a6fefb2b75. Árbol completo idéntico al backup por sudo rsync -acni --delete, sin diferencias. Smoke posterior: web200 / server200 / billing401. Nginx -t correcto y active. Se conserva charset utf-8 porque esa fase pasó su guarda.
+
+Pendiente: corregir el script para conservar el modo del directorio web (no propagar el700 del staging), verificar hash con sudo y volver a publicar en una corrida autorizada. Después Miguel deberá revisar Comandos → Apagar Motor y Cobro → Suspender, cancelar sin ejecutar acciones y confirmar ausencia de mojibake; revisar otros modales y las34 preguntas. No se declara deploy exitoso ni cierre manual de esta entrega. Los fixes anteriores ya cerrados mantienen su validación previa.
+
+Working tree: puerta omitida por autorización explícita del operador. Untracked originales y capturas preexistentes conservados. E: más de16GB tras los respaldos. Sin push; sin reintentos de deploy después de la guarda.
