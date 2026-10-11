@@ -36,15 +36,15 @@ export default function CommandHistory({ deviceId, version }) {
       total={data.total}
       page={page - 1}
       onPageChange={(p) => setPage(p + 1)}
-      emptyTitle="Todavía no hay comandos"
-      emptySubtitle="Los envíos y sus confirmaciones aparecerán aquí."
+      emptyTitle="TodavÃ­a no hay comandos"
+      emptySubtitle="Los envÃ­os y sus confirmaciones aparecerÃ¡n aquÃ­."
       columns={[
         {
           key: "created_at",
           label: "Fecha / hora",
           render: (i) => new Date(i.created_at).toLocaleString(),
         },
-        { key: "device_id", label: "Vehículo" },
+        { key: "device_id", label: "VehÃ­culo" },
         {
           key: "command_text",
           label: "Comando",
@@ -53,7 +53,7 @@ export default function CommandHistory({ deviceId, version }) {
           ),
         },
         { key: "sent_by", label: "Enviado por" },
-        { key: "method", label: "Método" },
+        { key: "method", label: "MÃ©todo" },
         {
           key: "status",
           label: "Estado",
@@ -68,10 +68,10 @@ export default function CommandHistory({ deviceId, version }) {
               }
               label={
                 i.status === "success"
-                  ? "Confirmado"
+                  ? "Ejecutado"
                   : i.status === "failed"
                     ? "Fallido"
-                    : "Enviado / pendiente"
+                    : "Enviado / esperando GPS"
               }
             />
           ),

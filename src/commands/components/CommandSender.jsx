@@ -19,6 +19,7 @@ import LocationSearching from "@mui/icons-material/LocationSearching";
 import PowerSettingsNew from "@mui/icons-material/PowerSettingsNew";
 import ExpandMore from "@mui/icons-material/ExpandMore";
 import Modal from "../../common/components/v2/Modal";
+import ModalCommandConfirmation from "./ModalCommandConfirmation";
 import EmptyState from "../../common/components/v2/EmptyState";
 const quick = [
   ["engineStop", "Apagar Motor", "#E53935", StopCircleOutlined],
@@ -37,7 +38,6 @@ export default function CommandSender({
   const [tab, setTab] = useState(0),
     [raw, setRaw] = useState(""),
     [pending, setPending] = useState(null),
-    [confirmation, setConfirmation] = useState(""),
     [frequency, setFrequency] = useState("60"),
     [host, setHost] = useState(""),
     [port, setPort] = useState(""),
@@ -46,23 +46,22 @@ export default function CommandSender({
   const offline = devices.some((d) => d.status !== "online");
   const prepare = (payload) => {
     setPending(payload);
-    setConfirmation("");
   };
   if (!devices.length)
     return (
       <EmptyState
-        title="Selecciona un vehículo"
-        subtitle="Elige un vehículo de la lista para consultar acciones e historial."
+        title="Selecciona un vehÃ­culo"
+        subtitle="Elige un vehÃ­culo de la lista para consultar acciones e historial."
       />
     );
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
       <Alert severity="warning">
-        El apagado de motor es una acción crítica. Úselo con precaución.
+        El apagado de motor es una acciÃ³n crÃ­tica. Ãšselo con precauciÃ³n.
       </Alert>
       {admin && (
         <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-          <Tab label="Comandos Rápidos" />
+          <Tab label="Comandos RÃ¡pidos" />
           <Tab label="Personalizados" />
         </Tabs>
       )}
@@ -81,7 +80,7 @@ export default function CommandSender({
                 !supported(type)
                   ? "No soportado por este dispositivo en Traccar 6.15.3"
                   : offline
-                    ? "El vehículo está fuera de línea"
+                    ? "El vehÃ­culo estÃ¡ fuera de lÃ­nea"
                     : label
               }
             >
@@ -141,7 +140,7 @@ export default function CommandSender({
               Enviar por GPRS
             </Button>
             <Tooltip
-              title={textEnabled ? "Enviar SMS" : "SMS no está configurado"}
+              title={textEnabled ? "Enviar SMS" : "SMS no estÃ¡ configurado"}
             >
               <span>
                 <Button
@@ -205,7 +204,7 @@ export default function CommandSender({
             </Stack>
             <Tooltip title="Sin plantilla y unidad de velocidad validadas para este modelo">
               <span>
-                <TextField disabled label="Velocidad máxima (km/h)" />
+                <TextField disabled label="Velocidad mÃ¡xima (km/h)" />
                 <Button disabled>Aplicar</Button>
               </span>
             </Tooltip>
@@ -265,65 +264,16 @@ export default function CommandSender({
           />
         </Stack>
       </Modal>
-      <Modal
-        open={Boolean(pending)}
-        onClose={() => setPending(null)}
-        title={
-          pending?.type === "engineStop"
-            ? "Confirmar apagado de motor"
-            : "Confirmar comando"
-        }
-        actions={
-          <>
-            <Button onClick={() => setPending(null)}>Cancelar</Button>
-            <Button
-              variant="contained"
-              color={pending?.type === "engineStop" ? "error" : "primary"}
-              disabled={
-                pending?.type === "engineStop" && confirmation !== "CONFIRMAR"
-              }
-              onClick={() => {
-                onSend(pending);
-                setPending(null);
-              }}
-            >
-              Enviar comando
-            </Button>
-          </>
-        }
-      >
-        <Alert
-          severity={pending?.type === "engineStop" ? "error" : "warning"}
-          sx={{ mb: 2 }}
-        >
-          {devices.map((d) => d.name).join(", ")}.{" "}
-          {pending?.type === "engineStop"
-            ? "Escribe CONFIRMAR para autorizar el apagado."
-            : "Verifica el vehículo y la configuración antes de continuar."}
-        </Alert>
-        {pending?.type === "engineStop" ? (
-          <TextField
-            fullWidth
-            autoFocus
-            label="Escribe CONFIRMAR"
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-          />
-        ) : (
-          <Box
-            component="pre"
-            sx={{
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              p: 2,
-              bgcolor: "background.default",
-              borderRadius: 2,
-            }}
-          >
-            {JSON.stringify(pending, null, 2)}
-          </Box>
-        )}
-      </Modal>
+      <ModalCommandConfirmation
+        command={pending}
+        devices={devices}
+        disabled={disabled}
+        onCancel={() => setPending(null)}
+        onConfirm={async () => {
+          await onSend(pending);
+          setPending(null);
+        }}
+      />
     </Box>
   );
 }

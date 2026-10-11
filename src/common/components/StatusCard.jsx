@@ -1,3 +1,9 @@
+import ModalCommandConfirmation from "../../commands/components/ModalCommandConfirmation";
+import {
+  commandAcknowledgement,
+  COMMAND_SENT,
+  COMMAND_TIMEOUT,
+} from "../../commands/commandResult";
 import {
   lazy,
   Suspense,
@@ -290,6 +296,7 @@ const StatusCard = ({
   const [savedId, setSavedId] = useState(0);
   const [command, setCommand] = useState({});
   const [commandState, setCommandState] = useState(null);
+  const [confirmationPayload, setConfirmationPayload] = useState(null);
   const [messages, setMessages] = useState([]);
   const [toast, setToast] = useState(null);
   const events = useSelector((state) => state.events.items);
@@ -479,13 +486,16 @@ const StatusCard = ({
 
   const sendCommand = useCallback(
     async (payload, id, retries = 0) => {
-      await fetchOrThrow("/api/commands/send", {
+      const response = await fetchOrThrow("/api/commands/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...payload, deviceId: Number(deviceId) }),
       });
+      const saved = await response.json();
       setCommandState((current) =>
-        current?.id === id ? { ...current, retries, status: "sent" } : current,
+        current?.id === id
+          ? { ...current, historyId: saved.historyId, retries, status: "sent" }
+          : current,
       );
       updateMessage(id, { retries, status: "sent" });
     },
@@ -500,18 +510,24 @@ const StatusCard = ({
       updateMessage(id, { status });
       setToast({
         severity: status === "executed" ? "success" : "error",
-        message: t(status === "executed" ? "commandExecuted" : "commandFailed"),
+        message:
+          status === "executed"
+            ? t("commandExecuted")
+            : "El GPS no confirmó la ejecución del comando.",
       });
     },
     [t, updateMessage],
   );
 
-  const handleSend = useCatch(async () => {
-    let payload = command;
-    if (savedId) {
-      const response = await fetchOrThrow(`/api/commands/${savedId}`);
-      payload = await response.json();
-    }
+  const prepareSend = useCatch(async () => {
+    const payload = savedId
+      ? await (await fetchOrThrow(`/api/commands/${savedId}`)).json()
+      : command;
+    setConfirmationPayload(payload);
+  });
+
+  const handleSend = useCatch(async (payload) => {
+    setConfirmationPayload(null);
     const id = `${Date.now()}-${deviceId}`;
     const sentAt = Date.now();
     const expectedIgnition =
@@ -544,7 +560,7 @@ const StatusCard = ({
     setToast({ severity: "info", message: t("commandSending") });
     try {
       await sendCommand(payload, id);
-      setToast({ severity: "success", message: t("commandSent") });
+      setToast({ severity: "info", message: COMMAND_SENT });
     } catch (error) {
       completeCommand(id, "failed");
       throw error;
@@ -556,36 +572,31 @@ const StatusCard = ({
   useEffect(() => {
     if (!commandState || !["sending", "sent"].includes(commandState.status))
       return undefined;
-    const eventAcknowledged = events.some(
-      (event) =>
-        event.deviceId === Number(deviceId) &&
-        event.type === "commandResult" &&
-        Date.parse(event.eventTime) >= commandState.sentAt,
-    );
-    const attributeAcknowledged =
-      commandState.expectedIgnition != null &&
-      commandState.initialIgnition !== commandState.expectedIgnition &&
-      position?.attributes?.ignition === commandState.expectedIgnition;
-    if (eventAcknowledged || attributeAcknowledged) {
-      completeCommand(commandState.id, "executed");
+    const ack = events
+      .map((event) =>
+        commandAcknowledgement(event, deviceId, commandState.sentAt),
+      )
+      .find(Boolean);
+    const finish = (status) => {
+      completeCommand(
+        commandState.id,
+        status === "success" ? "executed" : "failed",
+      );
+      if (commandState.historyId)
+        fetchOrThrow(`/api/commands/history/${commandState.historyId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        }).catch(() => {});
+    };
+    if (ack) {
+      finish(ack);
       return undefined;
     }
-    const timeout = setTimeout(async () => {
-      if (commandState.retries >= 5) {
-        completeCommand(commandState.id, "failed");
-        return;
-      }
-      try {
-        await sendCommand(
-          commandState.payload,
-          commandState.id,
-          commandState.retries + 1,
-        );
-      } catch {
-        if (commandState.retries >= 4)
-          completeCommand(commandState.id, "failed");
-      }
-    }, 15000);
+    const timeout = setTimeout(
+      () => finish("failed"),
+      Math.max(0, COMMAND_TIMEOUT - (Date.now() - commandState.sentAt)),
+    );
     return () => clearTimeout(timeout);
   }, [commandState, completeCommand, deviceId, events, position, sendCommand]);
 
@@ -619,7 +630,7 @@ const StatusCard = ({
               <Tooltip title="Crear cuenta espejo">
                 <IconButton
                   size="small"
-                  aria-label="Crear cuenta espejo del vehículo"
+                  aria-label="Crear cuenta espejo del vehÃ­culo"
                   onClick={() => openMirrorShare([deviceId])}
                 >
                   <ShareOutlined fontSize="small" />
@@ -628,7 +639,7 @@ const StatusCard = ({
             )}
             <IconButton
               size="small"
-              aria-label="Más opciones del vehículo"
+              aria-label="MÃ¡s opciones del vehÃ­culo"
               onClick={(event) => setAnchorEl(event.currentTarget)}
               disabled={!position}
             >
@@ -672,8 +683,8 @@ const StatusCard = ({
                               target="_blank"
                               rel="noopener"
                             >
-                              {position.latitude.toFixed(6)}°,{" "}
-                              {position.longitude.toFixed(6)}°
+                              {position.latitude.toFixed(6)}Â°,{" "}
+                              {position.longitude.toFixed(6)}Â°
                             </Link>
                           ) : metric.custom != null ? (
                             metric.custom
@@ -698,7 +709,7 @@ const StatusCard = ({
                       />
                       <Button
                         variant="contained"
-                        onClick={handleSend}
+                        onClick={prepareSend}
                         disabled={disableActions || (!savedId && !command.type)}
                       >
                         {t("commandSend")}
@@ -728,7 +739,7 @@ const StatusCard = ({
                             <span className={classes.messageDetail}>
                               {message.label}
                               {message.retries
-                                ? ` · ${t("commandRetry")} ${message.retries}/5`
+                                ? ` Â· ${t("commandRetry")} ${message.retries}/5`
                                 : ""}
                             </span>
                             <span
@@ -748,6 +759,12 @@ const StatusCard = ({
           )}
         </Paper>
       </div>
+      <ModalCommandConfirmation
+        command={confirmationPayload}
+        devices={[device]}
+        onCancel={() => setConfirmationPayload(null)}
+        onConfirm={() => handleSend(confirmationPayload)}
+      />
       {position && (
         <Menu
           anchorEl={anchorEl}
