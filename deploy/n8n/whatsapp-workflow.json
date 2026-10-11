@@ -11,24 +11,18 @@
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "webhookId": "traccar"
     },
     {
       "parameters": {
-        "jsCode": "// Parse Event — VigilaTeh WhatsApp notifications\n// Input: webhook Traccar {event, device, position}\n// Output: {rawType, normalizedType, deviceId, deviceName, eventTime, label}\n\nconst raw = $input.first().json;\nconst data = raw.body ?? raw;   // webhook envuelve en .body; fallback por si viene directo\n\nconst event    = data.event    || {};\nconst device   = data.device   || {};\nconst position = data.position || {};\n\nconst rawType = event.type;\nconst eventTime = event.eventTime;\n\n// ---------- normalizeEventType ----------\nfunction normalizeEventType(rawType, event) {\n  // Ignición\n  if (rawType === 'ignitionOn')  return 'ignitionOn';\n  if (rawType === 'ignitionOff') return 'ignitionOff';\n\n  // commandResult → cut off / restore\n  if (rawType === 'commandResult') {\n    const result = String(event?.attributes?.result || '').toLowerCase();\n    if (result.includes('cut off')) return 'engineCutSent';\n    if (result.includes('restore')) return 'engineCutRestored';\n  }\n\n  // Estado de conexión\n  if (rawType === 'deviceOnline')  return 'deviceOnline';\n  if (rawType === 'deviceOffline') return 'deviceOffline';\n  if (rawType === 'deviceUnknown') return 'deviceUnknown';\n\n  // Todo lo demás se descarta\n  return null;\n}\n\nconst normalizedType = normalizeEventType(rawType, event);\n\n// ---------- Labels por evento ----------\nconst LABELS = {\n  ignitionOn:        '🟢 Ignición encendida',\n  ignitionOff:       '🔴 Ignición apagada',\n  engineCutSent:     '🛑 Paro de motor activado',\n  engineCutRestored: '✅ Motor restablecido',\n  deviceOnline:      '🟢 Equipo reconectado',\n  deviceOffline:     '🔴 Equipo desconectado',\n  deviceUnknown:     '⚠️ Equipo sin señal',\n};\n\nconst label = normalizedType ? (LABELS[normalizedType] || null) : null;\n\nreturn [{\n  json: {\n    rawType,\n    normalizedType,\n    deviceId:   device.id,\n    deviceName: device.name,\n    eventTime,\n    label,\n  }\n}];"
+        "jsCode": "// Parse Event — VigilaTeh WhatsApp notifications\n// Input: webhook Traccar {event, device, position}\n// Output: {rawType, normalizedType, deviceId, deviceName, eventTime, label}\n\nconst raw = $input.first().json;\nlet data = raw;\nfor (let i = 0; i < 10; i++) {\n  if (Array.isArray(data)) data = data[0];\n  else if (data && typeof data === \"object\" && data.body != null) data = data.body;\n  else break;\n}\ndata ||= {};   // webhook envuelve en .body; fallback por si viene directo\n\nconst event    = data.event    || {};\nconst device   = data.device   || {};\nconst position = data.position || {};\n\nconst rawType = event.type;\nconst eventTime = event.eventTime || position.fixTime || new Date().toISOString();\n\n// ---------- normalizeEventType ----------\nfunction normalizeEventType(rawType, event) {\n  // Ignición\n  if (rawType === 'ignitionOn')  return 'ignitionOn';\n  if (rawType === 'ignitionOff') return 'ignitionOff';\n\n  // commandResult → cut off / restore\n  if (rawType === 'commandResult') {\n    const result = String(event?.attributes?.result || '').toLowerCase();\n    if (/already|not |fail|error|invalid|denied/.test(result)) return null;\n    if (result.includes('cut off')) return 'engineCutSent';\n    if (result.includes('restore')) return 'engineCutRestored';\n  }\n\n  // Estado de conexión\n  if (rawType === 'deviceOnline')  return 'deviceOnline';\n  if (rawType === 'deviceOffline') return 'deviceOffline';\n  if (rawType === 'deviceUnknown') return 'deviceUnknown';\n\n  // Todo lo demás se descarta\n  return null;\n}\n\nconst normalizedType = normalizeEventType(rawType, event);\n\n// ---------- Labels por evento ----------\nconst LABELS = {\n  ignitionOn:        '🟢 Ignición encendida',\n  ignitionOff:       '🔴 Ignición apagada',\n  engineCutSent:     '🛑 Paro de motor activado',\n  engineCutRestored: '✅ Motor restablecido',\n  deviceOnline:      '🟢 Equipo reconectado',\n  deviceOffline:     '🔴 Equipo desconectado',\n  deviceUnknown:     '⚠️ Equipo sin señal',\n};\n\nconst label = normalizedType ? (LABELS[normalizedType] || null) : null;\n\nreturn [{\n  json: {\n    rawType,\n    normalizedType,\n    deviceId:   Number(event.deviceId ?? device.id ?? position.deviceId),\n    deviceName: device.name || 'Vehículo',\n    eventTime,\n    label,\n  }\n}];"
       },
       "id": "e4431ee3-4ffc-4f7f-a86c-e14d14a42d21",
       "name": "Parse Event",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        224,
-        0
-      ]
+      "position": [224, 0]
     },
     {
       "parameters": {
@@ -59,15 +53,12 @@
       "name": "Supported Event?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        448,
-        0
-      ]
+      "position": [448, 0]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, name, email, phone, attributes::jsonb AS attrs\nFROM tc_users\nWHERE COALESCE((attributes::jsonb->>'whatsappEnabled')::boolean, false) = true\n  AND NULLIF(attributes::jsonb->>'whatsappExpiresAt', '')::timestamptz > NOW()\n  AND COALESCE(attributes::jsonb->'whatsappDevices', '[]'::jsonb) @> to_jsonb(ARRAY[$1::integer])\n  AND phone IS NOT NULL\n  AND phone <> ''",
+        "query": "SELECT id, name, phone, attributes::jsonb AS attrs\nFROM tc_users\nWHERE attributes::jsonb->>'whatsappEnabled' = 'true'\n  AND CASE WHEN pg_input_is_valid(attributes::jsonb->>'whatsappExpiresAt', 'timestamptz')\n      THEN (attributes::jsonb->>'whatsappExpiresAt')::timestamptz > NOW() ELSE false END\n  AND phone IS NOT NULL AND phone <> ''\n  AND $1::integer > 0",
         "options": {
           "queryReplacement": "={{ $json.deviceId }}"
         }
@@ -76,10 +67,7 @@
       "name": "Get Recipients",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
-      "position": [
-        672,
-        0
-      ],
+      "position": [672, 0],
       "credentials": {
         "postgres": {
           "id": "ohi5rP7QjP7wqddz",
@@ -89,16 +77,13 @@
     },
     {
       "parameters": {
-        "jsCode": "const eventData = $('Parse Event').first().json;\n\nreturn $input.all().flatMap((item) => {\n  const user = item.json;\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') {\n    try { attrs = JSON.parse(attrs); } catch { return []; }\n  }\n  let subscribedEvents = attrs.whatsappEvents || [];\n  if (typeof subscribedEvents === 'string') {\n    try { subscribedEvents = JSON.parse(subscribedEvents); } catch { return []; }\n  }\n  if (!Array.isArray(subscribedEvents) || !subscribedEvents.includes(eventData.normalizedType)) return [];\n\n  let timeStr = eventData.eventTime;\n  try {\n    timeStr = new Date(eventData.eventTime).toLocaleString('es-MX', {\n      timeZone: 'America/Mexico_City',\n      day: '2-digit', month: '2-digit', year: 'numeric',\n      hour: '2-digit', minute: '2-digit'\n    });\n  } catch {}\n\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone: user.phone, message, userId: user.id, normalizedType: eventData.normalizedType } }];\n});"
+        "jsCode": "const eventData = $('Parse Event').first().json;\nconst array = (value) => {\n  if (typeof value === 'string') { try { value = JSON.parse(value); } catch { return []; } }\n  return Array.isArray(value) ? value : [];\n};\nreturn $input.all().flatMap(({ json: user }) => {\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') { try { attrs = JSON.parse(attrs); } catch { return []; } }\n  if (!array(attrs.whatsappEvents).includes(eventData.normalizedType)) return [];\n  if (!array(attrs.whatsappDevices).map(Number).includes(eventData.deviceId)) return [];\n  // Evolution requires country code and digits only; never change a destination silently.\n  let phone = String(user.phone || '').trim().replace(/[ ()+.-]/g, '');\n  if (/^\\d{10}$/.test(phone)) phone = '52' + phone;\n  if (!/^[1-9]\\d{7,14}$/.test(phone)) return [];\n  const timestamp = new Date(eventData.eventTime);\n  if (!Number.isFinite(timestamp.getTime())) return [];\n  const timeStr = timestamp.toLocaleString('es-MX', {\n    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric',\n    hour: '2-digit', minute: '2-digit'\n  });\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone, message, userId: user.id, normalizedType: eventData.normalizedType } }];\n});"
       },
       "id": "f7b52fed-12e2-457a-9ae7-26c6e64ab893",
       "name": "Filter + Build Messages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        880,
-        0
-      ]
+      "position": [880, 0]
     },
     {
       "parameters": {
@@ -129,10 +114,7 @@
       "name": "Has Recipients?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        1104,
-        0
-      ]
+      "position": [1104, 0]
     },
     {
       "parameters": {
@@ -142,10 +124,7 @@
       "name": "Loop Over Recipients",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
-      "position": [
-        1328,
-        0
-      ]
+      "position": [1328, 0]
     },
     {
       "parameters": {
@@ -173,10 +152,7 @@
       "name": "Send WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [
-        1552,
-        0
-      ]
+      "position": [1552, 0]
     }
   ],
   "pinData": {},
