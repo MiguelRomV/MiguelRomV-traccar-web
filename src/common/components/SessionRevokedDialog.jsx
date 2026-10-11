@@ -1,11 +1,6 @@
+import ResponsiveModal from "./v2/ResponsiveModal";
 import { useEffect, useState } from "react";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-} from "@mui/material";
+import { Button } from "@mui/material";
 import { eventName } from "../util/sessionRevocation";
 
 export default function SessionRevokedDialog() {
@@ -23,16 +18,19 @@ export default function SessionRevokedDialog() {
     };
   }, []);
   return (
-    <Dialog open={open} aria-labelledby="session-revoked-title">
-      <DialogTitle id="session-revoked-title">Sesión cerrada</DialogTitle>
-      <DialogContent>
-        Tu sesión fue cerrada desde otro dispositivo. Inicia sesión nuevamente.
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => window.location.assign("/login")}>
-          Iniciar sesión
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ResponsiveModal
+      open={open}
+      title="Sesión cerrada"
+      size="sm"
+      footer={
+        <>
+          <Button onClick={() => window.location.assign("/login")}>
+            Iniciar sesión
+          </Button>
+        </>
+      }
+    >
+      Tu sesión fue cerrada desde otro dispositivo. Inicia sesión nuevamente.
+    </ResponsiveModal>
   );
 }

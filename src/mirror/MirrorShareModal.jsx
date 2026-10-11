@@ -90,12 +90,28 @@ function MirrorForm({ initial, devices, groups, onClose }) {
       onClose={busy ? undefined : onClose}
       title="Cuentas Espejo y Enlaces Temporales"
       size="xl"
+      footer={
+        <>
+          <Button disabled={busy} onClick={onClose}>
+            Cerrar
+          </Button>
+          <Button
+            variant="contained"
+            disabled={
+              busy || !name.trim() || (!vehicleIds.length && !groupIds.length)
+            }
+            onClick={generate}
+          >
+            {busy ? "Generando…" : "Generar enlace"}
+          </Button>
+        </>
+      }
     >
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: {
-            xs: "1fr",
+            xs: "minmax(0,1fr)",
             lg: "minmax(0,1fr) minmax(0,1.2fr)",
           },
           gap: 4,
@@ -214,15 +230,6 @@ function MirrorForm({ initial, devices, groups, onClose }) {
           <Typography variant="caption">
             Los enlaces espejo nunca permiten comandos ni cambios en vehículos.
           </Typography>
-          <Button
-            variant="contained"
-            disabled={
-              busy || !name.trim() || (!vehicleIds.length && !groupIds.length)
-            }
-            onClick={generate}
-          >
-            GENERAR Y COMPARTIR ENLACE
-          </Button>
           {result && (
             <Alert severity="success">
               <Stack spacing={1}>
@@ -268,7 +275,6 @@ function MirrorForm({ initial, devices, groups, onClose }) {
               </Stack>
             </Alert>
           )}
-          <Button onClick={onClose}>Cerrar</Button>
         </Stack>
         <MirrorHistory version={result?.id} />
       </Box>

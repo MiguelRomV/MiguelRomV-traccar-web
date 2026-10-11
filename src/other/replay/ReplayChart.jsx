@@ -1,4 +1,4 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Typography, useMediaQuery } from "@mui/material";
 import { useMemo } from "react";
 import {
   Area,
@@ -37,6 +37,8 @@ export default function ReplayChart({
   items,
   onSelect,
 }) {
+  const mobile = useMediaQuery("(max-width: 899px)");
+  const shortScreen = useMediaQuery("(max-height: 750px)");
   const chart = useMemo(
     () => buildChartData(positions, variable),
     [positions, variable],
@@ -82,7 +84,7 @@ export default function ReplayChart({
   return (
     <Box
       sx={{
-        height: "100%",
+        height: mobile ? "auto" : "100%",
         minHeight: 180,
         display: "flex",
         flexDirection: "column",
@@ -90,7 +92,7 @@ export default function ReplayChart({
     >
       <Box
         sx={{
-          display: "flex",
+          display: mobile ? "contents" : "flex",
           flexWrap: "wrap",
           gap: 1.5,
           px: 2,
@@ -102,7 +104,7 @@ export default function ReplayChart({
         <Typography
           data-testid="chart-current"
           variant="caption"
-          sx={{ fontWeight: 700 }}
+          sx={{ fontWeight: 700, flexShrink: 0, px: mobile ? 2 : 0, order: 0 }}
         >
           {label}:{" "}
           {variable === "ignition"
@@ -122,6 +124,10 @@ export default function ReplayChart({
             flexWrap: "wrap",
             fontSize: 12,
             fontVariantNumeric: "tabular-nums",
+            order: mobile ? 2 : undefined,
+            px: mobile ? 2 : 0,
+            pb: mobile ? 1 : 0,
+            flexShrink: 0,
           }}
         >
           {variable === "altitude" ? (
@@ -166,10 +172,20 @@ export default function ReplayChart({
           )}
         </Box>
       </Box>
-      <ResponsiveContainer width="100%" height="100%" minHeight={140}>
+      <ResponsiveContainer
+        width="100%"
+        height={mobile ? (shortScreen ? 140 : 180) : "100%"}
+        minHeight={140}
+        style={{ order: mobile ? 1 : undefined, flexShrink: 0 }}
+      >
         <AreaChart
           data={data}
-          margin={{ top: 26, right: 64, left: 12, bottom: 8 }}
+          margin={{
+            top: mobile ? 18 : 26,
+            right: mobile ? 48 : 64,
+            left: mobile ? 0 : 12,
+            bottom: mobile ? 4 : 8,
+          }}
           onClick={(state) => {
             if (state?.activeLabel != null) onSelect(Number(state.activeLabel));
           }}
@@ -186,8 +202,8 @@ export default function ReplayChart({
             type="number"
             domain={["dataMin", "dataMax"]}
             minTickGap={60}
-            tickMargin={18}
-            height={44}
+            tickMargin={mobile ? 8 : 18}
+            height={mobile ? 32 : 44}
             tickFormatter={(v) =>
               new Date(v).toLocaleString([], {
                 month: "short",
@@ -199,7 +215,7 @@ export default function ReplayChart({
             tick={{ fontSize: 11 }}
           />
           <YAxis
-            width={70}
+            width={mobile ? 62 : 70}
             domain={domain}
             allowDataOverflow
             tickFormatter={(value) =>
@@ -281,6 +297,7 @@ export default function ReplayChart({
           borderRadius: 1,
           position: "relative",
           flexShrink: 0,
+          order: mobile ? 3 : undefined,
         }}
       >
         {bands.map((item) => (
@@ -313,7 +330,12 @@ export default function ReplayChart({
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ pl: "60px", pt: 0.5 }}
+        sx={{
+          pl: "60px",
+          pt: 0.5,
+          order: mobile ? 4 : undefined,
+          flexShrink: 0,
+        }}
       >
         En ruta · Detenido · Ignición · Haz clic en el gráfico para ir a ese
         momento
