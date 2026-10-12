@@ -5,6 +5,7 @@ import { vehicleDataUrl, normalizeVehicleSize } from "../map/core/vehicleIcons";
 import { colors } from "../common/theme/v2/tokens";
 import { mirrorMapStyle, mirrorTileRequest } from "./mapStyle";
 import "maplibre-gl/dist/maplibre-gl.css";
+import MapControlStyles from "../map/control/MapControlStyles";
 export default function MirrorMap({ devices, track = [], current }) {
   const containerRef = useRef(null),
     mapRef = useRef(null);
@@ -98,10 +99,14 @@ export default function MirrorMap({ devices, track = [], current }) {
     };
   }, [devices, track, current, style]);
   return (
-    <div
-      ref={containerRef}
-      aria-label="Mapa del enlace espejo"
-      style={{ width: "100%", height: "100%", minHeight: 0 }}
-    />
+    <>
+      <MapControlStyles />
+      <div
+        ref={containerRef}
+        className="vigila-map-controls"
+        aria-label="Mapa del enlace espejo"
+        style={{ width: "100%", height: "100%", minHeight: 0 }}
+      />
+    </>
   );
 }

@@ -1,4 +1,6 @@
-import { IconButton, Paper, Tooltip } from "@mui/material";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { IconButton, Paper, Tooltip, useTheme } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import FullscreenOutlinedIcon from "@mui/icons-material/FullscreenOutlined";
@@ -8,19 +10,25 @@ import LabelOutlinedIcon from "@mui/icons-material/LabelOutlined";
 import TrafficOutlinedIcon from "@mui/icons-material/TrafficOutlined";
 import { useTranslation } from "../../common/components/LocalizationProvider";
 import { map } from "../core/MapView";
+import { colors, radii, shadows } from "../../common/theme/v2/tokens";
+import { mapControlButtonStyles } from "./MapControlStyles";
 
-const useStyles = makeStyles()((theme) => ({
+const useStyles = makeStyles()(() => ({
   root: {
-    position: "fixed",
-    top: theme.spacing(11),
-    right: theme.spacing(1.25),
-    zIndex: 2,
     display: "flex",
     flexDirection: "column",
-    overflow: "hidden",
+    gap: 4,
+    padding: 4,
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+    boxShadow: shadows.md,
+    "@media (max-width:767px)": {
+      display: "grid",
+      gridTemplateColumns: "repeat(2, 44px)",
+    },
   },
-  button: { borderRadius: 0, color: "#4B5563" },
-  active: { color: theme.palette.primary.main, backgroundColor: "#E6F0FA" },
+  button: mapControlButtonStyles,
+  active: { color: colors.primary, backgroundColor: colors.selected },
 }));
 
 const MapActionToolbar = ({
@@ -36,6 +44,20 @@ const MapActionToolbar = ({
 }) => {
   const { classes } = useStyles();
   const t = useTranslation();
+  const theme = useTheme();
+  const [container] = useState(() => document.createElement("div"));
+  useEffect(() => {
+    container.className = "maplibregl-ctrl vigila-action-controls";
+    const control = {
+      onAdd: () => container,
+      onRemove: () => container.remove(),
+    };
+    map.addControl(
+      control,
+      theme.direction === "rtl" ? "top-left" : "top-right",
+    );
+    return () => map.removeControl(control);
+  }, [container, theme.direction]);
   const fullscreen = () => {
     if (document.fullscreenElement) {
       document.exitFullscreen();
@@ -84,20 +106,31 @@ const MapActionToolbar = ({
     },
   ];
 
-  return (
-    <Paper className={classes.root} elevation={3}>
+  return createPortal(
+    <Paper
+      className={classes.root}
+      elevation={0}
+      component="div"
+      role="group"
+      aria-label="Controles del mapa"
+    >
       {items.map(({ title, Icon, action, active, disabled }) => (
         <Tooltip key={title} title={title} placement="left">
-          <IconButton
-            className={`${classes.button} ${active ? classes.active : ""}`}
-            onClick={action}
-            disabled={disabled}
-          >
-            <Icon />
-          </IconButton>
+          <span>
+            <IconButton
+              className={`${classes.button} ${active ? classes.active : ""}`}
+              aria-label={title}
+              aria-pressed={typeof active === "boolean" ? active : undefined}
+              onClick={action}
+              disabled={disabled}
+            >
+              <Icon />
+            </IconButton>
+          </span>
         </Tooltip>
       ))}
-    </Paper>
+    </Paper>,
+    container,
   );
 };
 

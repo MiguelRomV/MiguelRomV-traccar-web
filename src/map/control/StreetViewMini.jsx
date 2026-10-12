@@ -3,6 +3,7 @@ import { IconButton, Paper, Typography } from "@mui/material";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { makeStyles } from "tss-react/mui";
+import { shadows, radii } from "../../common/theme/v2/tokens";
 import { useTranslation } from "../../common/components/LocalizationProvider";
 
 const useStyles = makeStyles()((theme) => ({
@@ -13,8 +14,8 @@ const useStyles = makeStyles()((theme) => ({
     zIndex: 3,
     width: 280,
     overflow: "hidden",
-    borderRadius: 8,
-    boxShadow: theme.shadows[4],
+    borderRadius: radii.card,
+    boxShadow: shadows.md,
     pointerEvents: "auto",
     [theme.breakpoints.down("md")]: {
       right: theme.spacing(1),
@@ -23,7 +24,7 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   header: {
-    height: 36,
+    minHeight: 44,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
@@ -92,7 +93,7 @@ const StreetViewMini = ({ position }) => {
           Street View
         </Typography>
         <IconButton
-          size="small"
+          sx={{ minWidth: 44, minHeight: 44 }}
           aria-label={
             expanded ? "Contraer Street View" : "Expandir Street View"
           }

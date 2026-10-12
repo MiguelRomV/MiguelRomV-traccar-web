@@ -11,6 +11,7 @@ import {
   Box,
 } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
+import { mapControlButtonStyles } from "./MapControlStyles";
 import { createRoot } from "react-dom/client";
 import TravelExploreIcon from "@mui/icons-material/TravelExplore";
 import { map } from "../core/MapView";
@@ -20,11 +21,12 @@ import { useTranslation } from "../../common/components/LocalizationProvider";
 
 const useStyles = makeStyles()((theme) => ({
   button: {
+    ...mapControlButtonStyles,
     "&&": {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      color: "#333",
+      color: "inherit",
     },
   },
   panel: {
@@ -87,6 +89,8 @@ const MapGeocoder = () => {
         element.className = "maplibregl-ctrl maplibregl-ctrl-group";
         const button = document.createElement("button");
         button.type = "button";
+        button.title = t("sharedSearch");
+        button.setAttribute("aria-label", t("sharedSearch"));
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => setAnchorEl(button);
         element.appendChild(button);
@@ -104,7 +108,7 @@ const MapGeocoder = () => {
       theme.direction === "rtl" ? "top-left" : "top-right",
     );
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button]);
+  }, [theme.direction, classes.button, t]);
 
   const onSelect = (feature) => {
     const [minX, minY, maxX, maxY] = feature.bbox;

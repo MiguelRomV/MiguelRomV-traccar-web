@@ -239,7 +239,7 @@ Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-be
 | --- | --- |
 | 1 Inventario | Completado; capturas y checks adjuntos |
 | 2 Navegación móvil | Completada |
-| 3 Controles mapa | Pendiente |
+| 3 Controles mapa | Completada |
 | 4 P1 y auditoría por secciones | Pendiente |
 | 5 Guía | Pendiente |
 | 6 Deploy | Pendiente |
@@ -248,3 +248,10 @@ Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-be
 ## Parte 2 — Navegación compartida
 
 navigationIcons.jsx es la única fuente de glifos y rutas de navegación, incluyendo logout. SideNav y BottomMenu usan NavigationIcon: 20px desktop,24px móvil, azul #1E88FF activo y gris #64748B inactivo. Route se normalizó a RouteOutlined. Ambos soportes usan superficie blanca y selección #EBF4FF para conservar los mismos colores con contraste; el fondo oscuro anterior del sidebar cambió a la superficie v2. Los textos activos son oscuros para legibilidad. No se dibujaron variantes innecesarias ni se alteró el catálogo de vehículos. Accesibilidad: aria-current=page y glifos decorativos ocultos al lector de pantalla. Se conservan rutas, permisos de admin, etiquetas traducidas y barra móvil con scroll horizontal.
+
+
+## Parte 3 — Controles v2
+
+MapControlStyles aplica tokens v2 con alcance .vigila-map-controls a mapa principal, Replay, mini-mapas que usan MapView y espejo. Botones40px desktop,44px móvil; radio8 interno/12 del grupo; sombra shadows.md; espaciado4; hover gris, pressed azul y focus visible. Zoom, brújula y geolocalización mantienen handlers nativos y usan máscaras SVG de trazo1.5; no se modifican funcionalidades. Capas y notificaciones usan variantes outlined. Street View normaliza sombra, radio y objetivo táctil44px.
+
+Se encontró solapamiento estructural: MapActionToolbar era fixed independiente del stack nativo. Ahora un portal React conserva contexto y eventos, pero se integra como control MapLibre; el stack determina su posición. En375px los controles derechos usan dos columnas y el toolbar tres filas para caber sin taparse. El reordenamiento conserva todos los botones existentes, incluidos tráfico deshabilitado si no hay proveedor, etiquetas, rutas y geocercas. No se inventaron controles nuevos. MapScale/attribution son información y mantienen su presentación nativa.

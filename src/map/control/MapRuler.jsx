@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { useTheme } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
+import { mapControlButtonStyles } from "./MapControlStyles";
 import StraightenIcon from "@mui/icons-material/Straighten";
 import { map } from "../core/MapView";
 import { findFonts, toMapCoordinates } from "../core/mapUtil";
@@ -12,14 +13,15 @@ import { useTranslation } from "../../common/components/LocalizationProvider";
 
 const useStyles = makeStyles()(() => ({
   button: {
+    ...mapControlButtonStyles,
     "&&": {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      color: "#333",
+      color: "inherit",
     },
     "&.active": {
-      backgroundColor: "#e6e6e6",
+      backgroundColor: "#EBF4FF",
       borderRadius: "inherit",
     },
   },
@@ -119,6 +121,7 @@ const MapRuler = ({ positions, onActiveChange }) => {
     const toggle = () => {
       active = !active;
       button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
       onActiveChangeRef.current(active);
       if (active) {
         map.on("click", onClick);
@@ -138,6 +141,8 @@ const MapRuler = ({ positions, onActiveChange }) => {
         button = document.createElement("button");
         button.type = "button";
         button.title = t("sharedDistance");
+        button.setAttribute("aria-label", t("sharedDistance"));
+        button.setAttribute("aria-pressed", "false");
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = toggle;
         container.appendChild(button);

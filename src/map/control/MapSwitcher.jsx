@@ -10,8 +10,9 @@ import {
   Divider,
 } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
+import { mapControlButtonStyles } from "./MapControlStyles";
 import { createRoot } from "react-dom/client";
-import LayersIcon from "@mui/icons-material/Layers";
+import LayersIcon from "@mui/icons-material/LayersOutlined";
 import TuneIcon from "@mui/icons-material/Tune";
 import { map } from "../core/MapView";
 import usePersistedState from "../../common/util/usePersistedState";
@@ -45,11 +46,12 @@ const applyVisibility = (hidden) => {
 
 const useStyles = makeStyles()(() => ({
   button: {
+    ...mapControlButtonStyles,
     "&&": {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      color: "#333",
+      color: "inherit",
     },
   },
 }));
@@ -88,6 +90,9 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
         element.className = "maplibregl-ctrl maplibregl-ctrl-group";
         const button = document.createElement("button");
         button.type = "button";
+        button.title = t("mapLayer");
+        button.setAttribute("aria-label", t("mapLayer"));
+        button.setAttribute("aria-haspopup", "menu");
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => setAnchorEl(button);
         element.appendChild(button);
@@ -105,7 +110,7 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
       theme.direction === "rtl" ? "top-left" : "top-right",
     );
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button]);
+  }, [theme.direction, classes.button, t]);
 
   return (
     <Menu

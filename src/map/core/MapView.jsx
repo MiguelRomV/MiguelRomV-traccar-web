@@ -6,6 +6,7 @@ import { Protocol } from "pmtiles";
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from "react";
 import { useTheme } from "@mui/material";
 import MapSwitcher from "../control/MapSwitcher";
+import MapControlStyles from "../control/MapControlStyles";
 import {
   useAttributePreference,
   usePreference,
@@ -16,6 +17,7 @@ import useMapStyles from "./useMapStyles";
 import { useAsyncTask } from "../../reactHelper";
 
 const element = document.createElement("div");
+element.className = "vigila-map-controls";
 element.style.width = "100%";
 element.style.height = "100%";
 element.style.boxSizing = "initial";
@@ -161,6 +163,7 @@ const MapView = ({ children, styleId }) => {
 
   return (
     <div style={{ width: "100%", height: "100%" }} ref={containerRef}>
+      <MapControlStyles />
       {!styleId && (
         <MapSwitcher
           styles={styles}
