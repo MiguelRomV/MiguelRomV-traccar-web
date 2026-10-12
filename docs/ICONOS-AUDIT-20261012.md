@@ -238,8 +238,13 @@ Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-be
 | Parte | Estado |
 | --- | --- |
 | 1 Inventario | Completado; capturas y checks adjuntos |
-| 2 Navegación móvil | Pendiente |
+| 2 Navegación móvil | Completada |
 | 3 Controles mapa | Pendiente |
 | 4 P1 y auditoría por secciones | Pendiente |
 | 5 Guía | Pendiente |
 | 6 Deploy | Pendiente |
+
+
+## Parte 2 — Navegación compartida
+
+navigationIcons.jsx es la única fuente de glifos y rutas de navegación, incluyendo logout. SideNav y BottomMenu usan NavigationIcon: 20px desktop,24px móvil, azul #1E88FF activo y gris #64748B inactivo. Route se normalizó a RouteOutlined. Ambos soportes usan superficie blanca y selección #EBF4FF para conservar los mismos colores con contraste; el fondo oscuro anterior del sidebar cambió a la superficie v2. Los textos activos son oscuros para legibilidad. No se dibujaron variantes innecesarias ni se alteró el catálogo de vehículos. Accesibilidad: aria-current=page y glifos decorativos ocultos al lector de pantalla. Se conservan rutas, permisos de admin, etiquetas traducidas y barra móvil con scroll horizontal.

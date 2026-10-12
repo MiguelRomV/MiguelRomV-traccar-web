@@ -1,9 +1,10 @@
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import { useTranslation } from "./LocalizationProvider";
-import { logout, navigationItems } from "./SideNav";
+import { logout } from "./SideNav";
+import NavigationIcon, { navigationItems } from "./navigationIcons";
+import { colors } from "../theme/v2/tokens";
 
 const BottomMenu = () => {
   const navigate = useNavigate();
@@ -20,14 +21,30 @@ const BottomMenu = () => {
     <Paper square elevation={3}>
       <BottomNavigation
         value={current || false}
+        aria-label={t("sharedMenu")}
         showLabels
         sx={{
+          bgcolor: colors.surface,
           overflowX: "auto",
           justifyContent: "flex-start",
           "& .MuiBottomNavigationAction-root": {
+            color: colors.muted,
+            minHeight: 56,
             minWidth: 72,
             flex: "0 0 72px",
           },
+          "& .MuiBottomNavigationAction-root.Mui-selected": {
+            color: colors.text,
+            bgcolor: colors.selected,
+          },
+          "& .MuiBottomNavigationAction-root:hover": {
+            bgcolor: colors.background,
+          },
+          "& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected":
+            {
+              fontSize: 10.5,
+              lineHeight: 1.1,
+            },
         }}
       >
         {navigationItems
@@ -36,13 +53,18 @@ const BottomMenu = () => {
               !["billing", "video"].includes(item.value) || user.administrator,
           )
           .map((item) => {
-            const Icon = item.icon;
             return (
               <BottomNavigationAction
                 key={item.value}
                 value={item.value}
                 label={t(item.label)}
-                icon={<Icon />}
+                aria-current={current === item.value ? "page" : undefined}
+                icon={
+                  <NavigationIcon
+                    name={item.value}
+                    active={current === item.value}
+                  />
+                }
                 onClick={() => navigate(item.href)}
               />
             );
@@ -50,7 +72,7 @@ const BottomMenu = () => {
         <BottomNavigationAction
           value="logout"
           label={t("loginLogout")}
-          icon={<LogoutOutlinedIcon />}
+          icon={<NavigationIcon name="logout" />}
           onClick={() => logout(user, dispatch, navigate)}
         />
       </BottomNavigation>

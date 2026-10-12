@@ -2,60 +2,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Badge, IconButton, Tooltip, Typography } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
-import RouteIcon from "@mui/icons-material/Route";
-import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
-import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
-import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
-import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
-import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
 import { sessionActions } from "../../store";
 import { nativePostMessage } from "./NativeInterface";
 import { useTranslation } from "./LocalizationProvider";
 import logo from "../../resources/images/logo-vigilateh.png";
-
-export const navigationItems = [
-  { value: "map", href: "/", label: "mapTitle", icon: MapOutlinedIcon },
-  { value: "replay", href: "/replay", label: "reportReplay", icon: RouteIcon },
-  {
-    value: "notifications",
-    href: "/notifications",
-    label: "vehicleNotificationsTitle",
-    icon: NotificationsNoneOutlinedIcon,
-  },
-  {
-    value: "reports",
-    href: "/reports",
-    label: "reportTitle",
-    icon: AssessmentOutlinedIcon,
-  },
-  {
-    value: "commands",
-    href: "/commands",
-    label: "navigationCommands",
-    icon: SendOutlinedIcon,
-  },
-  {
-    value: "settings",
-    href: "/settings",
-    label: "settingsTitle",
-    icon: TuneOutlinedIcon,
-  },
-  {
-    value: "billing",
-    href: "/billing",
-    label: "navigationBilling",
-    icon: AccountBalanceWalletOutlinedIcon,
-  },
-  {
-    value: "video",
-    href: "/video",
-    label: "navigationVideo",
-    icon: VideocamOutlined,
-  },
-];
+import NavigationIcon, { navigationItems } from "./navigationIcons";
+import { colors, shadows } from "../theme/v2/tokens";
 
 export const logout = async (user, dispatch, navigate) => {
   const notificationToken = window.localStorage.getItem("notificationToken");
@@ -95,16 +47,16 @@ const useStyles = makeStyles()((theme) => ({
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    backgroundColor: "#30343A",
-    color: "#FFFFFF",
-    boxShadow: "2px 0 8px rgba(15, 23, 42, 0.16)",
+    backgroundColor: colors.surface,
+    color: colors.text,
+    boxShadow: shadows.md,
   },
   logoWrap: {
     width: "100%",
     height: 66,
     display: "grid",
     placeItems: "center",
-    borderBottom: "1px solid rgba(255,255,255,.1)",
+    borderBottom: "1px solid #E2E8F0",
   },
   logo: { width: 42, height: 42, objectFit: "contain" },
   items: { width: "100%", flex: 1, paddingTop: theme.spacing(0.5) },
@@ -116,12 +68,12 @@ const useStyles = makeStyles()((theme) => ({
     justifyContent: "center",
     gap: 2,
     borderRadius: 0,
-    color: "rgba(255,255,255,.78)",
-    "&:hover": { color: "#FFFFFF", backgroundColor: "rgba(255,255,255,.08)" },
+    color: colors.muted,
+    "&:hover": { color: colors.text, backgroundColor: colors.background },
   },
-  active: { color: "#FFFFFF", backgroundColor: "#0A76C4" },
+  active: { color: colors.text, backgroundColor: colors.selected },
   label: { fontSize: 9.5, lineHeight: 1.1 },
-  logout: { borderTop: "1px solid rgba(255,255,255,.1)" },
+  logout: { borderTop: "1px solid #E2E8F0" },
 }));
 
 const SideNav = () => {
@@ -149,11 +101,11 @@ const SideNav = () => {
               !["billing", "video"].includes(item.value) || user.administrator,
           )
           .map((item) => {
-            const Icon = item.icon;
             return (
               <Tooltip key={item.value} title={t(item.label)} placement="right">
                 <IconButton
                   className={`${classes.item} ${selected(item) ? classes.active : ""}`}
+                  aria-current={selected(item) ? "page" : undefined}
                   onClick={() => navigate(item.href)}
                 >
                   {item.value === "map" ? (
@@ -162,10 +114,18 @@ const SideNav = () => {
                       variant="dot"
                       invisible={socket !== false}
                     >
-                      <Icon fontSize="small" />
+                      <NavigationIcon
+                        name={item.value}
+                        active={selected(item)}
+                        size={20}
+                      />
                     </Badge>
                   ) : (
-                    <Icon fontSize="small" />
+                    <NavigationIcon
+                      name={item.value}
+                      active={selected(item)}
+                      size={20}
+                    />
                   )}
                   <Typography component="span" className={classes.label}>
                     {t(item.label)}
@@ -180,7 +140,7 @@ const SideNav = () => {
           className={`${classes.item} ${classes.logout}`}
           onClick={() => logout(user, dispatch, navigate)}
         >
-          <LogoutOutlinedIcon fontSize="small" />
+          <NavigationIcon name="logout" size={20} />
           <Typography component="span" className={classes.label}>
             {t("loginLogout")}
           </Typography>
