@@ -1,0 +1,245 @@
+# Auditoría de iconos — VigilaTeh
+
+Fecha: 2026-10-12. Rama refactor-v2-integral. Demo excluida.
+
+## Parte 1 — Inventario inicial
+
+96 archivos de componentes importan @mui/icons-material; 235 declaraciones/importaciones detectadas.
+
+### Iconos más usados
+
+| Icono | Archivos/importaciones |
+| --- | --- |
+| ExpandMore | 26 |
+| Add | 11 |
+| Delete | 10 |
+| Close | 8 |
+| Edit | 7 |
+| LocationSearching | 6 |
+| Search | 4 |
+| GpsFixed | 4 |
+| Route | 4 |
+| EditOutlined | 3 |
+| Link | 3 |
+| WarningAmberOutlined | 3 |
+| RouteOutlined | 3 |
+| ArrowBack | 2 |
+| AccountBalanceWalletOutlined | 2 |
+| CheckCircleOutlined | 2 |
+| Cached | 2 |
+| ContentCopy | 2 |
+| StopCircleOutlined | 2 |
+| RestartAlt | 2 |
+| PowerSettingsNew | 2 |
+| LogoutOutlined | 2 |
+| Menu | 2 |
+| ChevronRight | 2 |
+| Visibility | 2 |
+
+### Archivos completos y líneas de importación
+
+- `src/_archived/crm/ClientDetail.jsx`: 17 Delete, 18 EditOutlined.
+- `src/_archived/crm/ClientList.jsx`: 13 Add, 14 Search.
+- `src/_archived/crm/CrmPage.jsx`: 12 ViewKanban, 13 ConfirmationNumber, 14 NotificationsActive, 15 ReceiptLong.
+- `src/_archived/crm/DealsBoard.jsx`: 11 ArrowBack.
+- `src/_archived/crm/RemindersPage.jsx`: 23 Add, 24 Delete, 25 Edit.
+- `src/_archived/crm/tabs/DealsTab.jsx`: 20 Add, 21 Delete, 22 Edit.
+- `src/_archived/crm/tabs/InvoicesTab.jsx`: 20 Add, 21 Delete, 22 Edit.
+- `src/_archived/crm/tabs/MessagesTab.jsx`: 12 Sync.
+- `src/_archived/crm/tabs/TicketsTab.jsx`: 20 Add, 21 Delete, 22 Edit.
+- `src/_archived/pages/BillingPage.jsx`: 3 AccountBalanceWalletOutlined.
+- `src/_archived/reports/CombinedReportPage.jsx`: 11 GpsFixed, 12 LocationSearching.
+- `src/_archived/reports/LogsPage.jsx`: 14 CheckCircleOutlined, 15 HelpOutlined.
+- `src/_archived/reports/PositionsReportPage.jsx`: 11 GpsFixed, 12 LocationSearching.
+- `src/_archived/reports/ScheduledPage.jsx`: 12 Delete.
+- `src/_archived/reports/StopReportPage.jsx`: 13 GpsFixed, 14 LocationSearching.
+- `src/_archived/settings-old/AccumulatorsPage.jsx`: 13 ExpandMore.
+- `src/_archived/settings-old/AnnouncementPage.jsx`: 12 ExpandMore.
+- `src/_archived/settings-old/CalendarPage.jsx`: 15 ExpandMore.
+- `src/_archived/settings-old/CommandDevicePage.jsx`: 11 ExpandMore.
+- `src/_archived/settings-old/CommandGroupPage.jsx`: 19 ExpandMore.
+- `src/_archived/settings-old/CommandPage.jsx`: 9 ExpandMore.
+- `src/_archived/settings-old/ComputedAttributePage.jsx`: 17 ExpandMore.
+- `src/_archived/settings-old/DeviceConnectionsPage.jsx`: 9 ExpandMore.
+- `src/_archived/settings-old/DevicePage.jsx`: 13 ExpandMore.
+- `src/_archived/settings-old/DevicesPage.jsx`: 15 Link.
+- `src/_archived/settings-old/DriverPage.jsx`: 9 ExpandMore.
+- `src/_archived/settings-old/GeofencePage.jsx`: 12 ExpandMore.
+- `src/_archived/settings-old/GroupConnectionsPage.jsx`: 9 ExpandMore.
+- `src/_archived/settings-old/GroupPage.jsx`: 11 ExpandMore.
+- `src/_archived/settings-old/GroupsPage.jsx`: 11 Link, 12 Publish, 13 Share.
+- `src/_archived/settings-old/MaintenancePage.jsx`: 14 ExpandMore.
+- `src/_archived/settings-old/NotificationPage.jsx`: 14 ExpandMore.
+- `src/_archived/settings-old/PreferencesPage.jsx`: 26 ExpandMore, 27 Cached, 28 ContentCopy.
+- `src/_archived/settings-old/ServerPage.jsx`: 18 ExpandMore.
+- `src/_archived/settings-old/SharePage.jsx`: 14 ExpandMore.
+- `src/_archived/settings-old/UserConnectionsPage.jsx`: 9 ExpandMore.
+- `src/_archived/settings-old/UserPage.jsx`: 24 ExpandMore, 25 DeleteForever, 26 Cached, 27 Close.
+- `src/_archived/settings-old/UsersPage.jsx`: 22 Login, 23 Link.
+- `src/billing/KillSwitchDialog.jsx`: 3 WarningAmberOutlined, 4 CheckCircleOutlined.
+- `src/chat/ChatPage.jsx`: 1 Chat.
+- `src/commands/components/CommandSender.jsx`: 16 StopCircleOutlined, 17 RestartAlt, 18 LocationSearching, 19 PowerSettingsNew, 20 ExpandMore.
+- `src/commands/components/ModalCommandConfirmation.jsx`: 3 RestartAlt, 4 StopCircleOutlined.
+- `src/common/components/BackIcon.jsx`: 2 ArrowBack, 3 ArrowForward.
+- `src/common/components/BottomMenu.jsx`: 4 LogoutOutlined.
+- `src/common/components/FileInput.jsx`: 5 Close.
+- `src/common/components/FloatingMenu.jsx`: 3 Add.
+- `src/common/components/NavBar.jsx`: 2 Menu.
+- `src/common/components/PageLayout.jsx`: 14 ChevronLeft, 15 ChevronRight, 16 Menu.
+- `src/common/components/PasswordField.jsx`: 3 Visibility, 4 VisibilityOff.
+- `src/common/components/SideNav.jsx`: 5 Route, 6 MapOutlined, 7 TuneOutlined, 8 NotificationsNoneOutlined, 9 SendOutlined, 10 AssessmentOutlined, 11 AccountBalanceWalletOutlined, 12 LogoutOutlined, 13 VideocamOutlined.
+- `src/common/components/SplitButton.jsx`: 3 ArrowDropDown.
+- `src/common/components/StatusCard.jsx`: 33 Close, 34 ShareOutlined, 36 ExpandMore, 37 ExpandLess, 38 MoreHoriz, 39 Route, 40 Edit, 41 Delete, 42 PowerSettingsNew, 43 Speed, 44 RouteOutlined, 45 TerrainOutlined, 46 ScheduleOutlined, 47 UpdateOutlined, 48 ExploreOutlined, 49 LocationOnOutlined, 50 WarningAmberOutlined, 51 BatteryChargingFullOutlined, 52 BatteryStdOutlined, 53 SignalCellularAlt, 54 KeyOutlined, 55 SatelliteAltOutlined, 56 ThermostatOutlined, 57 LocalGasStationOutlined.
+- `src/common/components/v2/FilterBar.jsx`: 5 Search.
+- `src/common/components/v2/ResponsiveModal.jsx`: 13 Close.
+- `src/common/components/v2/SectionLayout.jsx`: 3 MenuOutlined.
+- `src/deliveries/DeliveriesPage.jsx`: 1 LocalShipping.
+- `src/expenses/ExpensesPage.jsx`: 1 Payments.
+- `src/help/HelpPage.jsx`: 1 HelpOutlineOutlined.
+- `src/help/HelpWidget.jsx`: 22 Close, 23 Search, 24 ExpandMore.
+- `src/login/ChangeServerPage.jsx`: 3 VpnLock.
+- `src/login/LoginPage.jsx`: 21 Close, 22 VpnLock, 23 QrCode2.
+- `src/main/DeviceList.jsx`: 5 Add, 6 ShareOutlined, 7 SettingsOutlined, 8 ExpandMore, 9 ChevronRight.
+- `src/main/DeviceRow.jsx`: 13 SatelliteAltOutlined, 14 SignalCellularAlt, 15 WarningAmberOutlined, 16 Visibility, 17 VisibilityOff.
+- `src/main/EventsDrawer.jsx`: 13 Delete.
+- `src/main/MainToolbar.jsx`: 23 GpsFixed, 24 NotificationsNone, 25 PlaceOutlined, 26 History, 27 Search, 28 Map, 29 Dns, 30 Add, 31 Tune.
+- `src/map/control/GeofenceDrawer.jsx`: 15 CircleOutlined.
+- `src/map/control/MapActionToolbar.jsx`: 3 PrintOutlined, 4 FullscreenOutlined, 5 PolylineOutlined, 6 RouteOutlined, 7 LabelOutlined, 8 TrafficOutlined.
+- `src/map/control/MapGeocoder.jsx`: 15 TravelExplore.
+- `src/map/control/MapNotification.jsx`: 5 Notifications.
+- `src/map/control/MapRuler.jsx`: 6 Straighten.
+- `src/map/control/MapSwitcher.jsx`: 14 Layers, 15 Tune.
+- `src/map/control/StreetViewMini.jsx`: 3 ExpandLess, 4 ExpandMore.
+- `src/mirror/MirrorHistory.jsx`: 18 ContentCopy, 19 Block.
+- `src/notifications/WhatsAppConfig.jsx`: 27 AccessTime.
+- `src/other/GeofencesPage.jsx`: 6 UploadFile.
+- `src/other/replay/ReplayChart.jsx`: 17 ArrowUpward, 18 ArrowDownward.
+- `src/other/replay/ReplayDrawToolbar.jsx`: 4 Mouse, 5 PanTool, 6 Place, 7 Timeline, 8 Pentagon, 9 Edit, 10 Delete, 11 Close.
+- `src/other/ReplayPage.jsx`: 26 VisibilityOutlined, 27 PlayArrowOutlined, 28 PauseOutlined, 29 StopOutlined, 30 RouteOutlined, 31 SpeedOutlined, 32 TimerOutlined, 33 LocalParkingOutlined, 34 TuneOutlined.
+- `src/other/StreamPage.jsx`: 13 PlayArrow, 14 Stop.
+- `src/photos/PhotosPage.jsx`: 1 PhotoLibrary.
+- `src/reports/components/ReportsMenu.jsx`: 1 NotificationsActiveOutlined, 2 PlaceOutlined, 3 Route.
+- `src/reports/EventReportPage.jsx`: 6 LocationSearching.
+- `src/reports/TripReportPage.jsx`: 8 LocationSearching, 9 Route.
+- `src/ServerProvider.jsx`: 3 Replay.
+- `src/services/ServicesPage.jsx`: 1 MiscellaneousServices.
+- `src/settings/components/CollectionActions.jsx`: 10 MoreVert, 11 Edit, 12 Delete.
+- `src/settings/components/CollectionFab.jsx`: 3 Add.
+- `src/settings/components/EditAttributesAccordion.jsx`: 18 Close, 19 Add, 20 ExpandMore.
+- `src/settings/components/SettingsMenu.jsx`: 1 PersonOutlined, 2 PeopleOutlined, 3 DirectionsCarOutlined.
+- `src/settings/v2/AccountPage.jsx`: 13 EmailOutlined, 14 LaptopWindows, 15 Android, 16 Apple, 17 Language.
+- `src/settings/v2/DevicesPage.jsx`: 5 Check, 6 EditOutlined.
+- `src/settings/v2/UsersPage.jsx`: 12 Add, 13 EditOutlined, 14 LockOutlined, 15 MoreTime, 16 Block.
+- `src/settings/v2/UserWizard.jsx`: 21 VisibilityOutlined, 22 ShieldOutlined, 23 PersonOutlined, 24 GroupsOutlined.
+- `src/settings/v2/WhatsappStatusCard.jsx`: 12 Refresh.
+- `src/UpdateController.jsx`: 2 Refresh.
+- `src/video/VideoPage.jsx`: 19 VideocamOutlined, 20 PlayCircleOutlined, 21 PlayArrow, 22 Pause, 23 Stop, 24 FastForward, 25 FastRewind, 26 InfoOutlined.
+
+### SVG custom existentes
+
+Los directorios common/components/icons y common/components/v2/icons no existen al inicio. La navegación usa MUI, no SVG custom. El catálogo activo de vehículos es vehicles/v3 (19 tipos); no existe vehicles/v5. Los directorios _old son archivo histórico y no se modifican.
+
+- `src/common/assets/vehicles3d/bicycle.svg`
+- `src/common/assets/vehicles3d/bus.svg`
+- `src/common/assets/vehicles3d/motorcycle.svg`
+- `src/common/assets/vehicles3d/person.svg`
+- `src/common/assets/vehicles3d/pickup.svg`
+- `src/common/assets/vehicles3d/sedan.svg`
+- `src/common/assets/vehicles3d/suv.svg`
+- `src/common/assets/vehicles3d/truck_heavy.svg`
+- `src/common/assets/vehicles3d/truck_light.svg`
+- `src/common/assets/vehicles3d/van.svg`
+- `src/resources/icons/vehicles/_old/bicycle.svg`
+- `src/resources/icons/vehicles/_old/bus.svg`
+- `src/resources/icons/vehicles/_old/motorcycle.svg`
+- `src/resources/icons/vehicles/_old/person.svg`
+- `src/resources/icons/vehicles/_old/pickup.svg`
+- `src/resources/icons/vehicles/_old/sedan.svg`
+- `src/resources/icons/vehicles/_old/suv.svg`
+- `src/resources/icons/vehicles/_old/truck_heavy.svg`
+- `src/resources/icons/vehicles/_old/truck_light.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/bulldozer.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/bus.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/crane.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/excavator.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/grader.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/mining-truck.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/moto-box.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/moto-sport.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/pickup.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/sedan.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/truck-box.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/truck-dump.svg`
+- `src/resources/icons/vehicles/_old/v2-v4/truck-trailer.svg`
+- `src/resources/icons/vehicles/_old/van.svg`
+- `src/resources/icons/vehicles/v3/ambulance.svg`
+- `src/resources/icons/vehicles/v3/bulldozer.svg`
+- `src/resources/icons/vehicles/v3/bus.svg`
+- `src/resources/icons/vehicles/v3/crane.svg`
+- `src/resources/icons/vehicles/v3/excavator.svg`
+- `src/resources/icons/vehicles/v3/grader.svg`
+- `src/resources/icons/vehicles/v3/mining-truck.svg`
+- `src/resources/icons/vehicles/v3/moto-box.svg`
+- `src/resources/icons/vehicles/v3/moto-sport.svg`
+- `src/resources/icons/vehicles/v3/pickup.svg`
+- `src/resources/icons/vehicles/v3/scooter.svg`
+- `src/resources/icons/vehicles/v3/sedan.svg`
+- `src/resources/icons/vehicles/v3/suv.svg`
+- `src/resources/icons/vehicles/v3/tanker.svg`
+- `src/resources/icons/vehicles/v3/tractor.svg`
+- `src/resources/icons/vehicles/v3/truck-box.svg`
+- `src/resources/icons/vehicles/v3/truck-dump.svg`
+- `src/resources/icons/vehicles/v3/truck-trailer.svg`
+- `src/resources/icons/vehicles/v3/van.svg`
+- `src/resources/images/background.svg`
+- `src/resources/images/data/engine.svg`
+- `src/resources/images/direction.svg`
+- `src/resources/images/logo.svg`
+
+### Comparación de navegación
+
+SideNav.jsx (desktop) y BottomMenu.jsx (móvil) son componentes distintos. BottomMenu ya importa navigationItems de SideNav; coinciden los ocho glifos. Cerrar sesión también usa LogoutOutlined en ambos, pero tiene importación independiente.
+
+| Ítem | Desktop / móvil al inicio | Diferencia |
+| --- | --- | --- |
+| Mapa | MapOutlined / MapOutlined | 20 / 24 px; colores y selección distintos |
+| Repetición | Route / Route | Igual |
+| Notificaciones | NotificationsNoneOutlined / misma | Igual |
+| Reportes | AssessmentOutlined / misma | Igual |
+| Comandos | SendOutlined / misma | Igual |
+| Ajustes | TuneOutlined / misma | Igual |
+| Cobro | AccountBalanceWalletOutlined / misma | Igual |
+| Video | VideocamOutlined / misma | Igual |
+| Cerrar sesión | LogoutOutlined / misma | Igual; importación duplicada |
+
+El sidebar usa fondo oscuro, iconos blancos y selección #0A76C4. La barra móvil hereda el tema MUI, fondo blanco y color primario. No se identifica un glifo custom que deba sustituir a otro MUI. Se unificará la configuración compartida, conservando tamaños proporcionales.
+
+### Controles actuales del mapa
+
+| Control | Fuente |
+| --- | --- |
+| Zoom +/− y orientación | MapView.jsx: NavigationControl nativo |
+| Mi ubicación | MapCurrentLocation.js: GeolocateControl nativo |
+| Escala | MapScale.js: ScaleControl informativo (no botón) |
+| Capas | control/MapSwitcher.jsx: control MapLibre con root React, Layers relleno |
+| Medición | control/MapRuler.jsx: control MapLibre con root React, Straighten |
+| Imprimir, fullscreen, geocercas, tráfico, rutas, etiquetas | control/MapActionToolbar.jsx: Paper/IconButton React |
+| Búsqueda geográfica | control/MapGeocoder.jsx |
+| Street View | control/StreetViewMini.jsx, plegar/desplegar iframe |
+
+No se añadió ningún control inexistente de ocultar dispositivos. El inventario diferencia botones funcionales de elementos informativos.
+
+## Evidencia y límites
+
+Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-before.png en docs/screenshots/icons-audit. Captura autenticada con cuenta de servicio: no tiene vehículos asignados, por lo que la comparación de navegación/controles no demuestra posiciones reales. Los recorridos locales usarán vehículos QA simulados para evitar comandos, cobros y cambios de cuentas reales. La validación final de Miguel se registrará solo cuando la confirme.
+
+## Estado de fases
+
+| Parte | Estado |
+| --- | --- |
+| 1 Inventario | Completado; capturas y checks adjuntos |
+| 2 Navegación móvil | Pendiente |
+| 3 Controles mapa | Pendiente |
+| 4 P1 y auditoría por secciones | Pendiente |
+| 5 Guía | Pendiente |
+| 6 Deploy | Pendiente |
