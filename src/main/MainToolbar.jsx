@@ -40,13 +40,20 @@ const useStyles = makeStyles()((theme) => ({
   },
   tabs: {
     minHeight: 48,
+    backgroundColor: "#0A192F",
     "& .MuiTab-root": {
+      color: "#CBD5E1",
       minWidth: 0,
       minHeight: 48,
       flex: 1,
       padding: theme.spacing(0.75, 0.5),
       fontSize: 11,
     },
+    "& .MuiTab-root.Mui-selected": {
+      color: "#FFFFFF",
+      backgroundColor: "#1E88FF",
+    },
+    "& .MuiTab-root svg": { color: "inherit" },
   },
   states: {
     display: "flex",

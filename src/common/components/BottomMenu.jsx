@@ -24,22 +24,23 @@ const BottomMenu = () => {
         aria-label={t("sharedMenu")}
         showLabels
         sx={{
-          bgcolor: colors.surface,
+          bgcolor: "#0A192F",
           overflowX: "auto",
           justifyContent: "flex-start",
           "& .MuiBottomNavigationAction-root": {
-            color: colors.muted,
+            color: "#CBD5E1",
             minHeight: 56,
             minWidth: 72,
             flex: "0 0 72px",
           },
           "& .MuiBottomNavigationAction-root.Mui-selected": {
-            color: colors.text,
-            bgcolor: colors.selected,
+            color: "#FFFFFF",
+            bgcolor: colors.primary,
           },
           "& .MuiBottomNavigationAction-root:hover": {
-            bgcolor: colors.background,
+            bgcolor: "#1F3A5F",
           },
+          "& svg[data-navigation-icon]": { color: "inherit" },
           "& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected":
             {
               fontSize: 10.5,

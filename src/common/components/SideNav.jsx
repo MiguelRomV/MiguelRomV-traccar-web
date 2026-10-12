@@ -47,8 +47,8 @@ const useStyles = makeStyles()((theme) => ({
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    backgroundColor: colors.surface,
-    color: colors.text,
+    backgroundColor: "#0A192F",
+    color: "#FFFFFF",
     boxShadow: shadows.md,
   },
   logoWrap: {
@@ -56,7 +56,7 @@ const useStyles = makeStyles()((theme) => ({
     height: 66,
     display: "grid",
     placeItems: "center",
-    borderBottom: "1px solid #E2E8F0",
+    borderBottom: "1px solid rgba(255,255,255,0.15)",
   },
   logo: { width: 42, height: 42, objectFit: "contain" },
   items: { width: "100%", flex: 1, paddingTop: theme.spacing(0.5) },
@@ -68,12 +68,13 @@ const useStyles = makeStyles()((theme) => ({
     justifyContent: "center",
     gap: 2,
     borderRadius: 0,
-    color: colors.muted,
-    "&:hover": { color: colors.text, backgroundColor: colors.background },
+    color: "#CBD5E1",
+    "& svg[data-navigation-icon]": { color: "inherit" },
+    "&:hover": { color: "#FFFFFF", backgroundColor: "#1F3A5F" },
   },
-  active: { color: colors.text, backgroundColor: colors.selected },
+  active: { color: "#FFFFFF", backgroundColor: colors.primary },
   label: { fontSize: 9.5, lineHeight: 1.1 },
-  logout: { borderTop: "1px solid #E2E8F0" },
+  logout: { borderTop: "1px solid rgba(255,255,255,0.15)" },
 }));
 
 const SideNav = () => {
