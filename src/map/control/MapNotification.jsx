@@ -16,7 +16,7 @@ const useStyles = makeStyles()((theme) => ({
       justifyContent: "center",
       color: "inherit",
     },
-    "&&.active": {
+    "&&&.active": {
       color: theme.palette.error.main,
     },
   },

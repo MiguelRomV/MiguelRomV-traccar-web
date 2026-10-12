@@ -106,6 +106,7 @@ mapControlButtonStyles es CSS para makeStyles/GlobalStyles; no pasarlo directame
 - Vehículos3D: catálogo v3 con color/tamaño del dispositivo; conservarlo tal como está.
 - Alertas: rojo/ámbar según significado; la campana con alertas no es una selección de navegación.
 - Marcas Apple/Android en información de sesiones: conservar su silueta reconocible.
+- Checkbox, radio y select: conservar los glifos de estado del componente MUI; su relleno comunica selección, no una biblioteca distinta.
 - Widget ayuda: FAB `?`, cambio a `×` y feedback 👍/👎 se conservan por especificación previa. Categorías y soporte usan glifos lineales.
 - Escala, atribución y símbolos cartográficos informativos no son botones de navegación.
 

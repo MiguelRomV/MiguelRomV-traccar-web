@@ -390,3 +390,33 @@ Verificación de rollback: /opt/traccar/web y backup modo755, dueño984:984; SHA
 Pendiente: corregir el script para conservar el modo del directorio web (no propagar el700 del staging), verificar hash con sudo y volver a publicar en una corrida autorizada. Después Miguel deberá revisar Comandos → Apagar Motor y Cobro → Suspender, cancelar sin ejecutar acciones y confirmar ausencia de mojibake; revisar otros modales y las34 preguntas. No se declara deploy exitoso ni cierre manual de esta entrega. Los fixes anteriores ya cerrados mantienen su validación previa.
 
 Working tree: puerta omitida por autorización explícita del operador. Untracked originales y capturas preexistentes conservados. E: más de16GB tras los respaldos. Sin push; sin reintentos de deploy después de la guarda.
+
+
+### Reintento de deploy auditoría UTF-8 — publicado, validación visual pendiente
+
+Reintento autorizado por Miguel; publicación a 2026-10-11T23:37:12.611508+00:00. Los fixes de auditoría y la exportación ya están publicados: la situación de rollback de la sección anterior queda superada por este reintento. No se declara todavía cierre manual.
+
+Backup fresco: `E:/VigilaTeh-backups/deploy-audit-retry-20261011-173637/web-retry.tar.gz`, validado como tar gzip con web/index.html; SHA-256 `2d275bfcb11e3f555524c9dafadbf7a192ea3eccaf398b32665f44afaa91099d`. repo.bundle verificado y SHA256SUMS disponibles en el mismo directorio. Backup remoto exacto para rollback: `/opt/traccar/web.bak-20261011-173637`.
+
+Permisos previos anotados: directorio raíz /opt/traccar/web modo755, UID:GID984:984 (traccar:traccar); archivos típicos index.html/favicon/manifest modo666 y subdirectorios assets/help modo777. Metadatos completos de la muestra en retry-manifest.json privado. Se aplicó la normalización explícita solicitada por Miguel.
+
+Flujo corregido: rsync desde staging con --no-perms --no-owner --no-group; después chown recursivo984:984 y chmod755 a directorios, chmod644 a archivos. La verificación SHA se ejecutó con sudo. Guard sudo -u traccar test -r /opt/traccar/web/index.html: READABLE_BY_TRACCAR=OK. Revisión exhaustiva de permisos y propietarios: PERMS_OK. Los467 archivos del árbol publicado coinciden por SHA-256 con el build local; índice SHA-256 `467250a9c89846b2003a6dd4adb68bd6b5478ec2c6da67555ed70691f61c3283`. Sin archivos extra ni symlinks.
+
+Smoke público posterior: web200 / server200 / billing401; Content-Type HTML `text/html; charset=utf-8`. No se requirió rollback. Nginx, BFF, sidecar, Traccar, workflows y cuentas sin cambios durante este reintento. No se enviaron comandos ni mensajes. Sin push. Untracked y capturas originales conservados.
+
+Pendiente: Miguel confirma OK/fallo en Chrome escritorio y móvil para Comandos → Apagar Motor, Cobro → Suspender cuenta y otros modales sospechosos. Todos los diálogos deben cancelarse sin enviar comandos ni suspender cuentas. «No podrá iniciar sesión» corresponde a Suspender cuenta; el modal de Apagar Motor mantiene su advertencia de corte de alimentación. Tras confirmación positiva se actualizará el cierre y se creará el commit «Deploy: auditoría UTF-8 + preguntas ayuda a producción», agregando únicamente los documentos de esta entrega.
+
+
+### Iconos unificados — deploy completado, validación humana pendiente (2026-10-12)
+
+Alcance autorizado: navegación compartida desktop/móvil, controles v2 y auditoría/correcciones P1, guía de estilo y publicación del frontend. Repositorio demo excluido. Registro completo: docs/ICONOS-AUDIT-20261012.md; guía: docs/ICONOS-STYLE-GUIDE.md.
+
+Se conservaron las rutas, permisos admin/no-admin, vehículos v3 y callbacks. Capturas/QA en docs/screenshots/icons-audit:375/768/1440px, nueve glifos comunes, estados de selección, tamaños táctiles, capas/medición/toggles, hover/pressed,63 recorridos de secciones/modales con cero errores runtime y cero escrituras API. Los grupos nativos vacíos se excluyen del grid; rojo de alertas preservado. Lint y build/PWA verdes por fase y antes de la última publicación.
+
+Publicación final a 2026-10-12T23:17:31.338936+00:00. Backups `E:/VigilaTeh-backups/deploy-icons-20261012-171020` y `E:/VigilaTeh-backups/deploy-icons-20261012-171638`, tar web validado, bundles verificados y SHA256SUMS. Primera publicación funcional seguida de corrección visual mínima del grupo vacío, con nuevo build y backup antes de republicar; sin rollback. Snapshot previo a la unificación: `/opt/traccar/web.bak-20261012-171020`. Snapshot inmediato anterior a la versión final: `/opt/traccar/web.bak-20261012-171638`.
+
+Flujo: rsync --no-perms --no-owner --no-group desde staging; chown984:984 y chmod755 dirs/644 files explícitos. READABLE_BY_TRACCAR=OK y PERMS_OK;467 archivos coinciden con el build por SHA-256. Índice `86ac02d1aab03b536b93ecd140d8da04a76ffb5da149af8b153ed03d79189b91`. Smoke: web200 / server200 / billing401. Chrome autenticado en producción verifica glifos/colores/tamaños, seis acciones del mapa, ayuda y cero errores de runtime en los tres anchos. Capturas final-*.png y map-controls-after.png definitivas. No se tocaron Nginx/BFF/sidecar/Traccar/n8n/configuración ni cuentas; solo archivos web. Login/logout de QA sin comandos ni mensajes.
+
+Rollback exacto disponible con sudo rsync -a --delete desde el backup elegido a /opt/traccar/web/; verificar árbol y smoke después. El restore usa los modos/propietario del backup validado, no los de staging.
+
+Estado: deploy técnico completado; pendiente confirmación visual de Miguel para sidebar desktop, bottom bar375px y controles del mapa. No se declara recepción de un OK humano. La validación manual del reintento UTF-8 anterior tampoco se inventa; sus correcciones siguen incluidas en el nuevo frontend. P2/P3 documentadas para futuras fases. Cron/WhatsApp sin cambios. Sin push.

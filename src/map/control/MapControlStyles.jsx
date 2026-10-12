@@ -50,6 +50,9 @@ export default function MapControlStyles() {
   return (
     <GlobalStyles
       styles={{
+        ".vigila-map-controls .maplibregl-ctrl-group:empty": {
+          display: "none",
+        },
         ".vigila-map-controls .maplibregl-ctrl-group:not(:empty)": {
           display: "flex",
           flexDirection: "column",

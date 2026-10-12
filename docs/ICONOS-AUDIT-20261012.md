@@ -241,8 +241,8 @@ Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-be
 | 2 Navegación móvil | Completada |
 | 3 Controles mapa | Completada |
 | 4 P1 y auditoría por secciones | Completada; P2/P3 documentadas |
-| 5 Guía | Pendiente |
-| 6 Deploy | Pendiente |
+| 5 Guía | Completada; ICONOS-STYLE-GUIDE.md |
+| 6 Deploy | Publicado y verificado automáticamente; confirmación Miguel pendiente |
 
 
 ## Parte 2 — Navegación compartida
@@ -323,3 +323,27 @@ Los símbolos de sistemas operativos, feedback y vehículos no se sustituyeron p
 La revisión no asume que el sufijo Outlined garantiza un dibujo hueco: ChatBubbleOutlined era sólido y se eligió ChatBubbleOutlineOutlined. Los trazados de Pause/PauseOutlined y TravelExplore/TravelExploreOutlined son iguales en este paquete; el primero se normaliza por familia de playback y el segundo se conserva. Tampoco se interpreta el relleno de landmasses del globo o la cámara como un cambio de biblioteca.
 
 Pruebas: lint y build/PWA verdes por parte antes de cada commit; navegación: mismos nueve trazados y colores, rutas y visibilidad no-admin preservados. Controles: objetivos≥40px, sin solapamiento y toggles/capas/medición operativos en375/768/1440. Auditoría de secciones: capturas locales con datos QA, ningún comando, mensaje, cobro o edición de cuenta real. Las verificaciones locales de secciones no sustituyen una sesión humana con vehículos asignados.
+
+
+## Parte 6 — Publicación y cierre técnico
+
+Frontend publicado a 2026-10-12T23:17:31.338936+00:00; producción https://vigilateh.duckdns.org. Lint global y build/PWA verdes en cada parte antes de su commit. Verificación final UTF-8:423 archivos, cero errores. Se conservaron los13 untracked protegidos, las cinco capturas preexistentes y los cambios de documentación del reintento anterior. No se tocó la demo ni se hizo push.
+
+Backups frescos: `E:/VigilaTeh-backups/deploy-icons-20261012-171020` y `E:/VigilaTeh-backups/deploy-icons-20261012-171638`. Ambos contienen web-icons.tar.gz validado, SHA256SUMS y repo.bundle verificado. La segunda corrida añade copia privada del diff validado antes del commit final. El bundle final incluye todo el código publicado y la documentación de cierre.
+
+- Rollback anterior a esta unificación: `/opt/traccar/web.bak-20261012-171020`.
+- Backup inmediato de la publicación final: `/opt/traccar/web.bak-20261012-171638`.
+- Permisos finales: directorios755, archivos644, UID:GID984:984 (traccar:traccar).
+- sudo -u traccar test -r index.html: OK.
+- 467 archivos publicados idénticos al build por SHA-256; sin extras ni symlinks.
+- Índice SHA-256: `86ac02d1aab03b536b93ecd140d8da04a76ffb5da149af8b153ed03d79189b91`.
+- Smoke público: web200 / server200 / billing401.
+- Chrome producción autenticado: nueve glifos idénticos en375/768/1440, tamaños20/24, colores activo/inactivo correctos, seis acciones del mapa, ayuda operativa y cero errores de runtime. Cuenta de servicio sin vehículos: no se declara una validación de posiciones reales.
+
+La primera publicación técnica pasó sus guardas; una inspección visual posterior detectó un grupo MapLibre vacío que el grid móvil estiraba como recuadro blanco. Se corrigió con :empty display:none, se conservaron los grupos con botones y se volvió a publicar tras lint/build y otro backup fresco. También se reforzó la especificidad del rojo semántico de alertas para que el estado activo genérico no lo reemplace. No se requirió rollback en ninguna de las dos publicaciones de iconos.
+
+Capturas definitivas: final-1440-map.png, final-375-map.png, final-768-map.png y final-<ancho>-help.png; map-controls-after.png también corresponde a la versión final. Las capturas local/section de fases previas son evidencia histórica; empty-controls-qa.json y prod-after.json documentan la corrección final del grupo vacío. Inspección visual de las capturas de mapa desktop/móvil realizada durante el trabajo.
+
+Pendientes: P2/P3 de la tabla anterior; feedback humano de Miguel en su cuenta y dispositivo real. La sección Ayuda sigue siendo el placeholder preexistente; el widget funcional conserva sus34 preguntas y la búsqueda. No se implementó contenido nuevo ni streaming de cámaras. No se enviaron comandos, recordatorios, mensajes o cambios de cuenta.
+
+Commits por fase antes del cierre: a716accd (inventario),8af8837d (navegación),4c8fa0c5 (mapa),937f753e (P1),452b0c59 (guía). Commit final: «Iconos: unificación completa + auditoría + guía de estilo»; su hash queda en git log y retry-manifest.json privado. La confirmación manual de Miguel sigue pendiente y no se infiere de las comprobaciones automáticas.
