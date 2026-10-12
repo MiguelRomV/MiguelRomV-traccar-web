@@ -20,15 +20,14 @@ import {
   Tooltip,
 } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
-import GpsFixedIcon from "@mui/icons-material/GpsFixed";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+import NavigationIcon from "../common/components/navigationIcons";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
-import HistoryIcon from "@mui/icons-material/History";
 import SearchIcon from "@mui/icons-material/Search";
-import MapIcon from "@mui/icons-material/Map";
-import DnsIcon from "@mui/icons-material/Dns";
+import MapIcon from "@mui/icons-material/MapOutlined";
+import DnsIcon from "@mui/icons-material/DnsOutlined";
 import AddIcon from "@mui/icons-material/Add";
-import TuneIcon from "@mui/icons-material/Tune";
+import TuneIcon from "@mui/icons-material/TuneOutlined";
 import { useTranslation } from "../common/components/LocalizationProvider";
 import { useDeviceReadonly } from "../common/util/permissions";
 import { speedFromKnots } from "../common/util/converter";
@@ -134,7 +133,7 @@ const MainToolbar = ({
     <div className={classes.root}>
       <Tabs value={0} className={classes.tabs}>
         <Tab
-          icon={<GpsFixedIcon fontSize="small" />}
+          icon={<NavigationIcon name="map" active size={20} />}
           iconPosition="start"
           label="GPS"
           onClick={() => navigate("/")}
@@ -152,7 +151,7 @@ const MainToolbar = ({
           onClick={() => navigate("/geofences")}
         />
         <Tab
-          icon={<HistoryIcon fontSize="small" />}
+          icon={<NavigationIcon name="replay" size={20} />}
           iconPosition="start"
           label={t("reportReplay")}
           onClick={() => navigate("/replay")}

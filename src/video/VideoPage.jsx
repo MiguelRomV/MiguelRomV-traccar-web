@@ -18,11 +18,11 @@ import {
 } from "@mui/material";
 import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
 import PlayCircleOutline from "@mui/icons-material/PlayCircleOutlined";
-import PlayArrow from "@mui/icons-material/PlayArrow";
-import Pause from "@mui/icons-material/Pause";
-import Stop from "@mui/icons-material/Stop";
-import FastForward from "@mui/icons-material/FastForward";
-import FastRewind from "@mui/icons-material/FastRewind";
+import PlayArrow from "@mui/icons-material/PlayArrowOutlined";
+import Pause from "@mui/icons-material/PauseOutlined";
+import Stop from "@mui/icons-material/StopOutlined";
+import FastForward from "@mui/icons-material/FastForwardOutlined";
+import FastRewind from "@mui/icons-material/FastRewindOutlined";
 import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import PageHeader from "../common/components/v2/PageHeader";
 import Card from "../common/components/v2/Card";

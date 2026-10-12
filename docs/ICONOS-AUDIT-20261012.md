@@ -240,7 +240,7 @@ Capturas iniciales: desktop-sidebar.png, mobile-bottom-bar.png y map-controls-be
 | 1 Inventario | Completado; capturas y checks adjuntos |
 | 2 Navegación móvil | Completada |
 | 3 Controles mapa | Completada |
-| 4 P1 y auditoría por secciones | Pendiente |
+| 4 P1 y auditoría por secciones | Completada; P2/P3 documentadas |
 | 5 Guía | Pendiente |
 | 6 Deploy | Pendiente |
 
@@ -255,3 +255,71 @@ navigationIcons.jsx es la única fuente de glifos y rutas de navegación, incluy
 MapControlStyles aplica tokens v2 con alcance .vigila-map-controls a mapa principal, Replay, mini-mapas que usan MapView y espejo. Botones40px desktop,44px móvil; radio8 interno/12 del grupo; sombra shadows.md; espaciado4; hover gris, pressed azul y focus visible. Zoom, brújula y geolocalización mantienen handlers nativos y usan máscaras SVG de trazo1.5; no se modifican funcionalidades. Capas y notificaciones usan variantes outlined. Street View normaliza sombra, radio y objetivo táctil44px.
 
 Se encontró solapamiento estructural: MapActionToolbar era fixed independiente del stack nativo. Ahora un portal React conserva contexto y eventos, pero se integra como control MapLibre; el stack determina su posición. En375px los controles derechos usan dos columnas y el toolbar tres filas para caber sin taparse. El reordenamiento conserva todos los botones existentes, incluidos tráfico deshabilitado si no hay proveedor, etiquetas, rutas y geocercas. No se inventaron controles nuevos. MapScale/attribution son información y mantienen su presentación nativa.
+
+
+## Parte 4 — Auditoría por secciones y P1
+
+✓ indica uso coherente de la familia MUI outlined/lineal y del registro común cuando representa navegación. — indica que la sección no tiene ese elemento propio. Los glifos de reproducción, marcas de sistemas operativos, alertas semánticas y vehículos3D se evalúan por su función, no como si fueran enlaces del menú.
+
+| Sección | Sidebar/bottom | Header | Body | Modales | Veredicto |
+| --- | --- | --- | --- | --- | --- |
+| Mapa | ✓ registro común | ✓ mapa/replay compartidos; geocercas outlined | ✓ controles v2 + vehículos v3 | ✓ geocercas/estado | P1 corregidas; P2 tema heredado |
+| Replay | ✓ | ✓ | ✓ playback outlined, gráficas, vehículos v3 | ✓ filtros | OK; P2 tamaños de métricas |
+| Notificaciones | ✓ | ✓ | ✓ formularios MUI, vehículos v3 | — | OK; controles de formulario nativos |
+| Reportes | ✓ | ✓ | ✓ acciones MUI | ✓ filtros/export | OK; P2 variantes heredadas secundarias |
+| Comandos | ✓ | ✓ | ✓ stop outlined/restart lineal | ✓ confirmación semántica | OK |
+| Ajustes | ✓ | ✓ | ✓ outlined; marcas de dispositivos justificadas | ✓ wizard, apariencia, cuenta | OK; P2 marcas sólidas |
+| Cobro | ✓ | ✓ | ✓ KPIs/acciones | ✓ warning/check outlined | OK |
+| Video | ✓ | ✓ | ✓ playback normalizado a outlined | ✓ controles | P1 corregida |
+| Ayuda | ✓ | ✓ HelpOutlineOutlined | ✓ placeholder | — | OK; contenido pendiente previo |
+| Widget ayuda | ✓ detrás del panel | ✓ cerrar/buscar | ✓ categorías outlined compartidas | panel | P1 corregida; emojis de feedback preservados |
+| Cuentas espejo | — vista pública / ✓ creación | ✓ logo y texto | ✓ vehículo v3, copiar/bloquear MUI | ✓ crear enlace | OK; P2 acciones menores |
+
+### Casos P1 y corrección
+
+Las líneas exactas finales se registran en el anexo generado y las capturas de cada caso están en screenshots/icons-audit/section-<ancho>-<seccion>.png.
+
+- main/MainToolbar.jsx, tabs GPS/Repetición: GPS circular y reloj no coincidían con los glifos del menú para los mismos destinos. Se usan NavigationIcon map/replay; toggle de mapa/lista y filtros pasan a outlined. Evidencia previa map-controls-local-375.png; posterior section-375-mapa.png.
+- help/HelpWidget.jsx, categorías y soporte: emojis de distintos sistemas operativos mezclados con iconos lineales. Se usan cinco glifos del registro de navegación, LinkOutlined/BuildOutlined y ChatBubbleOutline en soporte. No cambian contenido, IDs, búsqueda, destinatarios ni enlaces. Evidencia posterior section-375-widget-ayuda.png.
+- video/VideoPage.jsx, controles de reproducción: triángulos/barras rellenos frente a outlined en Replay. Cambian únicamente imports a variantes outlined; se conservan callbacks y estados. Evidencia posterior section-1440-video.png.
+- map/control/MapGeocoder.jsx: comprobación de variantes TravelExplore/TravelExploreOutlined. Sus trazados son idénticos en la dependencia instalada, por lo que se conserva el import original; no se contabiliza como una P1 visual corregida.
+- P1 ya resueltas en partes2/3: colores de navegación divergentes, capas/notificaciones rellenas y toolbar con posición fija ajena al stack MapLibre.
+
+### Pendientes P2 y P3 (no modificados)
+
+| Prioridad | Archivo / elemento | Evidencia | Recomendación |
+| --- | --- | --- | --- |
+| P2 | common/theme/palette.js primary #0A76C4 vs tokens v2 #1E88FF | section-375-mapa.png, section-1440-reportes.png | Migrar tema global en fase propia; no alterar alertas ni contraste de todas las pantallas aquí. |
+| P2 | settings/v2/AccountPage.jsx Apple/Android | section-1440-cuenta.png | Conservar marcas reconocibles; documentar excepción a outlined. |
+| P2 | common/components/StatusCard.jsx acciones secundarias heredadas | section-1440-mapa.png | Normalizar tamaños/variantes en revisión específica del panel. |
+| P2 | other/replay/ReplayChart.jsx flechas de ascenso/descenso y body24 vs métricas20 | section-1440-replay.png | Fijar escala de iconos de métricas sin cambiar colores verde/rojo semánticos. |
+| P3 | map/control/MapNotification.jsx campana roja con alertas | section-375-mapa.png | Excepción semántica: mantener rojo para alertas, azul para selección. |
+| P3 | help/HelpWidget.jsx FAB ?, 👍/👎 | section-375-widget-ayuda.png | Conservar símbolos por especificación previa; no son navegación ni acción de categoría. |
+| P3 | map/MapScale.js y atribución nativa | section-1440-mapa.png | Información cartográfica, no botones; conservar estilo legible. |
+| P3 | resources/icons/vehicles/v3 | section-375-mapa.png | Mantener vehículos isométricos; no igualar su estética3D al menú lineal. |
+
+Los símbolos de sistemas operativos, feedback y vehículos no se sustituyeron por otro catálogo. No se introducen bibliotecas de iconos adicionales.
+
+
+### Anexo de ubicaciones exactas
+
+| Caso | Archivo:línea final | Captura |
+| --- | --- | --- |
+| P1 encabezado mapa/replay | `src/main/MainToolbar.jsx:136` | `screenshots/icons-audit/section-375-mapa.png` |
+| P1 categorías ayuda | `src/help/HelpWidget.jsx:41` | `screenshots/icons-audit/section-375-widget-ayuda.png` |
+| P1 soporte con contorno real | `src/help/HelpWidget.jsx:27` | `screenshots/icons-audit/section-1440-widget-ayuda.png` |
+| P1 playback Video | `src/video/VideoPage.jsx:21` | `screenshots/icons-audit/section-1440-video-historial.png` |
+| P1 registro común | `src/common/components/navigationIcons.jsx:12` | `screenshots/icons-audit/mobile-bottom-bar-fixed.png` |
+| P1 control flotante en stack | `src/map/control/MapActionToolbar.jsx:55` | `screenshots/icons-audit/map-controls-local-375.png` |
+| P2 tema global | `src/common/theme/palette.js:9` | `screenshots/icons-audit/section-1440-reportes.png` |
+| P2 marcas de SO | `src/settings/v2/AccountPage.jsx:16` | `screenshots/icons-audit/section-1440-cuenta.png` |
+| P2 acciones StatusCard | `src/common/components/StatusCard.jsx:40` | `screenshots/icons-audit/section-1440-mapa.png` |
+| P2 flechas métricas | `src/other/replay/ReplayChart.jsx:17` | `screenshots/icons-audit/section-1440-replay.png` |
+| P3 alerta semántica | `src/map/control/MapNotification.jsx:20` | `screenshots/icons-audit/section-375-mapa.png` |
+| P3 feedback de ayuda | `src/help/HelpWidget.jsx:265` | `screenshots/icons-audit/section-1440-widget-busqueda.png` |
+| P3 escala cartográfica | `src/map/MapScale.js:12` | `screenshots/icons-audit/section-1440-mapa.png` |
+
+
+La revisión no asume que el sufijo Outlined garantiza un dibujo hueco: ChatBubbleOutlined era sólido y se eligió ChatBubbleOutlineOutlined. Los trazados de Pause/PauseOutlined y TravelExplore/TravelExploreOutlined son iguales en este paquete; el primero se normaliza por familia de playback y el segundo se conserva. Tampoco se interpreta el relleno de landmasses del globo o la cámara como un cambio de biblioteca.
+
+Pruebas: lint y build/PWA verdes por parte antes de cada commit; navegación: mismos nueve trazados y colores, rutas y visibilidad no-admin preservados. Controles: objetivos≥40px, sin solapamiento y toggles/capas/medición operativos en375/768/1440. Auditoría de secciones: capturas locales con datos QA, ningún comando, mensaje, cobro o edición de cuenta real. Las verificaciones locales de secciones no sustituyen una sesión humana con vehículos asignados.

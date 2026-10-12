@@ -22,20 +22,29 @@ import {
 import Close from "@mui/icons-material/Close";
 import Search from "@mui/icons-material/Search";
 import ExpandMore from "@mui/icons-material/ExpandMore";
+import LinkOutlined from "@mui/icons-material/LinkOutlined";
+import BuildOutlined from "@mui/icons-material/BuildOutlined";
+import ChatBubbleOutline from "@mui/icons-material/ChatBubbleOutlineOutlined";
+import NavigationIcon from "../common/components/navigationIcons";
 import bundledContent from "./content.json";
 import { validContent, recordHelpMetric } from "./contentLoader";
 import { helpIndex, normalize, officeOpen, supportUrl } from "./search";
 import { colors, shadows } from "../common/theme/v2/tokens";
 import "./HelpWidget.css";
-const icons = {
-  map: "📍",
-  commands: "⚙️",
-  mirror: "🔗",
-  events: "🔔",
-  reports: "📊",
-  billing: "💳",
-  problems: "🛠️",
+const categoryNavigation = {
+  map: "map",
+  commands: "commands",
+  events: "notifications",
+  reports: "reports",
+  billing: "billing",
 };
+function CategoryIcon({ name }) {
+  if (categoryNavigation[name]) {
+    return <NavigationIcon name={categoryNavigation[name]} size={20} />;
+  }
+  const Icon = name === "mirror" ? LinkOutlined : BuildOutlined;
+  return <Icon aria-hidden="true" sx={{ fontSize: 20, color: colors.muted }} />;
+}
 function Highlight({ text, query, ranges }) {
   const source = normalize(text),
     term = normalize(query.trim());
@@ -454,8 +463,16 @@ export default function HelpWidget() {
                     aria-controls={`help-category-${c.id}`}
                     id={`help-category-heading-${c.id}`}
                   >
-                    <Typography sx={{ flex: 1 }}>
-                      {icons[c.icon]} {c.name}
+                    <Typography
+                      component="span"
+                      sx={{
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                      }}
+                    >
+                      <CategoryIcon name={c.icon} /> {c.name}
                     </Typography>
                     <Chip
                       size="small"
@@ -488,11 +505,12 @@ export default function HelpWidget() {
               variant="contained"
               component="a"
               href={support}
+              startIcon={<ChatBubbleOutline />}
               target="_blank"
               rel="noopener noreferrer"
               sx={{ bgcolor: colors.primary, color: colors.text }}
             >
-              💬 Hablar con un asesor
+              Hablar con un asesor
             </Button>
             <Typography
               variant="caption"
