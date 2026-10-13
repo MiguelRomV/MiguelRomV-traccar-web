@@ -1,3 +1,4 @@
+import { createPushSender } from "./mobile-app.js";
 import http from "node:http";
 import dotenv from "dotenv";
 import process from "node:process";
@@ -32,6 +33,10 @@ timer.unref();
 const app = createApp({
   pool,
   config: {
+    pushSender: await createPushSender({
+      firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT,
+    }),
+    appVersionFile: process.env.APP_VERSION_FILE,
     production: process.env.NODE_ENV === "production",
     publicOrigin: process.env.PUBLIC_ORIGIN,
     evolutionUrl: process.env.EVOLUTION_URL,

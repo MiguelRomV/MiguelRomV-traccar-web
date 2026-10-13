@@ -239,6 +239,7 @@ export function createBff({ pool, config, request = fetch }) {
         return await sessionRoute(req, res);
       const publicGet = [
         "/api/server",
+        "/api/app/version",
         "/api/health",
         "/api/crm/health",
         "/api/billing/health",
@@ -249,6 +250,9 @@ export function createBff({ pool, config, request = fetch }) {
       )
         return next();
       if (req.method === "POST" && req.path === "/api/billing/auth/check")
+        return next();
+      // Internal push authenticates its service bearer in its own handler.
+      if (req.method === "POST" && req.path === "/api/app/send-push")
         return next();
       await authorize(req);
       if (

@@ -275,3 +275,44 @@ test("Concurrent revocation only accepts the still-current session; cookie ambig
     await f.close();
   }
 });
+
+test("BFF exposes only public app version; session gates remain on mobile endpoints", async () => {
+  const f = await bffFixture();
+  try {
+    const version = await fetch(f.url + "/api/app/version");
+    assert.equal(version.status, 200);
+    const metadata = await version.json();
+    assert.match(metadata.sha256, /^[a-f0-9]{64}$/);
+    for (const route of [
+      "register-device",
+      "register-push",
+      "unregister-push",
+      "send-push",
+    ]) {
+      const response = await fetch(f.url + "/api/app/" + route, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      assert.equal(response.status, 401, route);
+    }
+    const cookie = await f.login();
+    const denied = await fetch(f.url + "/api/app/send-push", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(denied.status, 401);
+    const result = await fetch(f.url + "/api/app/register-push", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fcmToken: "fixture-push-token",
+        platform: "android",
+      }),
+    });
+    assert.equal(result.status, 200);
+  } finally {
+    await f.close();
+  }
+});

@@ -1,3 +1,4 @@
+import { registerMobileAppRoutes } from "./mobile-app.js";
 import {
   registerBillingReminderRoutes,
   normalizePhone,
@@ -75,7 +76,7 @@ export function createApp({ pool, config, request = fetch }) {
   const parseJson = express.json({ limit: "32kb" });
   app.use((req, res, next) => {
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|mirror)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -90,7 +91,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|mirror)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -208,6 +209,13 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
 
+  registerMobileAppRoutes(app, {
+    pool,
+    authenticate,
+    traccar,
+    config,
+    transaction,
+  });
   registerWhatsappRoutes(app, { authenticate, admin, config, request, rate });
   registerMirrorRoutes(app, {
     pool,

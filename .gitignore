@@ -40,3 +40,4 @@ vigilateh-build.tar.gz
 HANDOFF*.txt
 deploy/n8n/docker-compose.yml
 deploy/n8n/*.bak-*
+firebase-service-account.json
