@@ -1,9 +1,20 @@
 import Modal from "../../common/components/v2/Modal";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Alert, Box, Button, Stack, Slider, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  Stack,
+  Slider,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import Check from "@mui/icons-material/Check";
 import EditOutlined from "@mui/icons-material/EditOutlined";
+import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import SectionLayout from "../../common/components/v2/SectionLayout";
 import { colors, spacing, shadows } from "../../common/theme/v2/tokens";
 import PageHeader from "../../common/components/v2/PageHeader";
@@ -59,6 +70,11 @@ export default function DevicesPage() {
   const devices = useSelector((s) => s.devices.items),
     positions = useSelector((s) => s.session.positions),
     loaded = useSelector((s) => s.devices.loaded);
+  const user = useSelector((s) => s.session.user);
+  const canDelete =
+    user?.administrator === true ||
+    user?.attributes?.is_super_admin === true ||
+    user?.attributes?.tenant_role === "ADMIN";
   const dispatch = useDispatch(),
     toast = useToast();
   const [editing, setEditing] = useState(null),
@@ -67,6 +83,26 @@ export default function DevicesPage() {
     [size, setSize] = useState(1),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const remove = async () => {
+    if (!canDelete || deleteConfirmation !== "ELIMINAR") return;
+    setBusy(true);
+    setError("");
+    try {
+      await fetchOrThrow(`/api/admin/devices/${deleting.id}`, {
+        method: "DELETE",
+      });
+      dispatch(devicesActions.remove(deleting.id));
+      dispatch(devicesActions.selectId(null));
+      setDeleting(null);
+      toast("Vehículo eliminado");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const open = (device) => {
     const value = appearance(device);
     setType(value.type);
@@ -198,20 +234,76 @@ export default function DevicesPage() {
               key: "actions",
               label: "Acciones",
               render: (d) => (
-                <Button
-                  startIcon={<EditOutlined />}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    open(d);
-                  }}
-                >
-                  Editar apariencia
-                </Button>
+                <Stack direction="row" alignItems="center">
+                  <Button
+                    startIcon={<EditOutlined />}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      open(d);
+                    }}
+                  >
+                    Editar apariencia
+                  </Button>
+                  {canDelete && (
+                    <Tooltip title="Eliminar vehículo">
+                      <IconButton
+                        color="error"
+                        aria-label={`Eliminar ${d.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setError("");
+                          setDeleteConfirmation("");
+                          setDeleting(d);
+                        }}
+                      >
+                        <DeleteOutline />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Stack>
               ),
             },
           ]}
         />
       </Box>
+      <Modal
+        open={Boolean(deleting)}
+        onClose={busy ? undefined : () => setDeleting(null)}
+        title="Eliminar vehículo"
+        actions={
+          <>
+            <Button disabled={busy} onClick={() => setDeleting(null)}>
+              Cancelar
+            </Button>
+            <Button
+              color="error"
+              variant="contained"
+              disabled={busy || deleteConfirmation !== "ELIMINAR"}
+              onClick={remove}
+            >
+              {busy ? "Eliminando…" : "Eliminar vehículo"}
+            </Button>
+          </>
+        }
+      >
+        <Stack spacing={2}>
+          {error && <Alert severity="error">{error}</Alert>}
+          <Alert severity="warning">
+            Se eliminará {deleting?.name}. Esta acción no se puede deshacer.
+            {deleting?.attributes?.mobileDevice === true
+              ? " El rastreo del celular se detendrá."
+              : ""}
+          </Alert>
+          <TextField
+            autoFocus
+            label="Escribe ELIMINAR para confirmar"
+            value={deleteConfirmation}
+            onChange={(e) => setDeleteConfirmation(e.target.value)}
+            autoComplete="off"
+            disabled={busy}
+          />
+        </Stack>
+      </Modal>
       <Modal
         open={Boolean(editing)}
         onClose={() => !busy && setEditing(null)}
