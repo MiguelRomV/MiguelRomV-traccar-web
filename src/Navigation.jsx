@@ -16,6 +16,7 @@ import useCurrentRole from "./common/auth/useCurrentRole";
 import { ADMIN, MANAGER, VIEWER } from "./common/auth/roles";
 
 const PositionPage = lazy(() => import("./other/PositionPage"));
+const MobileDevicePage = lazy(() => import("./other/MobileDevicePage"));
 const NetworkPage = lazy(() => import("./other/NetworkPage"));
 const EventReportPage = lazy(() => import("./reports/EventReportPage"));
 const GeofenceReportPage = lazy(() => import("./reports/GeofenceReportPage"));
@@ -121,6 +122,7 @@ const Navigation = () => {
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
+          <Route path="mobile-device" element={<MobileDevicePage />} />
           <Route path="dashboard" element={<Navigate to="/" replace />} />
           <Route path="crm/*" element={<Navigate to="/" replace />} />
           <Route

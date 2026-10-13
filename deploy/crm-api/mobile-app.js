@@ -51,9 +51,67 @@ export async function createPushSender(config, warn = console.warn) {
     return { sent, invalidTokens };
   };
 }
+// Data-only control messages reach Android even when notification preferences are muted.
+// The Android receiver checks the user, Android ID and assignment before starting.
+export async function sendMobileDeviceLifecyclePush(
+  pool,
+  config,
+  { userId, type, deviceId, androidId },
+) {
+  if (!["device_registered", "device_deleted"].includes(type))
+    throw fail(400, "invalid_device_lifecycle");
+  try {
+    const rows = (
+      await pool.query(
+        "SELECT token FROM tc_user_push_tokens WHERE user_id=$1 AND NOT invalid",
+        [validId(userId)],
+      )
+    ).rows;
+    if (!config.pushSender) return { sent: 0, reason: "no_service_account" };
+    const result = await config.pushSender(
+      rows.map(({ token }) => ({
+        token,
+        data: {
+          type,
+          userId: String(userId),
+          deviceId: String(deviceId),
+          androidId,
+          title: "VigilaTeh",
+          body:
+            type === "device_registered"
+              ? "Tu administrador registró este celular."
+              : "Tu administrador retiró el rastreo de este celular.",
+        },
+        android: { priority: "high", ttl: 300000 },
+      })),
+    );
+    if (result.invalidTokens?.length)
+      await pool.query(
+        "UPDATE tc_user_push_tokens SET invalid=true WHERE token=ANY($1::text[])",
+        [result.invalidTokens],
+      );
+    return {
+      sent: result.sent,
+      ...(result.reason ? { reason: result.reason } : {}),
+    };
+  } catch {
+    config.onServiceWarning?.(
+      "Mobile assignment push unavailable; polling will reconcile.",
+    );
+    return { sent: 0, reason: "push_unavailable" };
+  }
+}
 export function registerMobileAppRoutes(
   app,
-  { pool, authenticate, traccar, config, transaction },
+  {
+    pool,
+    authenticate,
+    traccar,
+    config,
+    transaction,
+    authorizeMobileUser,
+    assertMobileDeviceQuota,
+  },
 ) {
   const json = (method, body) => ({
     method,
@@ -68,6 +126,16 @@ export function registerMobileAppRoutes(
     if (!/(?:^|;\s*)JSESSIONID=[^;\s]+/.test(req.headers.cookie || ""))
       return next(fail(401, "session_cookie_required"));
     next();
+  };
+  const androidIdValue = (value) => {
+    if (typeof value !== "string" || !/^[a-fA-F0-9]{16}$/.test(value))
+      throw fail(400, "invalid_android_id");
+    return value.toLowerCase();
+  };
+  const mobileScope = async (req, userId, conn) => {
+    if (!authorizeMobileUser || !assertMobileDeviceQuota)
+      throw fail(503, "mobile_tenant_policy_unavailable");
+    return authorizeMobileUser(req, userId, conn);
   };
   app.get("/api/app/version", async (_req, res) => {
     const data = JSON.parse(
@@ -210,8 +278,8 @@ export function registerMobileAppRoutes(
     if (req.body.platform !== "android") throw fail(400, "invalid_platform");
     const token = bounded(req.body.fcmToken, 4096);
     await pool.query(
-      "INSERT INTO tc_user_push_tokens(user_id,token,platform) VALUES($1,$2,'android') ON CONFLICT(token) DO UPDATE SET user_id=EXCLUDED.user_id,last_seen_at=NOW(),invalid=false",
-      [req.user.id, token],
+      "INSERT INTO tc_user_push_tokens(user_id,token,platform,tenant_id) VALUES($1,$2,'android',$3) ON CONFLICT(token) DO UPDATE SET user_id=EXCLUDED.user_id,tenant_id=EXCLUDED.tenant_id,last_seen_at=NOW(),invalid=false",
+      [req.user.id, token, req.tenantContext?.tenantId || null],
     );
     res.json({ ok: true });
   });
@@ -222,122 +290,158 @@ export function registerMobileAppRoutes(
     );
     res.json({ ok: true });
   });
-  app.post("/api/app/register-device", async (req, res) => {
-    if (req.user.readonly || req.user.deviceReadonly)
-      throw fail(403, "device_creation_denied");
-    const uid = req.user.id;
-    const uniqueId = bounded(req.body.uniqueId, 128);
-    const prefix = "android-" + uid + "-";
-    if (
-      !uniqueId.startsWith(prefix) ||
-      !/^[A-Za-z0-9-]{8,64}$/.test(uniqueId.slice(prefix.length))
-    )
-      throw fail(400, "invalid_unique_id");
-    if (req.body.platform !== "android") throw fail(400, "invalid_platform");
-    const name = bounded(req.body.name, 128),
-      model = bounded(req.body.model, 128);
-    const osVersion = bounded(req.body.osVersion, 64),
-      appVersion = bounded(req.body.appVersion, 32);
-    let created;
-    try {
-      const deviceId = await transaction(async (conn) => {
-        await conn.query("SELECT pg_advisory_xact_lock(74001,$1)", [uid]);
-        const existing = (
-          await conn.query(
-            "SELECT d.id,a.user_id AS app_owner FROM tc_devices d LEFT JOIN tc_app_device_registrations a ON a.device_id=d.id WHERE d.uniqueid=$1",
-            [uniqueId],
-          )
-        ).rows[0];
-        if (existing) {
-          const owners = (
+  app.get("/api/app/device-status", async (req, res) => {
+    const androidId = androidIdValue(req.query.androidId);
+    const row = (
+      await pool.query(
+        `SELECT d.id,d.uniqueid,d.attributes::jsonb->>'tenant_id' AS tenant_id
+       FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id
+       JOIN tc_user_device p ON p.deviceid=d.id AND p.userid=a.user_id
+       WHERE a.user_id=$1 AND d.uniqueid=$2
+       AND d.attributes::jsonb->>'mobileDevice'='true'`,
+        [req.user.id, "android-" + androidId],
+      )
+    ).rows[0];
+    res.set("Cache-Control", "no-store").json(
+      row
+        ? {
+            registered: true,
+            userId: req.user.id,
+            deviceId: row.id,
+            uniqueId: row.uniqueid,
+            tenantId: row.tenant_id ? Number(row.tenant_id) : null,
+            traccarHost: "https://vigilateh.duckdns.org",
+            osmandPath: "/osmand",
+          }
+        : { registered: false },
+    );
+  });
+  app.post(
+    "/api/admin/register-mobile-device",
+    requireCookie,
+    authenticate,
+    async (req, res) => {
+      const userId = validId(req.body.userId);
+      const androidId = androidIdValue(req.body.androidId);
+      const uniqueId = "android-" + androidId;
+      let created;
+      try {
+        const result = await transaction(async (conn) => {
+          const scope = await mobileScope(req, userId, conn);
+          await conn.query("SELECT pg_advisory_xact_lock(74001,hashtext($1))", [
+            uniqueId,
+          ]);
+          await conn.query("SELECT pg_advisory_xact_lock(74002,$1)", [userId]);
+          const existing = (
             await conn.query(
-              "SELECT userid FROM tc_user_device WHERE deviceid=$1",
-              [existing.id],
+              "SELECT d.id FROM tc_devices d WHERE d.uniqueid=$1",
+              [uniqueId],
+            )
+          ).rows[0];
+          if (existing) throw fail(409, "mobile_device_already_registered");
+          const assigned = (
+            await conn.query(
+              `SELECT a.device_id FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id
+           WHERE a.user_id=$1 AND d.attributes::jsonb->>'mobileDevice'='true'`,
+              [userId],
             )
           ).rows;
-          if (
-            (existing.app_owner && existing.app_owner !== uid) ||
-            (!existing.app_owner && owners.some((row) => row.userid !== uid))
-          )
-            throw fail(409, "device_owned_by_another_user");
-          if (!owners.some((row) => row.userid === uid))
-            throw fail(409, "device_not_assigned");
-          if (!existing.app_owner)
+          if (assigned.length)
+            throw fail(409, "user_mobile_device_already_registered");
+          await assertMobileDeviceQuota(req, scope.tenantId, conn);
+          const user = (
             await conn.query(
-              "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
-              [uid, existing.id, uniqueId],
-            );
-          return existing.id;
-        }
-        const count = Number(
-          (
-            await conn.query(
-              "SELECT count(*) FROM tc_user_device WHERE userid=$1",
-              [uid],
+              "SELECT name FROM tc_users WHERE id=$1 AND NOT disabled",
+              [userId],
             )
-          ).rows[0].count,
-        );
-        if (
-          Number.isInteger(req.user.deviceLimit) &&
-          req.user.deviceLimit >= 0 &&
-          count >= req.user.deviceLimit
-        )
-          throw fail(403, "device_limit_reached");
-        const recent = Number(
-          (
-            await conn.query(
-              "SELECT count(*) FROM tc_app_device_registrations WHERE user_id=$1 AND created_at>NOW()-INTERVAL '1 hour'",
-              [uid],
-            )
-          ).rows[0].count,
-        );
-        if (recent >= 5) throw fail(429, "device_registration_rate_limit");
-        const device = await traccar(
-          "/api/devices",
-          serviceAuth(),
-          json("POST", {
-            name,
-            uniqueId,
-            attributes: {
-              androidDevice: true,
-              model,
-              os: osVersion,
-              appVersion,
-            },
-          }),
-        );
-        created = validId(device.id);
-        await traccar(
-          "/api/permissions",
-          serviceAuth(),
-          json("POST", { userId: uid, deviceId: created }),
-        );
-        await conn.query(
-          "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
-          [uid, created, uniqueId],
-        );
-        return created;
-      });
-      res.json({
-        deviceId,
-        traccarHost: "https://vigilateh.duckdns.org",
-        osmandPath: "/osmand",
-      });
-    } catch (error) {
-      if (created) {
-        try {
-          await traccar("/api/devices/" + created, serviceAuth(), {
-            method: "DELETE",
-          });
-        } catch {
-          config.onServiceWarning?.(
-            "Android device cleanup requires attention.",
+          ).rows[0];
+          if (!user) throw fail(404, "user_not_found");
+          const device = await traccar(
+            "/api/devices",
+            serviceAuth(),
+            json("POST", {
+              name: "Celular de " + user.name,
+              uniqueId,
+              category: "phone",
+              ...(scope.rootGroupId ? { groupId: scope.rootGroupId } : {}),
+              attributes: {
+                mobileDevice: true,
+                androidDevice: true,
+                tenant_id: scope.tenantId,
+              },
+            }),
           );
+          created = validId(device.id);
+          await traccar(
+            "/api/permissions",
+            serviceAuth(),
+            json("POST", { userId, deviceId: created }),
+          );
+          await conn.query(
+            "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
+            [userId, created, uniqueId],
+          );
+          return { deviceId: created, uniqueId, tenantId: scope.tenantId };
+        });
+        const push = await sendMobileDeviceLifecyclePush(pool, config, {
+          userId,
+          type: "device_registered",
+          deviceId: result.deviceId,
+          androidId,
+        });
+        res.json({ ...result, push });
+      } catch (error) {
+        if (created) {
+          try {
+            await traccar("/api/devices/" + created, serviceAuth(), {
+              method: "DELETE",
+            });
+          } catch {
+            config.onServiceWarning?.(
+              "Android device cleanup requires attention.",
+            );
+          }
         }
+        throw error;
       }
-      throw error;
-    }
-  });
+    },
+  );
+  app.delete(
+    "/api/admin/mobile-device/:userId",
+    requireCookie,
+    authenticate,
+    async (req, res) => {
+      const userId = validId(req.params.userId);
+      const assignment = await transaction(async (conn) => {
+        await mobileScope(req, userId, conn);
+        await conn.query("SELECT pg_advisory_xact_lock(74002,$1)", [userId]);
+        const rows = (
+          await conn.query(
+            `SELECT d.id,d.uniqueid FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id
+         WHERE a.user_id=$1 AND d.attributes::jsonb->>'mobileDevice'='true'`,
+            [userId],
+          )
+        ).rows;
+        if (!rows.length) throw fail(404, "mobile_device_not_found");
+        if (rows.length !== 1) throw fail(409, "multiple_mobile_devices");
+        await traccar("/api/devices/" + rows[0].id, serviceAuth(), {
+          method: "DELETE",
+        });
+        await conn.query(
+          "DELETE FROM tc_app_device_registrations WHERE user_id=$1 AND unique_id=$2",
+          [userId, rows[0].uniqueid],
+        );
+        return rows[0];
+      });
+      const push = await sendMobileDeviceLifecyclePush(pool, config, {
+        userId,
+        type: "device_deleted",
+        deviceId: assignment.id,
+        androidId: assignment.uniqueid.replace(/^android-/, ""),
+      });
+      res.json({ ok: true, push });
+    },
+  );
   const ownDevice = async (req) => {
     const selected = req.body?.deviceId || req.query.deviceId;
     const rows = (

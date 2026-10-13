@@ -10,7 +10,12 @@ async function fixture(overrides = {}) {
       { token: "valid-token", attributes: {} },
       { token: "muted-token", attributes: { notificationsEnabled: false } },
     ];
-  const user = { id: 7, deviceLimit: -1, ...overrides.user };
+  const user = {
+    id: 7,
+    administrator: true,
+    deviceLimit: -1,
+    ...overrides.user,
+  };
   const query = async (sql, args) => {
     calls.push({ sql, args });
     if (overrides.query) {
@@ -20,7 +25,15 @@ async function fixture(overrides = {}) {
     if (sql.includes("SELECT DISTINCT userid"))
       return { rows: [{ user_id: 7 }] };
     if (sql.includes("SELECT t.token")) return { rows: tokens };
+    if (sql.includes("SELECT token FROM tc_user_push_tokens"))
+      return { rows: [{ token: "valid-token" }] };
+    if (sql.includes("SELECT name FROM tc_users"))
+      return { rows: [{ name: "Fixture" }] };
+    if (sql.includes("SELECT d.id,d.uniqueid"))
+      return { rows: overrides.assignments || [] };
     if (sql.includes("SELECT d.id")) return { rows: overrides.existing || [] };
+    if (sql.includes("SELECT a.device_id") && !sql.includes("tracking_config"))
+      return { rows: overrides.assigned || [] };
     if (sql.includes("SELECT userid"))
       return { rows: overrides.owners || [{ userid: 7 }] };
     if (sql.includes("count(*)"))
@@ -58,6 +71,8 @@ async function fixture(overrides = {}) {
         ? {}
         : {
             pushSender: async (messages) => {
+              if (overrides.pushFailure)
+                throw Error("push provider unavailable");
               sent.push(...messages);
               return { sent: messages.length, invalidTokens: ["bad-token"] };
             },
@@ -73,6 +88,18 @@ async function fixture(overrides = {}) {
       return path === "/api/devices" ? { id: 12 } : null;
     },
     transaction: async (action) => action({ query }),
+    authorizeMobileUser: async (req, userId) => {
+      if (!req.user.administrator)
+        throw Object.assign(Error("admin_required"), { status: 403 });
+      if (userId !== 7)
+        throw Object.assign(Error("user_outside_tenant"), { status: 404 });
+      return { tenantId: 4, rootGroupId: 9 };
+    },
+    assertMobileDeviceQuota: async (_req, tenantId) => {
+      calls.push({ quotaTenant: tenantId });
+      if (overrides.quota)
+        throw Object.assign(Error("quota_devices_exceeded"), { status: 400 });
+    },
   });
   app.use((error, _req, res, _next) => {
     void _next;
@@ -86,26 +113,26 @@ async function fixture(overrides = {}) {
     user,
     async request(path, body, headers = {}, method = "POST") {
       const response = await fetch(
-        "http://127.0.0.1:" + server.address().port + "/api/app/" + path,
+        "http://127.0.0.1:" +
+          server.address().port +
+          (path.startsWith("/") ? path : "/api/app/" + path),
         {
           method,
           headers: { "Content-Type": "application/json", ...headers },
           ...(body ? { body: JSON.stringify(body) } : {}),
         },
       );
-      return { status: response.status, body: await response.json() };
+      return {
+        status: response.status,
+        body: response.headers.get("content-type")?.includes("application/json")
+          ? await response.json()
+          : await response.text(),
+      };
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
-const device = {
-  uniqueId: "android-7-1234567890abcdef",
-  name: "Fixture",
-  model: "Test",
-  platform: "android",
-  osVersion: "14",
-  appVersion: "1.0.0",
-};
+const device = { userId: 7, androidId: "1234567890abcdef" };
 const cookie = { Cookie: "JSESSIONID=fixture" };
 const internal = { Authorization: "Bearer internal-test" };
 test("mobile endpoints require cookie; unregister cannot delete another user's token", async () => {
@@ -133,19 +160,31 @@ test("mobile endpoints require cookie; unregister cannot delete another user's t
     await f.close();
   }
 });
-test("register validates owner prefix, quota, readonly and existing ownership", async () => {
+test("legacy self-registration route is absent", async () => {
+  const f = await fixture();
+  try {
+    assert.equal(
+      (await f.request("register-device", device, cookie)).status,
+      404,
+    );
+  } finally {
+    await f.close();
+  }
+});
+test("manual registration enforces role, tenant, Android ID, quota and duplicates", async () => {
   for (const [override, payload, expected] of [
-    [{}, { ...device, uniqueId: "android-8-1234567890abcdef" }, 400],
-    [{ user: { deviceLimit: 1 }, count: 1 }, device, 403],
-    [{ user: { readonly: true } }, device, 403],
-    [{ recent: 5 }, device, 429],
-    [{ existing: [{ id: 12, app_owner: 8 }] }, device, 409],
-    [{ existing: [{ id: 12 }], owners: [{ userid: 8 }] }, device, 409],
+    [{}, { ...device, androidId: "invalid" }, 400],
+    [{ user: { administrator: false } }, device, 403],
+    [{}, { ...device, userId: 8 }, 404],
+    [{ quota: true }, device, 400],
+    [{ existing: [{ id: 12 }] }, device, 409],
+    [{ assigned: [{ device_id: 13 }] }, device, 409],
   ]) {
     const f = await fixture(override);
     try {
       assert.equal(
-        (await f.request("register-device", payload, cookie)).status,
+        (await f.request("/api/admin/register-mobile-device", payload, cookie))
+          .status,
         expected,
       );
       assert.equal(f.calls.filter((c) => c.path === "/api/devices").length, 0);
@@ -154,37 +193,45 @@ test("register validates owner prefix, quota, readonly and existing ownership", 
     }
   }
 });
-test("device registration assigns permissions; retries are idempotent", async () => {
+test("manual registration assigns phone device to tenant/user and pushes data-only", async () => {
   const f = await fixture();
   try {
-    const response = await f.request("register-device", device, cookie);
+    const response = await f.request(
+      "/api/admin/register-mobile-device",
+      device,
+      cookie,
+    );
     assert.equal(response.status, 200);
     assert.equal(response.body.deviceId, 12);
-    assert.equal(response.body.osmandPath, "/osmand");
+    assert.equal(response.body.uniqueId, "android-1234567890abcdef");
+    assert.equal(response.body.tenantId, 4);
     assert.ok(f.calls.some((c) => c.sql?.includes("pg_advisory_xact_lock")));
-    const permission = f.calls.find((c) => c.path === "/api/permissions");
-    assert.deepEqual(JSON.parse(permission.options.body), {
-      userId: 7,
-      deviceId: 12,
+    assert.equal(f.calls.find((c) => c.quotaTenant).quotaTenant, 4);
+    const create = JSON.parse(
+      f.calls.find((c) => c.path === "/api/devices").options.body,
+    );
+    assert.deepEqual(create.attributes, {
+      mobileDevice: true,
+      androidDevice: true,
+      tenant_id: 4,
     });
+    assert.equal(create.groupId, 9);
+    assert.equal(create.category, "phone");
+    assert.deepEqual(
+      JSON.parse(
+        f.calls.find((c) => c.path === "/api/permissions").options.body,
+      ),
+      { userId: 7, deviceId: 12 },
+    );
+    assert.equal(f.sent[0].data.type, "device_registered");
+    assert.equal(f.sent[0].data.androidId, device.androidId);
+    assert.equal(f.sent[0].data.userId, "7");
+    assert.equal(f.sent[0].notification, undefined);
   } finally {
     await f.close();
   }
-  const retry = await fixture({
-    existing: [{ id: 12, app_owner: 7 }],
-    recent: 5,
-  });
-  try {
-    assert.equal(
-      (await retry.request("register-device", device, cookie)).status,
-      200,
-    );
-    assert.equal(retry.calls.filter((c) => c.path).length, 0);
-  } finally {
-    await retry.close();
-  }
 });
-test("creation failure compensates only newly created device", async () => {
+test("creation failure compensates newly created device", async () => {
   const f = await fixture({
     query: async (sql) => {
       if (sql.startsWith("INSERT INTO tc_app_device"))
@@ -193,7 +240,8 @@ test("creation failure compensates only newly created device", async () => {
   });
   try {
     assert.equal(
-      (await f.request("register-device", device, cookie)).status,
+      (await f.request("/api/admin/register-mobile-device", device, cookie))
+        .status,
       500,
     );
     assert.ok(
@@ -201,6 +249,87 @@ test("creation failure compensates only newly created device", async () => {
         (c) => c.path === "/api/devices/12" && c.options.method === "DELETE",
       ),
     );
+  } finally {
+    await f.close();
+  }
+});
+test("push outage preserves the committed assignment for polling recovery", async () => {
+  const f = await fixture({ pushFailure: true });
+  try {
+    const response = await f.request(
+      "/api/admin/register-mobile-device",
+      device,
+      cookie,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.body.push.reason, "push_unavailable");
+    assert.equal(
+      f.calls.filter((c) => c.options?.method === "DELETE").length,
+      0,
+    );
+  } finally {
+    await f.close();
+  }
+});
+test("device-status is cookie authenticated and scoped to current user plus permission", async () => {
+  const f = await fixture({
+    assignments: [
+      { id: 12, uniqueid: "android-" + device.androidId, tenant_id: "4" },
+    ],
+  });
+  try {
+    const path = "device-status?androidId=" + device.androidId;
+    assert.equal((await f.request(path, null, {}, "GET")).status, 401);
+    const result = await f.request(path, null, cookie, "GET");
+    assert.equal(result.body.registered, true);
+    assert.equal(result.body.deviceId, 12);
+    assert.equal(result.body.userId, 7);
+    const q = f.calls.find((c) => c.sql?.includes("SELECT d.id,d.uniqueid"));
+    assert.deepEqual(q.args, [7, "android-" + device.androidId]);
+    assert.ok(q.sql.includes("JOIN tc_user_device"));
+  } finally {
+    await f.close();
+  }
+  const absent = await fixture();
+  try {
+    assert.deepEqual(
+      (
+        await absent.request(
+          "device-status?androidId=" + device.androidId,
+          null,
+          cookie,
+          "GET",
+        )
+      ).body,
+      { registered: false },
+    );
+  } finally {
+    await absent.close();
+  }
+});
+test("delete-mobile-device checks tenant and sends deletion lifecycle", async () => {
+  const f = await fixture({
+    assignments: [{ id: 12, uniqueid: "android-" + device.androidId }],
+  });
+  try {
+    assert.equal(
+      (await f.request("/api/admin/mobile-device/8", null, cookie, "DELETE"))
+        .status,
+      404,
+    );
+    assert.equal(
+      (await f.request("/api/admin/mobile-device/7", null, cookie, "DELETE"))
+        .status,
+      200,
+    );
+    assert.ok(
+      f.calls.some(
+        (c) => c.path === "/api/devices/12" && c.options.method === "DELETE",
+      ),
+    );
+    assert.equal(f.sent[0].data.type, "device_deleted");
+    assert.equal(f.sent[0].data.androidId, device.androidId);
+    assert.equal(f.sent[0].notification, undefined);
   } finally {
     await f.close();
   }
