@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, IconButton, Paper, Typography } from "@mui/material";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { makeStyles } from "tss-react/mui";
 import { shadows, radii } from "../../common/theme/v2/tokens";
 import { useTranslation } from "../../common/components/LocalizationProvider";
-import { useAttributePreference } from "../../common/util/preferences";
+import { fetchStreetImage } from "./mapillary";
 
 const useStyles = makeStyles()((theme) => ({
   root: {
     position: "fixed",
     right: 20,
     bottom: 150,
-    zIndex: 3,
+    zIndex: 7,
     width: 320,
     maxWidth: "calc(100vw - 32px)",
     overflow: "hidden",
@@ -57,47 +57,58 @@ const StreetViewMini = ({ position }) => {
   const { classes } = useStyles();
   const t = useTranslation();
   const [expanded, setExpanded] = useState(true);
-  const [debouncedPosition, setDebouncedPosition] = useState(position);
   const latestPositionRef = useRef(position);
+  const cacheRef = useRef(null);
+  const [result, setResult] = useState({ status: "loading" });
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const configuredKey = useAttributePreference("googleKey");
-  const googleMapsKey =
-    import.meta.env.VITE_GOOGLE_MAPS_API_KEY || configuredKey;
+  const token = import.meta.env.VITE_MAPILLARY_TOKEN;
 
   useEffect(() => {
     latestPositionRef.current = position;
   }, [position]);
 
   useEffect(() => {
-    setDebouncedPosition(latestPositionRef.current);
-    const interval = setInterval(
-      () => setDebouncedPosition(latestPositionRef.current),
-      5000,
-    );
-    return () => clearInterval(interval);
-  }, [position?.deviceId]);
+    const controller = new AbortController();
+    let busy = false;
+    const refresh = async () => {
+      if (busy) return;
+      busy = true;
+      const current = latestPositionRef.current;
+      setLoading(true);
+      const next = await fetchStreetImage(current, token, controller.signal);
+      busy = false;
+      if (controller.signal.aborted) return;
+      if (next.status === "ok") {
+        cacheRef.current = { deviceId: current.deviceId, image: next.image };
+      }
+      const cached =
+        cacheRef.current?.deviceId === current.deviceId
+          ? cacheRef.current.image
+          : null;
+      setResult(
+        next.status === "rate" && cached
+          ? { status: "cached", image: cached }
+          : next,
+      );
+      setLoading(false);
+    };
+    setResult({ status: "loading" });
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    return () => {
+      clearInterval(interval);
+      controller.abort();
+    };
+  }, [position?.deviceId, token]);
 
-  const source = useMemo(() => {
-    if (
-      !Number.isFinite(debouncedPosition?.latitude) ||
-      !Number.isFinite(debouncedPosition?.longitude) ||
-      !googleMapsKey
-    ) {
-      return null;
-    }
-    const latitude = encodeURIComponent(debouncedPosition.latitude);
-    const longitude = encodeURIComponent(debouncedPosition.longitude);
-    const heading = Number.isFinite(debouncedPosition.course)
-      ? debouncedPosition.course
-      : 0;
-    return `https://maps.googleapis.com/maps/api/streetview?size=640x400&location=${latitude},${longitude}&fov=80&heading=${heading}&pitch=0&return_error_code=true&key=${encodeURIComponent(googleMapsKey)}`;
-  }, [debouncedPosition, googleMapsKey]);
-
-  useEffect(() => {
-    setLoading(true);
-    setFailed(false);
-  }, [source]);
+  const message = {
+    auth: "Token Mapillary inválido o expirado",
+    offline: "Sin conexión con Mapillary",
+    empty: "Sin imágenes de calle en esta ubicación",
+    rate: "Límite de Mapillary alcanzado. Espera la próxima actualización.",
+    cached:
+      "Límite de Mapillary alcanzado. Se muestra la última imagen disponible.",
+  }[result.status];
 
   if (!position) {
     return null;
@@ -125,31 +136,31 @@ const StreetViewMini = ({ position }) => {
       </div>
       {expanded && (
         <div className={classes.content}>
-          {source && loading && !failed && (
+          {loading && (
             <Typography className={classes.loading}>
               {t("streetViewLoading")}
             </Typography>
           )}
-          {!source || failed ? (
-            <Alert severity="warning">
-              {googleMapsKey
-                ? "Street View no disponible para esta ubicación. Revisa la cobertura y la autorización de Google."
-                : "Configura la key de Google para mostrar Street View."}
-            </Alert>
-          ) : (
-            <img
-              key={source}
-              className={classes.frame}
-              alt="Street View: panorámica a nivel de calle"
-              src={source}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              onLoad={() => setLoading(false)}
-              onError={() => {
-                setLoading(false);
-                setFailed(true);
-              }}
-            />
+          {message && <Alert severity="warning">{message}</Alert>}
+          {result.image && (
+            <>
+              <img
+                className={classes.frame}
+                alt="Mapillary: imagen a nivel de calle"
+                src={result.image.thumb_1024_url}
+                referrerPolicy="no-referrer"
+                onError={() => setResult({ status: "offline" })}
+              />
+              <Typography
+                variant="caption"
+                component="a"
+                href={`https://www.mapillary.com/app/?pKey=${result.image.id}&focus=photo`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Imagen de Mapillary
+              </Typography>
+            </>
           )}
         </div>
       )}
