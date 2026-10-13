@@ -185,6 +185,15 @@ export function registerMirrorRoutes(
       (row.creator_expiration && new Date(row.creator_expiration) <= new Date())
     )
       throw failure(404, "mirror_revoked");
+    if (config.multiTenantEnabled) {
+      const tenant = (
+        await pool.query("SELECT status FROM tc_tenants WHERE id=$1", [
+          row.tenant_id,
+        ])
+      ).rows[0];
+      if (!tenant || tenant.status !== "active")
+        throw failure(404, "mirror_revoked");
+    }
     if (new Date(row.expires_at) <= new Date())
       throw failure(404, "mirror_expired");
     // Snapshot selected at creation; additionally enforce creator's current direct/group access.
@@ -192,6 +201,16 @@ export function registerMirrorRoutes(
       "WITH RECURSIVE allowed_groups AS (SELECT g.id FROM tc_groups g JOIN tc_user_group ug ON ug.groupid=g.id WHERE ug.userid=$2 UNION SELECT g.id FROM tc_groups g JOIN allowed_groups p ON g.groupid=p.id) SELECT d.id,d.name,d.uniqueid,d.lastupdate,d.status,d.category,d.attributes,p.payload FROM tc_mirror_devices md JOIN tc_devices d ON d.id=md.device_id JOIN tc_users u ON u.id=$2 LEFT JOIN LATERAL (SELECT row_to_json(pos) AS payload FROM tc_positions pos WHERE pos.deviceid=d.id ORDER BY pos.fixtime DESC LIMIT 1) p ON true WHERE md.token_id=$1 AND (u.administrator OR EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=$2 AND ud.deviceid=d.id) OR d.groupid IN (SELECT id FROM allowed_groups)) ORDER BY d.name,d.id",
       [row.id, row.creator_user_id],
     );
+    if (config.multiTenantEnabled) {
+      const active = new Set(
+        (
+          await pool.query("SELECT id FROM tc_tenants WHERE status='active'")
+        ).rows.map((t) => t.id),
+      );
+      devices.rows = devices.rows.filter((device) =>
+        active.has(Number(parse(device.attributes).tenant_id)),
+      );
+    }
     return { row, devices: devices.rows };
   };
   app.get("/api/mirror/:token/public", async (req, res) => {

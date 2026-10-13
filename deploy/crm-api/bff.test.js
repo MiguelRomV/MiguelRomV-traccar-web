@@ -90,7 +90,7 @@ test("BFF epoch binds credentials, rejects missing/stale/forged cookies and cann
     );
     assert.equal(
       (await fetch(f.url + "/API/commands/send", { method: "POST" })).status,
-      401,
+      404,
     );
   } finally {
     await f.close();

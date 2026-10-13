@@ -1,3 +1,7 @@
+import { createTenantAccess } from "./tenant.js";
+import { registerTenantRoutes } from "./tenant-routes.js";
+import { tenantNativeGuard } from "./tenant-native.js";
+import { registerTenantWhatsappRoutes } from "./tenant-whatsapp.js";
 import { registerMobileAppRoutes } from "./mobile-app.js";
 import {
   registerBillingReminderRoutes,
@@ -5,7 +9,7 @@ import {
 } from "./billing-reminders.js";
 import { billingDeliveryStatus } from "./billing-delivery.js";
 import { createBff } from "./bff.js";
-import { registerMirrorRoutes } from "./mirror.js";
+import { registerMirrorRoutes, publicMirrorPath } from "./mirror.js";
 import { registerWhatsappRoutes } from "./whatsapp.js";
 import { createCommandService } from "./command-service.js";
 import express from "express";
@@ -59,7 +63,19 @@ export const mrrExpression =
   "COALESCE(SUM(CASE WHEN p.period='annual' THEN p.price/12 ELSE p.price END) FILTER (WHERE s.status='active' AND NOT s.suspended),0)::numeric(12,2)";
 
 export function createApp({ pool, config, request = fetch }) {
+  const tenantAccess = config.multiTenantEnabled
+    ? createTenantAccess(pool)
+    : null;
+  if (tenantAccess) {
+    pool = tenantAccess.pool;
+    config = {
+      ...config,
+      tenantAccess,
+      getTenantId: () => tenantAccess.current()?.tenantId,
+    };
+  }
   const app = express();
+  app.locals.tenantAccess = tenantAccess;
   const commandService = createCommandService({
     config,
     request,
@@ -76,7 +92,7 @@ export function createApp({ pool, config, request = fetch }) {
   const parseJson = express.json({ limit: "32kb" });
   app.use((req, res, next) => {
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -91,7 +107,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -147,8 +163,11 @@ export function createApp({ pool, config, request = fetch }) {
           encodeURIComponent(req.auth.Authorization.slice(7))
         : "/api/session";
       req.user = await traccar(sessionPath, req.auth);
-      if (!req.user || !Number.isSafeInteger(req.user.id) || req.user.disabled)
+      if (!req.user || !Number.isSafeInteger(req.user.id))
         throw failure(401, "Invalid session");
+      if (tenantAccess)
+        req.tenantContext = await tenantAccess.resolve(req.user);
+      else if (req.user.disabled) throw failure(401, "Invalid session");
       next();
     } catch (e) {
       next(
@@ -158,9 +177,15 @@ export function createApp({ pool, config, request = fetch }) {
       );
     }
   };
+  const scopeAdmin = (req) =>
+    req.user.administrator === true ||
+    req.tenantContext?.isSuperAdmin ||
+    req.tenantContext?.role === "ADMIN";
   const admin = (req, _res, next) =>
     next(
-      req.user.administrator === true
+      req.user.administrator === true ||
+        req.tenantContext?.role === "ADMIN" ||
+        req.tenantContext?.isSuperAdmin
         ? undefined
         : failure(403, "Administrator required"),
     );
@@ -171,12 +196,27 @@ export function createApp({ pool, config, request = fetch }) {
       return req.auth;
     throw failure(503, "Service account not configured");
   };
+  const billingUsers = async (req) => {
+    const all = await traccar("/api/users", service(req));
+    if (!tenantAccess) return all;
+    const scoped = await tenantAccess.filterUsers(req, all);
+    const owners = new Set(
+      (await pool.query("SELECT owner_user_id FROM tc_tenants")).rows.map(
+        (row) => row.owner_user_id,
+      ),
+    );
+    return scoped.filter((user) => !owners.has(user.id));
+  };
   const clientUser = async (req, userId) => {
-    const users = await traccar("/api/users", service(req));
+    const users = await billingUsers(req);
     const user = users.find((u) => u.id === userId);
     if (!user) throw failure(404, "Client not found");
     if (user.administrator)
       throw failure(400, "Administrator is not a billing client");
+    if (tenantAccess) {
+      const membership = await tenantAccess.member(req, userId);
+      user.tenant_id = membership.tenantId;
+    }
     return user;
   };
   const setDisabled = async (req, userId, suspended) => {
@@ -209,14 +249,96 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
 
+  if (tenantAccess) {
+    app.use((req, res, next) => {
+      const publicPath = [
+        "/api/server",
+        "/api/session",
+        "/api/app/version",
+        "/api/health",
+        "/api/crm/health",
+        "/api/billing/health",
+        "/api/billing/auth/check",
+        "/api/app/send-push",
+        "/api/internal/tenant-whatsapp",
+      ];
+      if (!req.path.startsWith("/api/")) return next();
+      if (publicPath.includes(req.path) || publicMirrorPath(req.path))
+        return tenantAccess.run({ isSuperAdmin: true }, next);
+      return authenticate(req, res, (error) => {
+        if (error) return next(error);
+        tenantAccess
+          .resolve(req.user)
+          .then((context) => {
+            req.tenantContext = context;
+            if (
+              context.passwordChangeRequired &&
+              req.path !== "/api/account/password"
+            )
+              return next(failure(403, "password_change_required"));
+            tenantAccess.run(context, next);
+          })
+          .catch(next);
+      });
+    });
+    registerTenantRoutes(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
+      transaction,
+      config,
+      invalidateUser: bff?.invalidateUser,
+    });
+    registerTenantWhatsappRoutes(app, {
+      pool,
+      config,
+      service: config.tenantWhatsapp,
+      authenticate,
+      requireTenantAdmin: tenantAccess.requireTenantAdmin,
+      resolveTenantId: tenantAccess.resolveTenantId,
+      rate,
+      audit: tenantAccess.audit,
+    });
+    app.use(
+      tenantNativeGuard({
+        access: tenantAccess,
+        pool,
+        traccar,
+        service,
+        transaction,
+      }),
+    );
+  }
   registerMobileAppRoutes(app, {
     pool,
     authenticate,
     traccar,
     config,
     transaction,
+    ...(tenantAccess
+      ? {
+          authorizeMobileUser: (req, uid, conn) => {
+            if (
+              !req.tenantContext?.isSuperAdmin &&
+              req.tenantContext?.role !== "ADMIN"
+            )
+              throw failure(403, "admin required");
+            return tenantAccess.member(req, uid, conn);
+          },
+          assertMobileDeviceQuota: (req, tid, conn) =>
+            tenantAccess.quota(req, tid, "devices", conn),
+        }
+      : {}),
   });
-  registerWhatsappRoutes(app, { authenticate, admin, config, request, rate });
+  registerWhatsappRoutes(app, {
+    authenticate,
+    admin: tenantAccess ? tenantAccess.requireSuperAdmin : admin,
+    config,
+    request,
+    rate,
+  });
   registerMirrorRoutes(app, {
     pool,
     authenticate,
@@ -232,6 +354,8 @@ export function createApp({ pool, config, request = fetch }) {
     pool,
     authenticate,
     admin,
+    tenantAccess,
+    service,
     traccar,
     id,
     text,
@@ -293,7 +417,7 @@ export function createApp({ pool, config, request = fetch }) {
     const result = await pool.query(
       `SELECT ${mrrExpression} AS mrr, COUNT(*) FILTER(WHERE s.status='active')::int AS active_clients, COUNT(*) FILTER(WHERE s.status='overdue')::int AS overdue_invoices, COUNT(*) FILTER(WHERE s.due_date BETWEEN CURRENT_DATE AND CURRENT_DATE+7)::int AS upcoming_due FROM tc_billing_subscriptions s LEFT JOIN tc_billing_plans p ON p.id=s.plan_id`,
     );
-    const users = await traccar("/api/users", service(req));
+    const users = await billingUsers(req);
     res.json({
       ...result.rows[0],
       total_clients: users.filter((u) => !u.administrator).length,
@@ -305,7 +429,8 @@ export function createApp({ pool, config, request = fetch }) {
     const search = String(req.query.search || "")
       .slice(0, 254)
       .toLowerCase();
-    const users = (await traccar("/api/users", service(req))).filter(
+    const availableUsers = await billingUsers(req);
+    const users = availableUsers.filter(
       (u) =>
         !u.administrator &&
         [u.name, u.email, u.phone].some((v) =>
@@ -487,9 +612,27 @@ export function createApp({ pool, config, request = fetch }) {
       });
       res.json({ ok: true });
     });
-  app.get("/api/billing/delivery", async (_req, res) => {
+  const deliveryFor = async (req) => {
+    if (!tenantAccess) return billingDeliveryStatus(config, request);
+    const state = await config.tenantWhatsapp.status(
+      tenantAccess.resolveTenantId(req),
+    );
+    return {
+      dryRun: config.dryRun,
+      whatsapp: {
+        configured: state.configured,
+        available: state.state === "open",
+        state: state.state,
+      },
+      email: {
+        configured: config.emailConfigured,
+        available: config.emailConfigured,
+      },
+    };
+  };
+  app.get("/api/billing/delivery", async (req, res) => {
     res.set("Cache-Control", "no-store");
-    res.json(await billingDeliveryStatus(config, request));
+    res.json(await deliveryFor(req));
   });
   app.post("/api/billing/clients/:userId/notify", async (req, res) => {
     const userId = id(req.params.userId);
@@ -514,7 +657,7 @@ export function createApp({ pool, config, request = fetch }) {
     }
     if (!config.notifyTransport)
       throw failure(503, "El servicio de envío no está configurado.");
-    const delivery = await billingDeliveryStatus(config, request);
+    const delivery = await deliveryFor(req);
     if (!delivery[channel].configured)
       throw failure(
         503,
@@ -528,7 +671,12 @@ export function createApp({ pool, config, request = fetch }) {
         "Evolution no disponible. Verifica en Ajustes → Cuenta.",
       );
     try {
-      await config.notifyTransport({ channel, client, message });
+      await config.notifyTransport({
+        channel,
+        client,
+        message,
+        tenantId: client.tenant_id || tenantAccess?.resolveTenantId(req),
+      });
     } catch {
       throw failure(
         502,
@@ -575,7 +723,7 @@ export function createApp({ pool, config, request = fetch }) {
       req.auth,
     );
     res.json(
-      req.user.administrator
+      scopeAdmin(req)
         ? commands
         : commands.filter(
             (command) => quickTypes.has(command.type) && !command.textChannel,
@@ -588,7 +736,7 @@ export function createApp({ pool, config, request = fetch }) {
     const advanced = !quickTypes.has(type) || Boolean(req.body.textChannel);
     if (
       advanced &&
-      !req.user.administrator &&
+      !scopeAdmin(req) &&
       req.user.attributes?.role !== "MANAGER"
     ) {
       await pool.query(
@@ -606,7 +754,7 @@ export function createApp({ pool, config, request = fetch }) {
     const devices = await traccar("/api/devices", req.auth);
     const device = devices.find((d) => d.id === deviceId);
     if (!device || device.disabled) throw failure(403, "Device access denied");
-    if (!req.user.administrator) {
+    if (!scopeAdmin(req)) {
       const access = await pool.query(
         "SELECT TRUE AS scoped,p.can_command AS global_commands,a.can_command FROM tc_user_access_policy p LEFT JOIN tc_user_device_access a ON a.user_id=p.user_id AND a.device_id=$2 WHERE p.user_id=$1",
         [req.user.id, deviceId],
@@ -712,11 +860,13 @@ export function createApp({ pool, config, request = fetch }) {
   app.get("/api/video/history", (_req, res) =>
     res.json({ segments: [], available: false }),
   );
-  app.get("/api/video/settings/:deviceId", (req, res) => {
+  app.get("/api/video/settings/:deviceId", async (req, res) => {
+    if (tenantAccess) await tenantAccess.device(req, id(req.params.deviceId));
     id(req.params.deviceId);
     res.json({});
   });
-  app.put("/api/video/settings/:deviceId", (req, res) => {
+  app.put("/api/video/settings/:deviceId", async (req, res) => {
+    if (tenantAccess) await tenantAccess.device(req, id(req.params.deviceId));
     id(req.params.deviceId);
     res.status(501).json({ error: "Video configuration is not implemented" });
   });
@@ -725,7 +875,7 @@ export function createApp({ pool, config, request = fetch }) {
     const deviceId = id(req.body.device_id);
     if (!(await allowedDevices(req)).some((d) => d.id === deviceId))
       throw failure(403, "Device access denied");
-    if (req.body.type === "custom" && !req.user.administrator)
+    if (req.body.type === "custom" && !scopeAdmin(req))
       throw failure(403, "RAW requires admin");
     const commandText = text(req.body.command_text, 2048),
       response = text(req.body.response || "", 2048);
@@ -759,7 +909,7 @@ export function createApp({ pool, config, request = fetch }) {
     if (!row) throw failure(404, "History not found");
     if (
       !(await allowedDevices(req)).some((d) => d.id === row.device_id) ||
-      (row.user_id !== req.user.id && !req.user.administrator)
+      (row.user_id !== req.user.id && !scopeAdmin(req))
     )
       throw failure(403, "History access denied");
     if (!["sent", "success", "failed", "pending"].includes(req.body.status))
@@ -781,14 +931,14 @@ export function createApp({ pool, config, request = fetch }) {
     const items = (
       await pool.query(
         "SELECT * FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($4::boolean OR user_id=$5) ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3",
-        [ids, limit, offset, req.user.administrator === true, req.user.id],
+        [ids, limit, offset, scopeAdmin(req), req.user.id],
       )
     ).rows;
     const total = Number(
       (
         await pool.query(
           "SELECT count(*) FROM tc_command_history WHERE device_id=ANY($1::int[]) AND ($2::boolean OR user_id=$3)",
-          [ids, req.user.administrator === true, req.user.id],
+          [ids, scopeAdmin(req), req.user.id],
         )
       ).rows[0].count,
     );

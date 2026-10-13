@@ -59,15 +59,31 @@ export function renderReminder(template, client) {
   );
 }
 export function createBillingReminders({ pool, config }) {
+  const tenantId = () => {
+    if (!config.multiTenantEnabled) return null;
+    const value = Number(config.getTenantId?.());
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw failure(403, "tenant_context_required");
+    return value;
+  };
   const settings = async () => {
+    const scope = tenantId();
     const row = (
-      await pool.query("SELECT * FROM tc_billing_settings WHERE id=1")
+      await pool.query(
+        scope
+          ? "SELECT * FROM tc_tenant_billing_settings WHERE tenant_id=$1"
+          : "SELECT * FROM tc_billing_settings WHERE id=1",
+        scope ? [scope] : undefined,
+      )
     ).rows[0];
     if (!row) throw failure(503, "Configuración de recordatorios pendiente");
     return row;
   };
   const deliver = async (client, type, message, isTest = false) => {
     const phone = normalizePhone(client.phone);
+    const scope = tenantId();
+    if (scope && client.tenant_id != null && Number(client.tenant_id) !== scope)
+      throw failure(403, "tenant_access_denied");
     if (config.dryRun) return { dryRun: true, sent: false };
     if (!config.notifyTransport)
       throw failure(503, "Servicio de envío no configurado");
@@ -75,12 +91,30 @@ export function createBillingReminders({ pool, config }) {
     let reserved;
     try {
       await conn.query("BEGIN");
+      if (scope) {
+        const tenant = (
+          await conn.query(
+            "SELECT id FROM tc_tenants WHERE id=$1 AND status='active'",
+            [scope],
+          )
+        ).rows[0];
+        if (!tenant) throw failure(403, "tenant_suspended");
+        if (!isTest) {
+          const member = await conn.query(
+            "SELECT 1 FROM tc_tenant_members WHERE user_id=$1 AND tenant_id=$2",
+            [client.user_id, scope],
+          );
+          if (!member.rowCount) throw failure(403, "tenant_access_denied");
+        }
+      }
       await conn.query("SELECT pg_advisory_xact_lock(762023,$1::integer)", [
         client.user_id,
       ]);
       const recent = await conn.query(
-        "SELECT 1 FROM tc_billing_reminders WHERE user_id=$1 AND sent_at>NOW()-INTERVAL '24 hours' LIMIT 1",
-        [client.user_id],
+        "SELECT 1 FROM tc_billing_reminders WHERE user_id=$1 AND sent_at>NOW()-INTERVAL '24 hours'" +
+          (scope ? " AND tenant_id=$2" : "") +
+          " LIMIT 1",
+        scope ? [client.user_id, scope] : [client.user_id],
       );
       if (recent.rowCount) {
         await conn.query("COMMIT");
@@ -88,13 +122,16 @@ export function createBillingReminders({ pool, config }) {
       }
       reserved = (
         await conn.query(
-          "INSERT INTO tc_billing_reminders(user_id,subscription_id,reminder_type,due_date,is_test,success,error) VALUES($1,$2,$3,$4,$5,false,'Pendiente de confirmación de envío') ON CONFLICT DO NOTHING RETURNING id",
+          scope
+            ? "INSERT INTO tc_billing_reminders(user_id,subscription_id,reminder_type,due_date,is_test,success,error,tenant_id) VALUES($1,$2,$3,$4,$5,false,'Pendiente de confirmación de envío',$6) ON CONFLICT DO NOTHING RETURNING id"
+            : "INSERT INTO tc_billing_reminders(user_id,subscription_id,reminder_type,due_date,is_test,success,error) VALUES($1,$2,$3,$4,$5,false,'Pendiente de confirmación de envío') ON CONFLICT DO NOTHING RETURNING id",
           [
             client.user_id,
             client.subscription_id || null,
             type,
             client.due_date,
             isTest,
+            ...(scope ? [scope] : []),
           ],
         )
       ).rows[0];
@@ -112,6 +149,7 @@ export function createBillingReminders({ pool, config }) {
         channel: "whatsapp",
         client: { ...client, phone },
         message,
+        ...(scope ? { tenantId: scope } : {}),
       });
     } catch {
       await pool.query(
@@ -130,20 +168,34 @@ export function createBillingReminders({ pool, config }) {
     return { sent: true };
   };
   const run = async () => {
+    const scope = tenantId();
     const current = await settings();
     if (!current.reminders_enabled) return { sent: 0, skipped: true };
     const lock = await pool.connect();
     let acquired = false;
     try {
       acquired = (
-        await lock.query("SELECT pg_try_advisory_lock(762024) AS acquired")
+        await lock.query(
+          scope
+            ? "SELECT pg_try_advisory_lock(762024,$1::int) AS acquired"
+            : "SELECT pg_try_advisory_lock(762024) AS acquired",
+          scope ? [scope] : undefined,
+        )
       ).rows[0].acquired;
       if (!acquired)
         return { sent: 0, skipped: true, reason: "run_in_progress" };
       const candidates = (
         await pool.query(
-          "SELECT s.id AS subscription_id,s.user_id,to_char(s.due_date,'YYYY-MM-DD') AS due_date,(s.due_date-CURRENT_DATE)::int AS days_until,u.name,u.phone FROM tc_billing_subscriptions s JOIN tc_users u ON u.id=s.user_id WHERE s.status IN ('active','overdue') AND NOT COALESCE(s.suspended,false) AND NOT COALESCE(u.disabled,false) AND NOT u.administrator AND u.phone IS NOT NULL AND (s.due_date=CURRENT_DATE+$1::int OR s.due_date=CURRENT_DATE OR (CURRENT_DATE-s.due_date)=ANY($2::int[])) ORDER BY s.user_id",
-          [current.days_before, current.days_after],
+          "SELECT s.id AS subscription_id,s.user_id," +
+            (scope ? "s.tenant_id," : "") +
+            "to_char(s.due_date,'YYYY-MM-DD') AS due_date,(s.due_date-CURRENT_DATE)::int AS days_until,u.name,u.phone FROM tc_billing_subscriptions s JOIN tc_users u ON u.id=s.user_id" +
+            (scope
+              ? " JOIN tc_tenants t ON t.id=s.tenant_id AND t.status='active' JOIN tc_tenant_members m ON m.user_id=u.id AND m.tenant_id=s.tenant_id"
+              : "") +
+            " WHERE s.status IN ('active','overdue') AND NOT COALESCE(s.suspended,false) AND NOT COALESCE(u.disabled,false) AND NOT u.administrator AND u.phone IS NOT NULL AND (s.due_date=CURRENT_DATE+$1::int OR s.due_date=CURRENT_DATE OR (CURRENT_DATE-s.due_date)=ANY($2::int[]))" +
+            (scope ? " AND s.tenant_id=$3" : "") +
+            " ORDER BY s.user_id",
+          [current.days_before, current.days_after, ...(scope ? [scope] : [])],
         )
       ).rows;
       const result = {
@@ -179,11 +231,17 @@ export function createBillingReminders({ pool, config }) {
       }
       return result;
     } finally {
-      if (acquired) await lock.query("SELECT pg_advisory_unlock(762024)");
+      if (acquired)
+        await lock.query(
+          scope
+            ? "SELECT pg_advisory_unlock(762024,$1::int)"
+            : "SELECT pg_advisory_unlock(762024)",
+          scope ? [scope] : undefined,
+        );
       lock.release();
     }
   };
-  return { settings, deliver, run };
+  return { settings, deliver, run, tenantId };
 }
 export function registerBillingReminderRoutes(app, { pool, config, rate }) {
   const reminders = createBillingReminders({ pool, config });
@@ -199,29 +257,37 @@ export function registerBillingReminderRoutes(app, { pool, config, rate }) {
   );
   app.put("/api/billing/settings", async (req, res) => {
     const value = validateSettings(req.body);
+    const scope = reminders.tenantId();
     res.json(
       (
         await pool.query(
-          "UPDATE tc_billing_settings SET reminders_enabled=$1,days_before=$2,days_after=$3::jsonb,message_template=$4,updated_at=NOW() WHERE id=1 RETURNING *",
+          scope
+            ? "UPDATE tc_tenant_billing_settings SET reminders_enabled=$1,days_before=$2,days_after=$3::jsonb,message_template=$4,updated_at=NOW() WHERE tenant_id=$5 RETURNING *"
+            : "UPDATE tc_billing_settings SET reminders_enabled=$1,days_before=$2,days_after=$3::jsonb,message_template=$4,updated_at=NOW() WHERE id=1 RETURNING *",
           [
             value.reminders_enabled,
             value.days_before,
             JSON.stringify(value.days_after),
             value.message_template,
+            ...(scope ? [scope] : []),
           ],
         )
       ).rows[0],
     );
   });
-  app.get("/api/billing/reminders", async (_req, res) =>
+  app.get("/api/billing/reminders", async (_req, res) => {
+    const scope = reminders.tenantId();
     res.json(
       (
         await pool.query(
-          "SELECT r.id,r.user_id,u.name,r.reminder_type,r.sent_at,r.success,r.error,r.due_date,r.is_test FROM tc_billing_reminders r JOIN tc_users u ON u.id=r.user_id ORDER BY r.sent_at DESC,r.id DESC LIMIT 20",
+          "SELECT r.id,r.user_id,u.name,r.reminder_type,r.sent_at,r.success,r.error,r.due_date,r.is_test FROM tc_billing_reminders r JOIN tc_users u ON u.id=r.user_id" +
+            (scope ? " WHERE r.tenant_id=$1" : "") +
+            " ORDER BY r.sent_at DESC,r.id DESC LIMIT 20",
+          scope ? [scope] : undefined,
         )
       ).rows,
-    ),
-  );
+    );
+  });
   app.post("/api/billing/reminders/run", async (req, res) => {
     rate(req, "billing-reminders-run:" + req.user.id, 5, 60000);
     res.json(await reminders.run());
@@ -237,6 +303,8 @@ export function registerBillingReminderRoutes(app, { pool, config, rate }) {
     if (!client) throw failure(404, "Usuario no encontrado");
     if (!client.phone?.trim())
       throw failure(400, "Configura tu teléfono en Ajustes → Cuenta primero.");
+    const scope = reminders.tenantId();
+    if (scope) client.tenant_id = scope;
     const current = await reminders.settings();
     const outcome = await reminders.deliver(
       client,

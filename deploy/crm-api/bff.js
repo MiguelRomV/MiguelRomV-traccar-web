@@ -76,7 +76,11 @@ export function createBff({ pool, config, request = fetch }) {
     }
     if (!response.ok) throw failure(503, "auth_check_failed");
     const user = await response.json();
-    if (!Number.isSafeInteger(user?.id) || user.disabled) return null;
+    if (!Number.isSafeInteger(user?.id)) return null;
+    if (user.disabled) {
+      if (config.tenantAccess) await config.tenantAccess.resolve(user);
+      return null;
+    }
     if (cache.size >= 10000) cache.delete(cache.keys().next().value);
     cache.set(key, { user, expires: Date.now() + 60000 });
     return { user, auth, key };
@@ -107,6 +111,16 @@ export function createBff({ pool, config, request = fetch }) {
     await cookies(req);
     const session = await userFromSession(req);
     if (!session) throw failure(401, "no_session");
+    if (config.tenantAccess) {
+      req.tenantContext = await config.tenantAccess.resolve(session.user);
+      const path = req.path || new URL(req.url, "http://bff.local").pathname;
+      if (
+        req.tenantContext.passwordChangeRequired &&
+        path !== "/api/account/password" &&
+        path !== "/api/session"
+      )
+        throw failure(403, "password_change_required");
+    }
     const epoch = await epochFor(session.user.id);
     const grant = await grantFor(session.key, session.user.id);
     if (
@@ -196,6 +210,7 @@ export function createBff({ pool, config, request = fetch }) {
         cookie = sessionCookie(response.headers);
       if (!cookie || !Number.isSafeInteger(user?.id) || user.disabled)
         throw failure(503, "invalid_upstream_session");
+      if (config.tenantAccess) await config.tenantAccess.resolve(user);
       const epoch = await epochFor(user.id);
       await bind(hash(cookie), user.id, epoch);
       const { maxAge: _maxAge, ...loginCookieOptions } = cookieOptions(config);
@@ -210,6 +225,7 @@ export function createBff({ pool, config, request = fetch }) {
     }
     const session = await userFromSession(req);
     if (!session) throw failure(401, "no_session");
+    if (config.tenantAccess) await config.tenantAccess.resolve(session.user);
     const epoch = await epochFor(session.user.id),
       grant = await grantFor(session.key, session.user.id);
     // Bootstrap pre-BFF sessions only before the user's first revocation.
@@ -229,6 +245,13 @@ export function createBff({ pool, config, request = fetch }) {
   const middleware = async (req, res, next) => {
     if (!/^\/api(?:\/|$)/i.test(req.path)) return next();
     try {
+      if (
+        !req.path.startsWith("/api") ||
+        req.path.includes("%") ||
+        req.path.includes("\\") ||
+        req.path.includes("//")
+      )
+        throw failure(404, "ambiguous_api_path");
       await cookies(req);
       if (req.method === "GET" && publicMirrorPath(req.path)) return next();
       if (Number(req.headers["content-length"]) > 10 * 1024 * 1024)
@@ -252,7 +275,12 @@ export function createBff({ pool, config, request = fetch }) {
       if (req.method === "POST" && req.path === "/api/billing/auth/check")
         return next();
       // Internal push authenticates its service bearer in its own handler.
-      if (req.method === "POST" && req.path === "/api/app/send-push")
+      if (
+        req.method === "POST" &&
+        ["/api/app/send-push", "/api/internal/tenant-whatsapp"].includes(
+          req.path,
+        )
+      )
         return next();
       await authorize(req);
       if (
@@ -266,7 +294,7 @@ export function createBff({ pool, config, request = fetch }) {
         req.method === "POST"
       ) {
         // Atomic epoch + current grant + audit. Serialize concurrent revokes.
-        const conn = await pool.connect();
+        const conn = await pool.connect(req.tenantContext);
         let epoch;
         try {
           await conn.query("BEGIN");
@@ -411,5 +439,17 @@ export function createBff({ pool, config, request = fetch }) {
       wsProxy.close();
     });
   };
-  return { middleware, proxy, attach, authorize, activeSockets };
+  const invalidateUser = (uid) => {
+    for (const [key, value] of cache)
+      if (value.user.id === uid) cache.delete(key);
+    closeSockets(uid);
+  };
+  return {
+    middleware,
+    proxy,
+    attach,
+    authorize,
+    activeSockets,
+    invalidateUser,
+  };
 }

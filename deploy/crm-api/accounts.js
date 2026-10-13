@@ -16,6 +16,8 @@ export function registerAccountRoutes(
     request,
     config,
     rate,
+    tenantAccess,
+    service,
   },
 ) {
   const json = (body) => ({
@@ -24,6 +26,10 @@ export function registerAccountRoutes(
     body: JSON.stringify(body),
   });
   const getUser = async (req, userId) => {
+    if (config.multiTenantEnabled) {
+      if (!tenantAccess) throw failure(503, "tenant_policy_unavailable");
+      await tenantAccess.member(req, userId);
+    }
     const users = await traccar("/api/users", req.auth);
     const u = users.find((v) => v.id === userId);
     if (!u) throw failure(404, "User not found");
@@ -33,10 +39,42 @@ export function registerAccountRoutes(
     if (!["ADMIN", "MANAGER", "VIEWER"].includes(role))
       throw failure(400, "Invalid role");
     return {
-      administrator: role === "ADMIN",
-      userLimit: role === "MANAGER" ? -1 : 0,
+      administrator: config.multiTenantEnabled ? false : role === "ADMIN",
+      userLimit: config.multiTenantEnabled
+        ? role === "ADMIN"
+          ? 50
+          : 0
+        : role === "MANAGER"
+          ? -1
+          : 0,
       deviceReadonly: role === "VIEWER",
     };
+  };
+  const attributesOf = (value) => {
+    try {
+      return typeof value === "string"
+        ? JSON.parse(value || "{}")
+        : value || {};
+    } catch {
+      return {};
+    }
+  };
+  const userScope = async (req, userId, conn) => {
+    if (!config.multiTenantEnabled) return null;
+    if (!tenantAccess) throw failure(503, "tenant_policy_unavailable");
+    return tenantAccess.member(req, userId, conn);
+  };
+  const protectedUser = async (req, user) => {
+    if (user.id === req.user.id || user.attributes?.is_super_admin === true)
+      return true;
+    if (!config.multiTenantEnabled) return false;
+    const scope = await userScope(req, user.id);
+    const tenant = (
+      await pool.query("SELECT owner_user_id FROM tc_tenants WHERE id=$1", [
+        scope.tenantId,
+      ])
+    ).rows[0];
+    return tenant?.owner_user_id === user.id;
   };
   const validPassword = (value) => {
     if (typeof value !== "string" || value.length > 128)
@@ -145,7 +183,18 @@ export function registerAccountRoutes(
     await traccar(
       "/api/users/" + req.user.id,
       req.auth,
-      json({ ...req.user, password }),
+      json({
+        ...req.user,
+        password,
+        ...(config.multiTenantEnabled
+          ? {
+              attributes: {
+                ...req.user.attributes,
+                force_password_change: false,
+              },
+            }
+          : {}),
+      }),
     );
     res.json({ ok: true });
   });
@@ -192,7 +241,9 @@ export function registerAccountRoutes(
       .slice(0, 128)
       .toLowerCase();
     const filter = String(req.query.status || "");
-    const users = await traccar("/api/users", req.auth);
+    let users = await traccar("/api/users", req.auth);
+    if (config.multiTenantEnabled)
+      users = await tenantAccess.filterUsers(req, users);
     const subs = (
       await pool.query(
         "SELECT user_id,due_date,status,suspended,plan_id FROM tc_billing_subscriptions",
@@ -203,6 +254,20 @@ export function registerAccountRoutes(
         "SELECT userid AS user_id,count(*)::int AS count FROM tc_user_device GROUP BY userid",
       )
     ).rows;
+    const mobiles = config.multiTenantEnabled
+      ? (
+          await pool.query(
+            "SELECT a.user_id,d.id AS device_id,d.uniqueid FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id WHERE COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'mobileDevice'='true' AND a.user_id=ANY($1::int[])",
+            [users.map((user) => user.id)],
+          )
+        ).rows
+      : [];
+    const mobileDevices = new Map(
+      mobiles.map((mobile) => [
+        mobile.user_id,
+        { id: mobile.device_id, uniqueId: mobile.uniqueid },
+      ]),
+    );
     const today = new Date().toISOString().slice(0, 10),
       soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     const list = users
@@ -212,6 +277,11 @@ export function registerAccountRoutes(
         totpKey: undefined,
         subscription: subs.find((s) => s.user_id === u.id),
         vehicleCount: counts.find((c) => c.user_id === u.id)?.count || 0,
+        ...(config.multiTenantEnabled
+          ? {
+              mobileDevice: mobileDevices.get(u.id) || null,
+            }
+          : {}),
       }))
       .filter(
         (u) =>
@@ -244,6 +314,76 @@ export function registerAccountRoutes(
       throw failure(400, "Invalid name/email");
     const role = text(req.body.role, 16),
       fields = roleFields(role);
+    if (config.multiTenantEnabled) {
+      if (!tenantAccess || !service)
+        throw failure(503, "tenant_policy_unavailable");
+      const tenantId = tenantAccess.resolveTenantId(req);
+      let created;
+      try {
+        const user = await transaction(async (conn) => {
+          const tenant = await tenantAccess.quota(req, tenantId, "users", conn);
+          const auth = service(req);
+          const value = await traccar("/api/users", auth, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              email,
+              phone,
+              password,
+              ...fields,
+              limitCommands: true,
+              disabled: true,
+              disableReports: true,
+              attributes: {
+                role,
+                tenant_role: role,
+                tenant_id: tenantId,
+                createdAt: new Date().toISOString(),
+                vigilatehProvisioning: true,
+              },
+            }),
+          });
+          created = id(value.id);
+          await conn.query(
+            "INSERT INTO tc_tenant_members(tenant_id,user_id,role) VALUES($1,$2,$3)",
+            [tenantId, created, role],
+          );
+          if (tenant.owner_user_id && tenant.owner_user_id !== created)
+            await traccar("/api/permissions", auth, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: tenant.owner_user_id,
+                managedUserId: created,
+              }),
+            });
+          if (role === "ADMIN" && tenant.root_group_id)
+            await traccar("/api/permissions", auth, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: created,
+                groupId: tenant.root_group_id,
+              }),
+            });
+          return value;
+        });
+        return res
+          .status(201)
+          .json({ ...user, password: undefined, totpKey: undefined });
+      } catch (error) {
+        if (created)
+          await traccar("/api/users/" + created, service(req), {
+            method: "DELETE",
+          }).catch(() =>
+            config.onServiceWarning?.(
+              "Tenant user provisioning cleanup requires attention.",
+            ),
+          );
+        throw error;
+      }
+    }
     const user = await traccar("/api/users", req.auth, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -279,7 +419,9 @@ export function registerAccountRoutes(
         req.body.name === undefined ? user.name : text(req.body.name, 128),
       role =
         req.body.role ||
-        (user.administrator ? "ADMIN" : user.attributes?.role || "VIEWER");
+        (user.administrator
+          ? "ADMIN"
+          : user.attributes?.tenant_role || user.attributes?.role || "VIEWER");
     if (!name) throw failure(400, "Name required");
     const email =
       req.body.email === undefined
@@ -293,32 +435,107 @@ export function registerAccountRoutes(
         : validPassword(req.body.password);
     if (uid === req.user.id && role !== "ADMIN")
       throw failure(400, "Cannot remove own administrator role");
+    if (
+      config.multiTenantEnabled &&
+      role !== "ADMIN" &&
+      (await protectedUser(req, user))
+    )
+      throw failure(400, "Cannot remove protected administrator role");
     const expirationTime =
       req.body.expirationDate === null
         ? null
         : req.body.expirationDate
           ? date(req.body.expirationDate) + "T23:59:59Z"
           : user.expirationTime;
-    const updated = await traccar(
-      "/api/users/" + uid,
-      req.auth,
-      json({
-        ...user,
-        name,
-        email,
-        phone,
-        ...(password === undefined ? {} : { password }),
-        ...roleFields(role),
-        expirationTime,
-        attributes: { ...user.attributes, role },
-      }),
-    );
+    const scope = await userScope(req, uid);
+    const fields = roleFields(role);
+    if (config.multiTenantEnabled && user.attributes?.is_super_admin === true) {
+      fields.administrator = user.administrator;
+      fields.userLimit = user.userLimit;
+      fields.deviceReadonly = user.deviceReadonly;
+    }
+    const update = () =>
+      traccar(
+        "/api/users/" + uid,
+        req.auth,
+        json({
+          ...user,
+          name,
+          email,
+          phone,
+          ...(password === undefined ? {} : { password }),
+          ...fields,
+          expirationTime,
+          attributes: {
+            ...user.attributes,
+            role,
+            ...(scope ? { tenant_id: scope.tenantId, tenant_role: role } : {}),
+          },
+        }),
+      );
+    let updated;
+    let groupPermissionChanged = false;
+    if (scope) {
+      try {
+        await transaction(async (conn) => {
+          await userScope(req, uid, conn);
+          await conn.query(
+            "UPDATE tc_tenant_members SET role=$3 WHERE tenant_id=$1 AND user_id=$2",
+            [scope.tenantId, uid, role],
+          );
+          updated = await update();
+          if (
+            scope.rootGroupId &&
+            scope.role !== role &&
+            (scope.role === "ADMIN" || role === "ADMIN")
+          ) {
+            if (!service) throw failure(503, "tenant_policy_unavailable");
+            await traccar("/api/permissions", service(req), {
+              method: role === "ADMIN" ? "POST" : "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ userId: uid, groupId: scope.rootGroupId }),
+            });
+            groupPermissionChanged = true;
+          }
+        });
+      } catch (error) {
+        if (updated)
+          await traccar(
+            "/api/users/" + uid,
+            service ? service(req) : req.auth,
+            json(user),
+          ).catch(() =>
+            config.onServiceWarning?.(
+              "Tenant user role rollback requires attention.",
+            ),
+          );
+        if (groupPermissionChanged)
+          await traccar("/api/permissions", service(req), {
+            method: scope.role === "ADMIN" ? "POST" : "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: uid, groupId: scope.rootGroupId }),
+          }).catch(() =>
+            config.onServiceWarning?.(
+              "Tenant group permission rollback requires attention.",
+            ),
+          );
+        throw error;
+      }
+    } else updated = await update();
     res.json({ ...updated, password: undefined, totpKey: undefined });
   });
   app.get("/api/admin/users/:id/permissions", async (req, res) => {
     const uid = id(req.params.id);
     const user = await getUser(req, uid);
     const devices = await traccar("/api/devices?userId=" + uid, req.auth);
+    if (config.multiTenantEnabled) {
+      const scope = await userScope(req, uid);
+      for (const device of devices) {
+        const row = await tenantAccess.device(req, device.id);
+        if (Number(attributesOf(row.attributes).tenant_id) !== scope.tenantId)
+          throw failure(403, "Device access denied");
+      }
+    }
     const access = (
       await pool.query(
         "SELECT device_id,can_command FROM tc_user_device_access WHERE user_id=$1",
@@ -353,6 +570,14 @@ export function registerAccountRoutes(
         ids.add(deviceId);
         return { id: deviceId, canCommand: d.canCommand === true };
       });
+    if (config.multiTenantEnabled) {
+      const scope = await userScope(req, uid);
+      for (const device of assigned) {
+        const row = await tenantAccess.device(req, device.id);
+        if (Number(attributesOf(row.attributes).tenant_id) !== scope.tenantId)
+          throw failure(403, "Device access denied");
+      }
+    }
     const current = await traccar("/api/devices?userId=" + uid, req.auth);
     const linked = [],
       unlinked = [];
@@ -490,6 +715,12 @@ export function registerAccountRoutes(
     if (uid === req.user.id)
       throw failure(400, "Cannot suspend current account");
     const disabled = req.body.disabled !== false;
+    if (
+      disabled &&
+      config.multiTenantEnabled &&
+      (await protectedUser(req, user))
+    )
+      throw failure(400, "Cannot suspend protected administrator");
     await traccar("/api/users/" + uid, req.auth, json({ ...user, disabled }));
     await pool.query(
       "UPDATE tc_billing_subscriptions SET suspended=$2,status=$3,updated_at=NOW() WHERE user_id=$1",
@@ -502,6 +733,8 @@ export function registerAccountRoutes(
       user = await getUser(req, uid);
     if (uid === req.user.id)
       throw failure(400, "Cannot delete current account");
+    if (config.multiTenantEnabled && (await protectedUser(req, user)))
+      throw failure(400, "Cannot delete protected administrator");
     await traccar(
       "/api/users/" + uid,
       req.auth,
