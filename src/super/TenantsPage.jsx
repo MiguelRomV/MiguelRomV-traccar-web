@@ -9,16 +9,17 @@ import {
   TextField,
   Tooltip,
   Typography,
+  Tabs,
+  Tab,
 } from "@mui/material";
 import Add from "@mui/icons-material/Add";
-import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import BlockOutlined from "@mui/icons-material/BlockOutlined";
 import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import SectionLayout from "../common/components/v2/SectionLayout";
-import SectionMenu from "../common/components/v2/SectionMenu";
+import SettingsMenu from "../settings/components/SettingsMenu";
 import PageHeader from "../common/components/v2/PageHeader";
 import Card from "../common/components/v2/Card";
 import DataTable from "../common/components/v2/DataTable";
@@ -26,6 +27,8 @@ import Modal from "../common/components/v2/Modal";
 import WizardStepper from "../common/components/v2/WizardStepper";
 import { useToast } from "../common/components/v2/Toast";
 import { api } from "../settings/v2/api";
+import ConsolidatedUsers from "./ConsolidatedUsers";
+import AuditTable from "./AuditTable";
 
 const statusLabels = {
   active: "Activo",
@@ -59,6 +62,7 @@ const amount = (value) =>
   }).format(Number(value) || 0);
 
 export default function TenantsPage() {
+  const [tab, setTab] = useState(0);
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [dashboard, setDashboard] = useState({});
@@ -209,32 +213,21 @@ export default function TenantsPage() {
     ? `Bienvenido a VigilaTeh.\nAcceso: ${window.location.origin}/login\nEmail: ${manualInvitation.email}\nContraseña temporal: ${manualInvitation.temporaryPassword}\nAl entrar deberás cambiar esta contraseña.`
     : "";
   return (
-    <SectionLayout
-      title="Súper Admin"
-      menu={
-        <SectionMenu
-          items={[
-            {
-              title: "Clientes (Empresas)",
-              link: "/super/tenants",
-              icon: BusinessOutlined,
-            },
-          ]}
-        />
-      }
-    >
+    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
       <Box sx={{ p: { xs: 2, md: 4 } }}>
         <PageHeader
           title="Clientes (Empresas)"
           subtitle="Licencias, cuotas y operación de cada empresa."
           actions={
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => edit()}
-            >
-              Nuevo cliente
-            </Button>
+            tab === 0 && (
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={() => edit()}
+              >
+                Nuevo cliente
+              </Button>
+            )
           }
         />
         {error && (
@@ -242,154 +235,175 @@ export default function TenantsPage() {
             {error}
           </Alert>
         )}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "repeat(2,minmax(0,1fr))",
-              lg: "repeat(3,minmax(0,1fr))",
-            },
-            gap: 2,
-            mb: 3,
-          }}
+        <Tabs
+          value={tab}
+          onChange={(_, value) => setTab(value)}
+          aria-label="Secciones Clientes Empresas"
+          sx={{ mb: 3 }}
         >
-          {metricLabels.map(([key, label]) => (
-            <Card key={key} padding={2}>
-              <Typography variant="caption" color="text.secondary">
-                {label}
-              </Typography>
-              <Typography
-                variant="h2"
-                sx={{
-                  overflowWrap: "anywhere",
-                  fontVariantNumeric: "tabular-nums",
-                  mt: 1,
-                }}
-              >
-                {key === "mrr"
-                  ? amount(dashboard[key])
-                  : (dashboard[key] ?? "—")}
-              </Typography>
-            </Card>
-          ))}
-        </Box>
-        <DataTable
-          rows={rows}
-          loading={loading}
-          emptyTitle="Sin empresas"
-          emptySubtitle="Crea el primer cliente con su administrador independiente."
-          columns={[
-            {
-              key: "name",
-              label: "Empresa",
-              sortable: true,
-              render: (r) => <Box sx={{ minWidth: 140 }}>{r.name}</Box>,
-            },
-            {
-              key: "owner_email",
-              label: "Admin",
-              render: (r) => (
-                <Box sx={{ minWidth: 160, overflowWrap: "anywhere" }}>
-                  <Typography variant="body2">
-                    {r.owner_name || r.owner?.name || "—"}
-                  </Typography>
+          <Tab label="Empresas" />
+          <Tab label="Usuarios" />
+          <Tab label="Auditoría" />
+        </Tabs>
+        {tab === 1 && <ConsolidatedUsers tenants={rows} onChanged={refresh} />}
+        {tab === 2 && <AuditTable />}
+        {tab === 0 && (
+          <>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(2,minmax(0,1fr))",
+                  lg: "repeat(3,minmax(0,1fr))",
+                },
+                gap: 2,
+                mb: 3,
+              }}
+            >
+              {metricLabels.map(([key, label]) => (
+                <Card key={key} padding={2}>
                   <Typography variant="caption" color="text.secondary">
-                    {r.owner_email || r.owner?.email || "—"}
+                    {label}
                   </Typography>
-                </Box>
-              ),
-            },
-            { key: "license_type", label: "Plan" },
-            {
-              key: "used_users",
-              label: "Usuarios",
-              render: (r) => `${r.used_users ?? 0}/${r.max_users}`,
-            },
-            {
-              key: "used_devices",
-              label: "Vehículos",
-              render: (r) => `${r.used_devices ?? 0}/${r.max_devices}`,
-            },
-            {
-              key: "status",
-              label: "Estado",
-              render: (r) => (
-                <Chip
-                  size="small"
-                  label={statusLabels[r.status] || r.status}
-                  color={
-                    r.status === "active"
-                      ? "success"
-                      : r.status === "suspended"
-                        ? "warning"
-                        : "default"
-                  }
-                  variant="outlined"
-                />
-              ),
-            },
-            {
-              key: "created_at",
-              label: "Alta",
-              render: (r) =>
-                r.created_at
-                  ? new Date(r.created_at).toLocaleDateString("es-MX")
-                  : "—",
-            },
-            {
-              key: "actions",
-              label: "Acciones",
-              render: (r) => (
-                <Stack direction="row">
-                  {[
-                    [
-                      VisibilityOutlined,
-                      "Ver detalle",
-                      () => showDetail(r),
-                      false,
-                    ],
-                    [
-                      EditOutlined,
-                      "Editar cuotas",
-                      () => edit(r),
-                      r.status === "cancelled",
-                    ],
-                    [
-                      r.status === "suspended"
-                        ? PlayArrowOutlined
-                        : BlockOutlined,
-                      r.status === "suspended" ? "Reactivar" : "Suspender",
-                      () =>
-                        ask(r, r.status === "suspended" ? "resume" : "suspend"),
-                      r.status === "cancelled",
-                    ],
-                    [
-                      DeleteOutline,
-                      "Cancelar licencia",
-                      () => ask(r, "cancel"),
-                      r.status === "cancelled",
-                    ],
-                  ].map(([Icon, label, run, disabled]) => (
-                    <Tooltip key={label} title={label}>
-                      <span>
-                        <IconButton
-                          disabled={busy || disabled}
-                          aria-label={`${label} ${r.name}`}
-                          onClick={run}
-                          color={
-                            label === "Cancelar licencia" ? "error" : "default"
-                          }
-                        >
-                          <Icon fontSize="small" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  ))}
-                </Stack>
-              ),
-            },
-          ]}
-        />
+                  <Typography
+                    variant="h2"
+                    sx={{
+                      overflowWrap: "anywhere",
+                      fontVariantNumeric: "tabular-nums",
+                      mt: 1,
+                    }}
+                  >
+                    {key === "mrr"
+                      ? amount(dashboard[key])
+                      : (dashboard[key] ?? "—")}
+                  </Typography>
+                </Card>
+              ))}
+            </Box>
+            <DataTable
+              rows={rows}
+              loading={loading}
+              emptyTitle="Sin empresas"
+              emptySubtitle="Crea el primer cliente con su administrador independiente."
+              columns={[
+                {
+                  key: "name",
+                  label: "Empresa",
+                  sortable: true,
+                  render: (r) => <Box sx={{ minWidth: 140 }}>{r.name}</Box>,
+                },
+                {
+                  key: "owner_email",
+                  label: "Admin",
+                  render: (r) => (
+                    <Box sx={{ minWidth: 160, overflowWrap: "anywhere" }}>
+                      <Typography variant="body2">
+                        {r.owner_name || r.owner?.name || "—"}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {r.owner_email || r.owner?.email || "—"}
+                      </Typography>
+                    </Box>
+                  ),
+                },
+                { key: "license_type", label: "Plan" },
+                {
+                  key: "used_users",
+                  label: "Usuarios",
+                  render: (r) => `${r.used_users ?? 0}/${r.max_users}`,
+                },
+                {
+                  key: "used_devices",
+                  label: "Vehículos",
+                  render: (r) => `${r.used_devices ?? 0}/${r.max_devices}`,
+                },
+                {
+                  key: "status",
+                  label: "Estado",
+                  render: (r) => (
+                    <Chip
+                      size="small"
+                      label={statusLabels[r.status] || r.status}
+                      color={
+                        r.status === "active"
+                          ? "success"
+                          : r.status === "suspended"
+                            ? "warning"
+                            : "default"
+                      }
+                      variant="outlined"
+                    />
+                  ),
+                },
+                {
+                  key: "created_at",
+                  label: "Alta",
+                  render: (r) =>
+                    r.created_at
+                      ? new Date(r.created_at).toLocaleDateString("es-MX")
+                      : "—",
+                },
+                {
+                  key: "actions",
+                  label: "Acciones",
+                  render: (r) => (
+                    <Stack direction="row">
+                      {[
+                        [
+                          VisibilityOutlined,
+                          "Ver detalle",
+                          () => showDetail(r),
+                          false,
+                        ],
+                        [
+                          EditOutlined,
+                          "Editar cuotas",
+                          () => edit(r),
+                          r.status === "cancelled",
+                        ],
+                        [
+                          r.status === "suspended"
+                            ? PlayArrowOutlined
+                            : BlockOutlined,
+                          r.status === "suspended" ? "Reactivar" : "Suspender",
+                          () =>
+                            ask(
+                              r,
+                              r.status === "suspended" ? "resume" : "suspend",
+                            ),
+                          r.status === "cancelled",
+                        ],
+                        [
+                          DeleteOutline,
+                          "Cancelar licencia",
+                          () => ask(r, "cancel"),
+                          r.status === "cancelled",
+                        ],
+                      ].map(([Icon, label, run, disabled]) => (
+                        <Tooltip key={label} title={label}>
+                          <span>
+                            <IconButton
+                              disabled={busy || disabled}
+                              aria-label={`${label} ${r.name}`}
+                              onClick={run}
+                              color={
+                                label === "Cancelar licencia"
+                                  ? "error"
+                                  : "default"
+                              }
+                            >
+                              <Icon fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      ))}
+                    </Stack>
+                  ),
+                },
+              ]}
+            />
+          </>
+        )}
       </Box>
       <Modal
         open={Boolean(editor)}
