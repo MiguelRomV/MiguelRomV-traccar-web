@@ -241,7 +241,7 @@
   "sharedPrint": "Imprimir",
   "sharedJammerDetected": "Interferencia detectada",
   "sharedTraffic": "Tráfico",
-  "mapTomTomTrafficUnavailable": "Falta VITE_TOMTOM_API_KEY",
+  "mapTomTomTrafficUnavailable": "Tráfico no disponible: configura una clave TomTom válida",
   "mapGeofenceDetails": "Guardar geocerca",
   "mapGeofenceColor": "Color",
   "mapGeofenceNoGroup": "Sin grupo",

@@ -40,9 +40,11 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
   const [labelsVisible, setLabelsVisible] = useState(true);
   const [geofenceActive, setGeofenceActive] = useState(false);
   const [trafficVisible, setTrafficVisible] = useState(false);
-  const trafficAvailable = useMapOverlays().some(
-    (overlay) => overlay.id === "tomTomFlow" && overlay.available,
-  );
+  const [trafficFailed, setTrafficFailed] = useState(false);
+  const trafficAvailable =
+    useMapOverlays().some(
+      (overlay) => overlay.id === "tomTomFlow" && overlay.available,
+    ) && !trafficFailed;
   const forcedOverlayIds = trafficVisible ? ["tomTomFlow"] : [];
 
   const onMarkerClick = useCallback(
@@ -57,7 +59,10 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
       <MapView>
         <MapOverlay
           forcedIds={forcedOverlayIds}
-          onOverlayAuthError={() => setTrafficVisible(false)}
+          onOverlayAuthError={() => {
+            setTrafficVisible(false);
+            setTrafficFailed(true);
+          }}
         />
         <MapGeofence />
         <GeofenceDrawer

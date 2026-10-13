@@ -44,6 +44,9 @@ const MapRuler = ({ positions, onActiveChange }) => {
     const points = [];
     let active = false;
     let button;
+    let status;
+    let pointerStart;
+    let restoreDoubleClickZoom = false;
 
     map.addSource("ruler", {
       type: "geojson",
@@ -63,21 +66,22 @@ const MapRuler = ({ positions, onActiveChange }) => {
       filter: ["==", "$type", "Point"],
       paint: { "circle-radius": 4, "circle-color": color },
     });
-    map.addLayer({
-      id: "ruler-label",
-      type: "symbol",
-      source: "ruler",
-      filter: ["has", "label"],
-      layout: {
-        "text-field": ["get", "label"],
-        "text-font": findFonts(map),
-        "text-size": 12,
-        "text-allow-overlap": true,
-        "text-anchor": "bottom",
-        "text-offset": [0, -0.8],
-      },
-      paint: { "text-halo-color": "white", "text-halo-width": 1 },
-    });
+    if (map.getStyle()?.glyphs)
+      map.addLayer({
+        id: "ruler-label",
+        type: "symbol",
+        source: "ruler",
+        filter: ["has", "label"],
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": findFonts(map),
+          "text-size": 12,
+          "text-allow-overlap": true,
+          "text-anchor": "bottom",
+          "text-offset": [0, -0.8],
+        },
+        paint: { "text-halo-color": "white", "text-halo-width": 1 },
+      });
 
     const snap = (lngLat, pixel) => {
       for (const p of positionsRef.current) {
@@ -111,22 +115,58 @@ const MapRuler = ({ positions, onActiveChange }) => {
         });
       }
       map.getSource("ruler")?.setData({ type: "FeatureCollection", features });
+      if (status)
+        status.textContent =
+          points.length > 1
+            ? formatDistance(total, distanceUnit, t)
+            : "Toca dos puntos en el mapa";
     };
 
-    const onClick = (event) => {
-      points.push(snap(event.lngLat, event.point));
+    const canvas = map.getCanvas();
+    const onPointerDown = (event) => {
+      pointerStart =
+        event.isPrimary && event.button === 0
+          ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+          : null;
+    };
+    const onPointerUp = (event) => {
+      const start = pointerStart;
+      pointerStart = null;
+      if (
+        !active ||
+        !start ||
+        start.id !== event.pointerId ||
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
+      )
+        return;
+      const bounds = canvas.getBoundingClientRect();
+      const pixel = {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      };
+      points.push(snap(map.unproject([pixel.x, pixel.y]), pixel));
       render();
     };
+    const onPointerCancel = () => {
+      pointerStart = null;
+    };
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerCancel);
 
     const toggle = () => {
       active = !active;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
       onActiveChangeRef.current(active);
+      status.hidden = !active;
+      canvas.style.cursor = active ? "crosshair" : "";
       if (active) {
-        map.on("click", onClick);
+        restoreDoubleClickZoom = map.doubleClickZoom.isEnabled();
+        map.doubleClickZoom.disable();
+        render();
       } else {
-        map.off("click", onClick);
+        if (restoreDoubleClickZoom) map.doubleClickZoom.enable();
         points.length = 0;
         render();
       }
@@ -146,6 +186,12 @@ const MapRuler = ({ positions, onActiveChange }) => {
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = toggle;
         container.appendChild(button);
+        status = document.createElement("output");
+        status.setAttribute("aria-live", "polite");
+        status.hidden = true;
+        status.style.cssText =
+          "max-width:170px;padding:6px;color:#243447;background:white;font-size:12px";
+        container.appendChild(status);
         root = createRoot(button);
         root.render(<StraightenIcon fontSize="small" />);
         return container;
@@ -162,9 +208,13 @@ const MapRuler = ({ positions, onActiveChange }) => {
 
     return () => {
       if (active) {
-        map.off("click", onClick);
+        if (restoreDoubleClickZoom) map.doubleClickZoom.enable();
         onActiveChangeRef.current(false);
       }
+      canvas.style.cursor = "";
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerCancel);
       map.removeControl(control);
       ["ruler-label", "ruler-point", "ruler-line"].forEach((id) => {
         if (map.getLayer(id)) {

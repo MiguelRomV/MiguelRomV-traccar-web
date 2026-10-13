@@ -173,12 +173,14 @@ export const geometryToArea = (geometry) => {
 };
 
 export const findFonts = (map) => {
-  const { glyphs } = map.getStyle();
+  const glyphs = map.getStyle()?.glyphs || "";
   if (glyphs.startsWith("https://tiles.openfreemap.org")) {
     return ["Noto Sans Regular"];
   }
   if (glyphs.startsWith("https://api.os.uk")) {
     return ["Source Sans Pro Regular"];
   }
-  return ["Open Sans Regular", "Arial Unicode MS Regular"];
+  return glyphs.startsWith("/map/fonts/")
+    ? ["Open Sans Regular"]
+    : ["Open Sans Regular", "Arial Unicode MS Regular"];
 };

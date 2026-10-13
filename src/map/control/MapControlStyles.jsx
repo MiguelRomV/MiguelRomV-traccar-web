@@ -6,8 +6,9 @@ import {
   transitions,
 } from "../../common/theme/v2/tokens";
 
+// Background SVGs work in older System WebView versions without CSS mask support.
 const mask = (paths) =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`)}")`;
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#243447" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`)}")`;
 const glyphs = {
   "zoom-in": mask('<path d="M12 5v14M5 12h14"/>'),
   "zoom-out": mask('<path d="M5 12h14"/>'),
@@ -23,6 +24,7 @@ export const mapControlButtonStyles = {
   minWidth: 40,
   minHeight: 40,
   padding: 8,
+  touchAction: "manipulation",
   border: 0,
   borderRadius: radii.input,
   color: colors.text,
@@ -74,6 +76,10 @@ export default function MapControlStyles() {
         ".vigila-map-controls .maplibregl-ctrl-group svg": {
           width: 24,
           height: 24,
+          display: "block",
+          flexShrink: 0,
+          fill: "currentColor",
+          pointerEvents: "none",
         },
         ...Object.fromEntries(
           Object.entries(glyphs).map(([name, image]) => [
@@ -81,12 +87,12 @@ export default function MapControlStyles() {
             {
               width: 24,
               height: 24,
-              backgroundImage: "none",
-              backgroundColor: "currentColor",
-              maskImage: image,
-              maskSize: "contain",
-              maskRepeat: "no-repeat",
-              maskPosition: "center",
+              backgroundImage: image,
+              backgroundColor: "transparent",
+              backgroundSize: "contain",
+              backgroundRepeat: "no-repeat",
+              backgroundPosition: "center",
+              maskImage: "none",
             },
           ]),
         ),
@@ -96,8 +102,9 @@ export default function MapControlStyles() {
         },
         "@media (max-width:767px)": {
           ".vigila-map-controls .maplibregl-ctrl-top-right": {
-            display: "grid",
-            gridTemplateColumns: "repeat(2, max-content)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
             gap: 4,
             top: 8,
             right: 8,
@@ -107,9 +114,6 @@ export default function MapControlStyles() {
               float: "none",
               margin: 0,
             },
-          ".vigila-map-controls .vigila-action-controls": {
-            gridColumn: "1 / -1",
-          },
         },
       }}
     />
