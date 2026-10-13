@@ -1,3 +1,13 @@
+# Actualización — Panel Súper Admin y UX móvil (2026-10-13)
+
+**Cambios locales terminados y probados; deploy BLOQUEADO por clave SSH en E: no montada. Producción no modificada.**
+
+Mejora 1 PARCIAL: web y fuente Android listas; aviso nativo definitivo requiere futura APK. Mejoras 2 y 3 OK local: menú reorganizado, usuarios consolidados, movimientos con cuotas/permisos/rollback y auditoría RLS. Lint/build verdes, 13 pruebas PostgreSQL, 53 backend, 9 Android y Chrome 1440/375/414. APK publicada sin cambios. No push.
+
+Reporte, capturas, commits, endpoints y acciones para desbloquear: [SUPER-PANEL-20261013.md](docs/SUPER-PANEL-20261013.md).
+
+---
+
 # Actualización — creación de dispositivos (2026-10-13)
 
 Web y sidecar publicados: botón y formulario Nuevo dispositivo, roles Súper Admin/Admin/Manager, cuota y unicidad protegidas en backend. APK sin cambios; hereda el frontend. Lint/build y smoke verdes. Validación real con Miguel pendiente.

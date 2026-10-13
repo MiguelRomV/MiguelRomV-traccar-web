@@ -1,0 +1,5 @@
+{
+  "/": 200,
+  "/api/server": 200,
+  "/api/billing/kpis": 401
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "users": true,
+    "audit": true,
+    "movePayload": true,
+    "mobileStates": true,
+    "promptOnce": true,
+    "normalBrowser": true,
+    "runtimeErrors": []
+  },
+  {
+    "width": 375,
+    "users": true,
+    "audit": true,
+    "movePayload": true,
+    "mobileStates": true,
+    "promptOnce": true,
+    "normalBrowser": true,
+    "runtimeErrors": []
+  },
+  {
+    "width": 414,
+    "users": true,
+    "audit": true,
+    "movePayload": true,
+    "mobileStates": true,
+    "promptOnce": true,
+    "normalBrowser": true,
+    "runtimeErrors": []
+  }
+]
