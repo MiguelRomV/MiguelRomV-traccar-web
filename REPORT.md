@@ -1,0 +1,124 @@
+# VigilaTeh — entrega multi-tenant y APK v1.0.2
+
+Fecha: 2026-10-13, America/Mexico_City. Rama web: `feat/super-admin-multitenant`. Rama Android: `feat/v1.0.2`.
+
+**Deploy técnico completado.** Web, backend, migraciones, workflow de WhatsApp y APK publicados. Smoke final verde. La validación de cuentas reales y de entrega en un teléfono queda pendiente para Miguel; no se presenta como realizada.
+
+## Estado por fase
+
+| Fase | Estado | Resultado |
+| --- | --- | --- |
+| 0 — Preparación | OK | Rama, auditoría, backups DB/web/sidecar/repositorio; restauración aislada y RLS comprobados. |
+| 1 — Fixes 1–4 | OK | Implementados, probados y publicados; detalle abajo. |
+| 2 — DB/modelo | OK | 011 y 012 aplicadas y registradas en `schema_migrations`; nueve tablas con RLS forzado. |
+| 3 — Backend | OK | Súper Admin, empresas, cuotas concurrentes, suspensión, permisos nativos y aislamiento. |
+| 4 — WhatsApp por empresa | OK | Instancia/clave independiente por tenant; n8n publicado; principal conectado. Vincular números nuevos y probar recepción real queda pendiente. |
+| 5 — Frontend | OK | Panel Clientes (Empresas), roles, empresa/cuotas/WhatsApp y cambio obligatorio de contraseña. |
+| 6 — APK | OK | Release firmado 1.0.2 en Escritorio y producción, hash público verificado. Prueba física pendiente. |
+| 7 — Deploy | OK | Backend, web, APK y workflow publicados; permisos, hashes y smoke correctos. Nginx sin cambios. |
+| 8 — Reporte | OK | Evidencias, rollback y pendientes documentados aquí. |
+
+## Fixes 1–4
+
+1. **Street View:** cerrado por defecto, apertura desde el botón del mapa, persistencia `localStorage.streetViewPanelOpen`. Sin consultas mientras permanece cerrado; Mapillary sigue con intervalo de 30 s.
+2. **Eliminar vehículo:** papelera para administración, confirmación escrita `ELIMINAR`, endpoint protegido y notificación de baja móvil. El Admin de empresa tiene esta capacidad aunque su usuario nativo sea `administrator=false`.
+3. **Cuenta:** retirada la tarjeta «Rastreo de este dispositivo» y sus imports.
+4. **Registro móvil manual:** Android ID de 16 caracteres, `/mobile-device`, copiar/compartir, registro por Admin, estado consultable y polling de cinco minutos. Login por sí solo no crea un dispositivo ni inicia rastreo sin asignación, consentimiento y permisos. Push registrado/eliminado considera usuario y Android ID; la baja detiene el servicio.
+
+## Multi-tenant y permisos
+
+- Miguel, usuario 1, conserva su cuenta y es Súper Admin. Tenant principal: 4 miembros y 4 vehículos; cuota inicial 50 usuarios/50 vehículos. La cuenta de servicio 15 conserva su función interna y no recibe membresía ni acceso al panel.
+- Nuevos owners son usuarios Traccar **no administradores**, con grupo raíz propio y subusuarios administrados. El conteo incluye al owner y excluye usuarios eliminados lógicamente.
+- Cuotas bloqueadas transaccionalmente; fallos de permisos compensan la creación nativa. No se permiten cambios de flags privilegiados, atributos de tenant ni permisos entre empresas desde un Admin.
+- BFF valida el estado de usuario/tenant en cada autorización; suspender bloquea sesiones actuales. Reanudar conserva los usuarios que ya estaban deshabilitados antes.
+- Cobro, recordatorios, historial, espejos, push y auditoría se aíslan mediante contexto y RLS. La ausencia de contexto deniega datos. Los owners no entran como clientes facturables sujetos a suspensión automática.
+- SMTP no configurado: invitación manual autorizada, contraseña temporal aleatoria de 12 caracteres mostrada una vez, copiar, WhatsApp y `mailto`. Registro de método/fecha sin contraseña. Primer acceso obliga a cambiarla; si se configura SMTP, queda preparado el envío automático.
+- WhatsApp principal conserva instancia y claves existentes. n8n resuelve tenant/destinatario desde relaciones del servidor; no acepta una redirección arbitraria por teléfono/tenant del payload. Cron diario de Cobro sigue **inactivo**.
+
+## Endpoints
+
+| Área | Rutas principales |
+| --- | --- |
+| Súper Admin | `GET /api/super/dashboard`; `GET/POST /api/super/tenants`; `GET/PATCH/DELETE /api/super/tenants/:id`; `POST .../:id/suspend`, `POST .../:id/resume` |
+| Admin empresa | `GET/PATCH /api/admin/tenant/me`; `GET /api/admin/tenant/quota`; alias `/api/admin/tenant/users` y `/:id` |
+| WhatsApp empresa | `GET /api/admin/tenant/whatsapp/status`, `GET .../qr`; `POST .../connect`, `.../disconnect`, `.../test` |
+| Notificaciones internas | `POST /api/internal/tenant-whatsapp`, bearer interno y relaciones/preferencias verificadas |
+| Móvil | `POST /api/admin/register-mobile-device`; `GET /api/app/device-status?androidId=...`; `DELETE /api/admin/mobile-device/:userId` |
+| Vehículos / contraseña | `DELETE /api/admin/devices/:id`; `POST /api/account/password` |
+
+`POST /api/app/register-device` ya no registra automáticamente. Los endpoints móviles de push/version/configuración conservan sus guardas correspondientes.
+
+## Evidencia y límites
+
+- `npm run lint` y `npm run build`: verdes. Revisión adicional de archivos de pruebas y `git diff --check` al cierre.
+- Backend: **53 pruebas aprobadas, 0 fallos, 2 omitidas** por requerir DB. La integración nueva se ejecutó aparte con PostgreSQL real: **9/9**, incluyendo RLS incluso para el dueño de tablas, aislamiento HTTP, concurrencia, compensación, suspensión y onboarding. La prueba legacy de recordatorios con su DB específica no se ejecutó; la nueva cobertura por tenant sí pasó.
+- Roles/workflow: **5/5**. Android: **6 pruebas**, lint y `clean assembleRelease` verdes. Imagen Docker local arrancó y respondió health 200.
+- Chrome sobre build local: **1440, 375, 414 y 768 px**, APIs de negocio interceptadas con fixtures. Alta, invitación, contraseña, roles, cuotas, suspensión, QR, registro móvil y Street View sin errores runtime ni scroll horizontal de página. [Evidencia y límites](docs/screenshots/multitenant/README.md), [resultados](docs/screenshots/multitenant/qa.json).
+- Chrome público de producción: login visible, assets correctos, cero errores runtime a **1440/375/414**, sin sesión ni credenciales ni escrituras. [Resultados](docs/screenshots/multitenant/production-public-qa.json). Las capturas `production-*.png` son del login real; las demás son fixtures, no empresas reales.
+- Producción: cuatro dispositivos visibles por API nativa, todos con tenant y grupo raíz; Evolution principal HTTP 200, estado `open`; Firebase montado como archivo válido. No se enviaron comandos, WhatsApp ni push de prueba durante esta entrega.
+
+| Smoke final | HTTP |
+| --- | --- |
+| `/` | 200 |
+| `/api/server` | 200 |
+| `/api/billing/kpis` sin sesión | 401 |
+| `/api/app/version` | 200 |
+| `/apk/vigilateh-latest.apk` | 200 |
+| `/api/devices`, `/api/admin/whatsapp/status`, `/api/super/tenants`, `/api/admin/tenant/me` sin sesión | 401 |
+
+## APK y actualización
+
+- Escritorio: `C:/Users/Miguel/Desktop/vigilateh-v1.0.2.apk`, **3,358,562 bytes**.
+- Producción: `/opt/vigilateh-apk/vigilateh-v1.0.2.apk`; symlink `vigilateh-latest.apk` actualizado.
+- [Descargar APK](https://vigilateh.duckdns.org/apk/vigilateh-latest.apk).
+- `versionCode=2`, `versionName=1.0.2`, conforme al prompt.
+- SHA-256: `1f4b938adf11fbf474745aecc3b18e37ba6c092f96d211c4e60774d08576a199`.
+- Certificado igual al de 1.0.1: `aa3c55659137965d0865745eeca0010ccf08d960c03ed19b62e794ba35c15ed8`.
+- **Instalar 1.0.2 manualmente la primera vez:** 1.0.1 ya tenía versionCode 2 y su actualizador sólo compara ese número. Se respetó el code solicitado. El actualizador nuevo contempla versión semántica/hash para este caso; la firma permite reemplazar la instalación existente.
+
+## Backups, despliegue y rollback
+
+Backup privado principal: `E:/VigilaTeh-backups/deploy-multitenant-20261012-233855/`. Acceso local limitado a Miguel/SYSTEM. Incluye dump inicial, `pre-011.dump` y `pre-012.dump`, listas `pg_restore`, SHA-256, web/sidecar frescos, bundles, manifiestos de archivos y respaldo n8n. No publicar estos respaldos: contienen datos/configuración privados.
+
+- Web anterior: `/opt/traccar/web.bak-20261013-005056`.
+- Sidecar anterior: `/opt/vigilateh-whatsapp/crm-api.bak-20261013-005056`.
+- Imagen anterior: `vigilateh-crm-pre-mega:20261013-005056`.
+- Staging: `/tmp/vigilateh-mega-20261013-005056`.
+- n8n: `/tmp/vigilateh-tenant-wa-20261013-010604-57246b01`, export/SQLite y SHA-256 copiados al backup local; workflow `ejplnFosQayoi0O3` publicado y activo. Credenciales y workflows ajenos preservados.
+- Web aplicado mediante `rsync --no-perms --no-owner --no-group`, owner del destino conservado, directorios 755 y archivos 644. `READABLE_BY_TRACCAR=OK`, `PERMS_OK` y **473 archivos coincidentes por SHA-256**.
+
+Comando de Compose correcto para futuras recreaciones (también para rollback):
+
+```bash
+cd /opt/vigilateh-whatsapp
+sudo docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.android.yml up -d --no-deps crm-api
+```
+
+Incidencia corregida: la primera recreación omitió `docker-compose.android.yml` y perdió los mounts/variables de Firebase y app-version. Se detectó `firebaseFile:false`, se recreó con los tres archivos y se verificó `firebaseFile:true` y metadata pública 1.0.2. No se declara recepción push durante ese intervalo ni recuperación de mensajes no entregados. El servicio anterior se restableció mientras transferían los dumps para reducir la indisponibilidad de API.
+
+Para revertir sólo web: `sudo rsync -a --delete --no-perms --no-owner --no-group /opt/traccar/web.bak-20261013-005056/ /opt/traccar/web/`, restaurar owner del backup, normalizar 755/644 y repetir smoke. No borrar el backup.
+
+Rollback integral disponible en `ROLLBACK-MEGA.ps1` dentro del backup privado: restaura primero workflow previo, luego web/APK y backend. **Antes de arrancar backend viejo hay que desactivar RLS**, pues ese código no establece contexto. Se conservan los datos y columnas aditivas; no se restaura el dump entero automáticamente para no perder telemetría reciente. Si se redepliega después de ese rollback, volver a aplicar 012 explícitamente para reactivar políticas. Dumps completos disponibles como último recurso.
+
+## Pendientes para Miguel
+
+No hay P0 identificado. Ninguna fase ejecutable quedó omitida por agotar tres intentos. Los siguientes pasos necesitan un teléfono, una cuenta real o decisiones externas:
+
+| Prioridad | Qué falta / por qué | Necesita Miguel | Acción exacta para desbloquear |
+| --- | --- | --- | --- |
+| P1 | Validación real Súper Admin/Admin; sólo se crearon tenants de fixtures en local | Sesión de Miguel y cuenta de prueba independiente | En producción: Clientes (Empresas) → Nuevo Cliente → 50/50 → copiar credenciales una vez → iniciar como Admin → cambiar contraseña → confirmar que no aparece Clientes y Cobro sólo muestra su empresa; probar suspensión/reactivación del tenant de prueba. |
+| P1 | Validación física APK, alta/baja y entrega push; las pruebas automatizadas no demuestran recepción | Android y permisos/consentimiento del usuario | Instalar APK 1.0.2 manualmente → login sin asignación → Mi dispositivo móvil → copiar ID → Admin registra ID → conceder permisos/consentimiento → confirmar ubicación → eliminar registro desde Admin → confirmar que el rastreo se detiene; push inmediato o polling de hasta 5 min. |
+| P1 | WhatsApp de un nuevo tenant y recordatorio real; emparejamiento requiere escanear QR | Número propio del Admin de prueba y teléfono receptor controlado | Admin de prueba → Ajustes → Cuenta → Mi WhatsApp → Conectar → escanear QR → Enviar prueba; confirmar origen del número de esa empresa. Verificar principal por separado sin desconectarlo. |
+| P1 | Rotación de claves previamente expuestas, solicitada en el prompt; no se puede inferir cuáles ni cambiar integraciones por suposición | Inventario de claves y ventanas de rotación | Inventariar credenciales expuestas; regenerar en el proveedor y actualizar secretos privados del sidecar/n8n simultáneamente; recrear sólo servicios afectados y repetir smoke. No pegar claves en chat ni guardarlas en Git. |
+| P1 | Revisión legal del consentimiento antes de distribuir rastreo a clientes | Aprobación del aviso y del consentimiento por quien corresponda | Revisar `ConsentManager.kt`, `MainActivity.kt` y aviso de privacidad publicado; aprobar finalidad, revocación y tratamiento antes de distribución comercial. |
+| P2 | SMTP opcional; entrega por email automático no configurada | Servicio SMTP si se desea activar; invitación manual ya funciona | Configurar SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD/SMTP_FROM en el archivo privado del sidecar y recrear `crm-api` con los tres archivos Compose. Luego crear un tenant de prueba y verificar email. |
+| P2 | Ficha expandida del vehículo tapa controles inferiores en móvil; no se rediseñó el mapa | Decisión de diseño para otro ajuste | Hoy: contraer la ficha con su flecha antes de abrir Street View. Futuro: ajustar ficha/controles y repetir QA a 375/414 px. |
+| P2 | Dependencias del sidecar: `npm audit --omit=dev` conserva 3 hallazgos high en http-proxy-middleware/micromatch/braces, existentes antes de esta entrega | Fase de parches con validación BFF | En `deploy/crm-api`: revisar `npm audit --omit=dev`; evaluar retirar la dependencia si no se usa o actualizarla; correr suite BFF, build de imagen y smoke. No aplicar `npm audit fix --force` a ciegas (propone un downgrade mayor). Evidencia privada: `mega-sidecar-audit.json`. |
+
+El cron diario permanece desactivado por la decisión vigente. El MRR del panel se estima desde las suscripciones registradas; no se inventó un precio de licencia empresarial ausente del modelo.
+
+## Commits y alcance conservado
+
+Web: `cd5a900d`, `56741619`, `7494e740`, `c0d8ecb1`, `4780eb0f`, `2cfc48fe`, `123520a3`, `319f47c8`, `78dc6daf`; más el commit documental de cierre. Android: `ad83227`, `a537a04`, `85843ac`.
+
+Sin push. Demo sin cambios. No se cambiaron teléfonos, no se recreó Evolution ni los contenedores openintel. Los 13 untracked originales y las capturas preexistentes se conservaron sin agregar a Git. Working tree: **puerta omitida por autorización explícita del operador**, nunca «working tree limpio». Sólo se agregaron los archivos de esta entrega. Espacio E: aproximadamente 229 GB al cierre de build.

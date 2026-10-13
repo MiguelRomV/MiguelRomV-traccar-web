@@ -420,3 +420,14 @@ Flujo: rsync --no-perms --no-owner --no-group desde staging; chown984:984 y chmo
 Rollback exacto disponible con sudo rsync -a --delete desde el backup elegido a /opt/traccar/web/; verificar árbol y smoke después. El restore usa los modos/propietario del backup validado, no los de staging.
 
 Estado: deploy técnico completado; pendiente confirmación visual de Miguel para sidebar desktop, bottom bar375px y controles del mapa. No se declara recepción de un OK humano. La validación manual del reintento UTF-8 anterior tampoco se inventa; sus correcciones siguen incluidas en el nuevo frontend. P2/P3 documentadas para futuras fases. Cron/WhatsApp sin cambios. Sin push.
+
+
+### Multi-tenant + APK v1.0.2 — deploy técnico completado (2026-10-13)
+
+Web feat/super-admin-multitenant y Android feat/v1.0.2 publicados. Fixes 1–4, panel Súper Admin, cuotas 50/50, roles, RLS de nueve tablas y WhatsApp por tenant activos. Migraciones 011/012 registradas. Workflow de ignición publicado/activo; cron de Cobro inactivo. Teléfonos preservados, sin comandos ni mensajes de prueba. Reporte completo y pendientes humanos: REPORT.md.
+
+Backup privado E:/VigilaTeh-backups/deploy-multitenant-20261012-233855, dumps pre-011/pre-012 PGDMP/list/SHA verificados. Web remoto /opt/traccar/web.bak-20261013-005056; sidecar /opt/vigilateh-whatsapp/crm-api.bak-20261013-005056; imagen vigilateh-crm-pre-mega:20261013-005056. Rollback integral en ROLLBACK-MEGA.ps1 dentro del backup: workflow primero, web/APK y backend con RLS desactivado para código anterior; no restaurar DB completa perdiendo telemetría por rutina.
+
+Web: 473 archivos coincidentes SHA, 755/644 y legible por traccar; rsync sin propagar permisos/owner/grupo. APK público SHA verificado, versión 1.0.2/code2; primera actualización desde 1.0.1 requiere instalación manual porque ya usaba code2. Compose debe incluir docker-compose.yml, docker-compose.override.yml y docker-compose.android.yml: omitir el tercero hizo faltar Firebase al recrear; corregido y guard firebaseFile=true. Evolution principal open.
+
+Smoke: web200/server200/billing401/app-version200/APK200 y APIs privadas401. Chrome público 1440/375/414 sin errores; flujos autenticados con fixtures 1440/375/414/768 verdes, no equivalen a validación real. Pendientes físicos, QR de tenant nuevo, SMTP opcional y mejoras P2 detallados en REPORT.md. Sin push; demo y untracked originales preservados.
