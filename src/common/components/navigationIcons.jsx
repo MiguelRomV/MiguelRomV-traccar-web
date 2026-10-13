@@ -35,9 +35,6 @@ export const navigationItems = [
   { value: "reports", href: "/reports", label: "reportTitle" },
   { value: "commands", href: "/commands", label: "navigationCommands" },
   { value: "settings", href: "/settings", label: "settingsTitle" },
-  { value: "billing", href: "/billing", label: "navigationBilling" },
-  { value: "video", href: "/video", label: "navigationVideo" },
-  { value: "tenants", href: "/super/tenants", title: "Clientes (Empresas)" },
 ];
 
 export const visibleNavigationItems = (role) =>

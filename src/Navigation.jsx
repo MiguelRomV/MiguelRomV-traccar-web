@@ -2,7 +2,13 @@ const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
 const AdminUsersPage = lazy(() => import("./settings/v2/UsersPage"));
 const AppearanceDevicesPage = lazy(() => import("./settings/v2/DevicesPage"));
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import MainPage from "./main/MainPage";
 import App from "./App";
@@ -13,6 +19,8 @@ import { generateLoginToken } from "./common/components/NativeInterface";
 import { useLocalization } from "./common/components/LocalizationProvider";
 import fetchOrThrow from "./common/util/fetchOrThrow";
 import useCurrentRole from "./common/auth/useCurrentRole";
+import SettingsMenu from "./settings/components/SettingsMenu";
+import SectionLayout from "./common/components/v2/SectionLayout";
 import { ADMIN, MANAGER, SUPER_ADMIN, VIEWER } from "./common/auth/roles";
 
 const PositionPage = lazy(() => import("./other/PositionPage"));
@@ -39,6 +47,9 @@ const DeliveriesPage = lazy(() => import("./deliveries/DeliveriesPage"));
 const ExpensesPage = lazy(() => import("./expenses/ExpensesPage"));
 const PhotosPage = lazy(() => import("./photos/PhotosPage"));
 const VideoPage = lazy(() => import("./video/VideoPage"));
+const TenantWhatsappSettings = lazy(
+  () => import("./settings/v2/TenantWhatsappCard"),
+);
 const ChatPage = lazy(() => import("./chat/ChatPage"));
 const HelpPage = lazy(() => import("./help/HelpPage"));
 const MirrorViewPage = lazy(() => import("./mirror/MirrorViewPage"));
@@ -60,6 +71,12 @@ const RoleRoute = ({ roles, children }) => {
 const AdminRoute = ({ children }) => {
   const { isAdmin } = useCurrentRole();
   return isAdmin ? children : <Navigate to="/" replace />;
+};
+const LegacyVideoRedirect = () => {
+  const location = useLocation();
+  return (
+    <Navigate to={`/settings${location.pathname}${location.search}`} replace />
+  );
 };
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -142,7 +159,7 @@ const Navigation = () => {
             path="super/tenants"
             element={
               <RoleRoute roles={[SUPER_ADMIN]}>
-                <TenantsPage />
+                <Navigate to="/settings/tenants" replace />
               </RoleRoute>
             }
           />
@@ -184,7 +201,7 @@ const Navigation = () => {
             path="video/*"
             element={
               <AdminRoute>
-                <VideoPage />
+                <LegacyVideoRedirect />
               </AdminRoute>
             }
           />
@@ -217,7 +234,7 @@ const Navigation = () => {
             path="billing"
             element={
               <AdminRoute>
-                <BillingPage />
+                <Navigate to="/settings/billing" replace />
               </AdminRoute>
             }
           />
@@ -226,6 +243,46 @@ const Navigation = () => {
           <Route path="notifications/whatsapp" element={<WhatsAppConfig />} />
 
           <Route path="settings">
+            <Route
+              path="tenants"
+              element={
+                <RoleRoute roles={[SUPER_ADMIN]}>
+                  <TenantsPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="billing"
+              element={
+                <AdminRoute>
+                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                    <BillingPage />
+                  </SectionLayout>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="video/*"
+              element={
+                <AdminRoute>
+                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                    <VideoPage />
+                  </SectionLayout>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="whatsapp"
+              element={
+                <AdminRoute>
+                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                    <div style={{ padding: 24 }}>
+                      <TenantWhatsappSettings />
+                    </div>
+                  </SectionLayout>
+                </AdminRoute>
+              }
+            />
             <Route
               index
               element={<Navigate to="/settings/account" replace />}

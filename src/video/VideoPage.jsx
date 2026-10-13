@@ -75,7 +75,8 @@ function Field({
 export default function VideoPage() {
   const navigate = useNavigate(),
     location = useLocation(),
-    section = location.pathname.split("/")[2] || "live";
+    section =
+      location.pathname.replace(/^\/settings/, "").split("/")[2] || "live";
   const [devices, setDevices] = useState([]),
     [device, setDevice] = useState(""),
     [search, setSearch] = useState(""),
@@ -113,8 +114,7 @@ export default function VideoPage() {
     setDevice("");
     setError("");
   }, [section]);
-  if (!location.pathname.split("/")[2] || !titles[section])
-    return <Navigate to="/video/live" replace />;
+  if (!titles[section]) return <Navigate to="/settings/video/live" replace />;
   const options = [
     ["", "Todos los dispositivos"],
     ...devices.map((d) => [String(d.id), d.name]),
@@ -238,7 +238,7 @@ export default function VideoPage() {
       <Tabs
         items={tabs}
         value={section}
-        onChange={(value) => navigate("/video/" + value)}
+        onChange={(value) => navigate("/settings/video/" + value)}
       />
       {error && (
         <Alert severity="error" sx={{ mb: 3 }}>
@@ -335,7 +335,7 @@ export default function VideoPage() {
               title="Sin archivos de eventos"
               subtitle="Configura cámaras para empezar a recibir eventos"
               action="Configurar cámara"
-              onAction={() => navigate("/video/setting")}
+              onAction={() => navigate("/settings/video/setting")}
             />
           </Card>
         </Box>
