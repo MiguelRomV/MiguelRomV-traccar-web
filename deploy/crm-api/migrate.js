@@ -17,6 +17,8 @@ export async function migrate(pool) {
       "008_mirror_accounts.sql",
       "009_billing_reminders.sql",
       "010_push_tokens.sql",
+      "011_tenants.sql",
+      "012_migrate_existing.sql",
     ]) {
       const prior = await client.query(
         "SELECT 1 FROM schema_migrations WHERE name=$1",
