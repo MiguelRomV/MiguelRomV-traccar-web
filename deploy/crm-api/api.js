@@ -1,4 +1,5 @@
 import { createTenantAccess } from "./tenant.js";
+import { registerDeviceManagementRoutes } from "./device-management.js";
 import { registerTenantRoutes } from "./tenant-routes.js";
 import { tenantNativeGuard } from "./tenant-native.js";
 import { registerTenantWhatsappRoutes } from "./tenant-whatsapp.js";
@@ -300,6 +301,15 @@ export function createApp({ pool, config, request = fetch }) {
       resolveTenantId: tenantAccess.resolveTenantId,
       rate,
       audit: tenantAccess.audit,
+    });
+    registerDeviceManagementRoutes(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
+      transaction,
+      config,
     });
     app.use(
       tenantNativeGuard({

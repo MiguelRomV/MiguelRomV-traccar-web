@@ -450,6 +450,9 @@ async function fixture() {
         headers: {
           Authorization: "Bearer qa-user-" + uid,
           "Content-Type": "application/json",
+          ...(path.startsWith("/api/app/")
+            ? { Cookie: "JSESSIONID=qa-mobile-cookie" }
+            : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
@@ -947,6 +950,242 @@ test(
           );
         },
       );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Device creation: manager scope, tenant isolation, unique ID, quotas, compensation and mobile registration",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const payload = (extra = {}) => ({
+      name: "QA creación",
+      uniqueId: String(randomInt(10000000, 90000000)),
+      category: "moto-sport",
+      color: "#0A76C4",
+      iconSize: 1.5,
+      phone: "+525550100100",
+      model: "VL110C",
+      notes: "QA",
+      ...extra,
+    });
+    try {
+      const { a, b } = f;
+      assert.equal(
+        (await f.call(b.client.id, "/api/admin/devices", "POST", payload()))
+          .status,
+        403,
+      );
+      await f.db.query(
+        "UPDATE tc_tenant_members SET role='MANAGER' WHERE user_id=$1",
+        [a.client.id],
+      );
+      await f.db.query("UPDATE tc_users SET disabled=false WHERE id=$1", [
+        a.disabledClient.id,
+      ]);
+      const manager = a.client.id,
+        subordinate = a.disabledClient.id;
+      const noScope = await f.call(
+        manager,
+        "/api/admin/devices",
+        "POST",
+        payload({ assignedUserId: subordinate }),
+      );
+      assert.equal(noScope.status, 403);
+      await f.db.query(
+        "INSERT INTO tc_user_user(userid,manageduserid) VALUES($1,$2)",
+        [manager, subordinate],
+      );
+      const options = await (
+        await f.call(manager, "/api/admin/devices/options")
+      ).json();
+      assert(options.users.some((u) => u.id === subordinate));
+      assert(!options.users.some((u) => u.tenant_id === b.id));
+      assert(options.groups.every((g) => g.tenant_id === a.id));
+      assert.equal(
+        (await f.call(manager, "/api/admin/tenant/quota")).status,
+        200,
+      );
+      assert.equal((await f.call(manager, "/api/admin/tenant/me")).status, 403);
+      for (const extra of [
+        { assignedUserId: b.client.id },
+        { tenantId: b.id },
+        { groupId: b.group.id },
+      ])
+        assert.equal(
+          (await f.call(manager, "/api/admin/devices", "POST", payload(extra)))
+            .status,
+          403,
+        );
+      for (const extra of [
+        { name: "x".repeat(61) },
+        { uniqueId: "short" },
+        { phone: "invalid" },
+        { category: "unsupported" },
+        { color: "red" },
+        { iconSize: 2 },
+        { notes: "x".repeat(501) },
+      ])
+        assert.equal(
+          (await f.call(manager, "/api/admin/devices", "POST", payload(extra)))
+            .status,
+          400,
+        );
+      const value = payload({ assignedUserId: subordinate });
+      const created = await f.call(
+        manager,
+        "/api/admin/devices",
+        "POST",
+        value,
+      );
+      assert.equal(created.status, 200);
+      const { device } = await created.json();
+      assert.equal(device.attributes.tenant_id, a.id);
+      assert.equal(device.attributes.vehicleSize, 1.5);
+      assert.equal(device.attributes.createdBy, manager);
+      assert.equal(device.groupId, a.group.id);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+            [subordinate, device.id],
+          )
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await (
+            await f.call(
+              manager,
+              "/api/admin/devices/check-uniqueid?uniqueId=" + value.uniqueId,
+            )
+          ).json()
+        ).exists,
+        true,
+      );
+      assert.equal(
+        (await f.call(manager, "/api/admin/devices", "POST", value)).status,
+        409,
+      );
+      const listed = await (await f.call(manager, "/api/admin/devices")).json();
+      assert(listed.items.some((d) => d.id === device.id));
+      assert(listed.items.every((d) => d.attributes.tenant_id === a.id));
+      const unassigned = await (
+        await f.call(manager, "/api/admin/devices", "POST", payload())
+      ).json();
+      assert(
+        !(
+          await (await f.call(manager, "/api/admin/devices")).json()
+        ).items.some((d) => d.id === unassigned.device.id),
+      );
+      assert(
+        (
+          await (await f.call(a.owner.id, "/api/admin/devices")).json()
+        ).items.some((d) => d.id === unassigned.device.id),
+      );
+      const cross = await f.call(
+        f.superTenant.owner.id,
+        "/api/admin/devices",
+        "POST",
+        payload({ assignedUserId: b.client.id }),
+      );
+      assert.equal(cross.status, 200);
+      assert.equal((await cross.json()).device.attributes.tenant_id, b.id);
+      const before = Number(
+        (
+          await f.db.query(
+            "SELECT count(*) FROM tc_devices WHERE attributes::jsonb->>'tenant_id'=$1",
+            [String(a.id)],
+          )
+        ).rows[0].count,
+      );
+      await f.db.query("UPDATE tc_tenants SET max_devices=$2 WHERE id=$1", [
+        a.id,
+        before + 1,
+      ]);
+      const race = await Promise.all([
+        f.call(manager, "/api/admin/devices", "POST", payload()),
+        f.call(manager, "/api/admin/devices", "POST", payload()),
+      ]);
+      assert.deepEqual(race.map((r) => r.status).sort(), [200, 400]);
+      const quota = await race.find((r) => r.status === 400).json();
+      assert.equal(quota.error, "quota_devices_exceeded");
+      assert.equal(quota.used, before + 1);
+      assert.equal(quota.max, before + 1);
+      await f.db.query("UPDATE tc_tenants SET max_devices=50 WHERE id=$1", [
+        a.id,
+      ]);
+      f.control.failNextDevicePermission = true;
+      const failed = payload();
+      assert.equal(
+        (await f.call(a.owner.id, "/api/admin/devices", "POST", failed)).status,
+        502,
+      );
+      assert.equal(
+        (
+          await f.db.query("SELECT 1 FROM tc_devices WHERE uniqueid=$1", [
+            failed.uniqueId,
+          ])
+        ).rowCount,
+        0,
+      );
+      const androidId = randomUUID().replaceAll("-", "").slice(0, 16);
+      const mobile = await f.call(
+        manager,
+        "/api/admin/devices",
+        "POST",
+        payload({
+          uniqueId: "android-" + androidId,
+          mobileDevice: true,
+          assignedUserId: subordinate,
+        }),
+      );
+      assert.equal(mobile.status, 200);
+      assert.equal(
+        (
+          await (
+            await f.call(
+              subordinate,
+              "/api/app/device-status?androidId=" + androidId,
+            )
+          ).json()
+        ).registered,
+        true,
+      );
+      const currentCount = Number(
+        (
+          await f.db.query(
+            "SELECT count(*) FROM tc_devices WHERE attributes::jsonb->>'tenant_id'=$1",
+            [String(a.id)],
+          )
+        ).rows[0].count,
+      );
+      const seeds = await f.db.query(
+        "INSERT INTO tc_devices(name,uniqueid,groupid,attributes) SELECT $1::text,$1::text||'-'||i,$2,$3 FROM generate_series(1,$4::int) i RETURNING id",
+        [
+          f.marker + "-quota",
+          a.group.id,
+          JSON.stringify({ tenant_id: a.id }),
+          50 - currentCount,
+        ],
+      );
+      seeds.rows.forEach((row) => f.created.devices.add(row.id));
+      const fiftyFirst = await f.call(
+        a.owner.id,
+        "/api/admin/devices",
+        "POST",
+        payload(),
+      );
+      assert.equal(fiftyFirst.status, 400);
+      assert.deepEqual(await fiftyFirst.json(), {
+        error: "quota_devices_exceeded",
+        used: 50,
+        max: 50,
+      });
     } finally {
       await f.close();
     }

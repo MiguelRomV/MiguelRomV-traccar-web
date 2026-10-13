@@ -351,7 +351,13 @@ export function registerTenantRoutes(
   app.delete("/api/super/tenants/:id", (req, res) =>
     changeStatus(req, res, "cancelled"),
   );
-  app.use("/api/admin/tenant", authenticate, auth);
+  app.use("/api/admin/tenant", authenticate, (req, res, next) =>
+    req.method === "GET" &&
+    req.path === "/quota" &&
+    req.tenantContext?.role === "MANAGER"
+      ? next()
+      : auth(req, res, next),
+  );
   app.get("/api/admin/tenant/me", async (req, res) => {
     const tid = access.resolveTenantId(req);
     res.json({ tenant: safeTenant(await read(tid)), quota: await quota(tid) });
@@ -377,7 +383,13 @@ export function registerTenantRoutes(
     res.json({ tenant: safeTenant(row) });
   });
   app.get("/api/admin/tenant/quota", async (req, res) =>
-    res.json(await quota(access.resolveTenantId(req))),
+    res.json(
+      await quota(
+        req.tenantContext.isSuperAdmin && req.query.tenantId
+          ? integer(req.query.tenantId)
+          : access.resolveTenantId(req),
+      ),
+    ),
   );
   app.all(
     ["/api/admin/tenant/users", "/api/admin/tenant/users/:id"],
