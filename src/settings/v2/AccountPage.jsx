@@ -73,33 +73,6 @@ export default function AccountPage() {
     [detail, setDetail] = useState(null),
     [clock, setClock] = useState(() => Date.now()),
     [activity, setActivity] = useState(() => Date.now());
-  const [locationStatus, setLocationStatus] = useState("checking");
-  useEffect(() => {
-    let mounted = true;
-    const refresh = () => {
-      const bridge = window.VigilaTehBridge;
-      if (bridge?.getBackgroundLocationStatus)
-        bridge
-          .getBackgroundLocationStatus()
-          .then((value) => {
-            if (mounted) setLocationStatus(value);
-          })
-          .catch(() => {
-            if (mounted) setLocationStatus("unavailable");
-          });
-      else if (bridge) setLocationStatus("update_required");
-    };
-    refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("vigilateh-permissions-changed", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      mounted = false;
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("vigilateh-permissions-changed", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
   useEffect(() => {
     api("/api/account")
       .then(setData)
@@ -349,56 +322,6 @@ export default function AccountPage() {
               </Button>
             </Stack>
           </Card>
-          {window.VigilaTehBridge && (
-            <Card>
-              <SectionTitle title="Rastreo de este dispositivo" />
-              <Alert
-                severity={locationStatus === "granted" ? "success" : "info"}
-                sx={{ mb: 2 }}
-              >
-                {
-                  {
-                    granted: "Permiso de ubicación concedido: todo el tiempo.",
-                    foreground_denied:
-                      "Ubicación precisa pendiente. Toca Activar rastreo para concederla.",
-                    background_pending:
-                      "Ubicación todo el tiempo pendiente. Ve a Ajustes → Permisos → Ubicación → Permitir todo el tiempo. El permiso de batería es independiente.",
-                    update_required:
-                      "Actualiza a VigilaTeh 1.0.1 para consultar los permisos.",
-                    unavailable:
-                      "No se pudo consultar el permiso de ubicación.",
-                    checking: "Comprobando permiso de ubicación…",
-                  }[locationStatus]
-                }
-              </Alert>
-              <Typography sx={{ mb: 2 }}>
-                Al desactivarlo se detiene el envío de ubicación. Las posiciones
-                ya enviadas permanecen hasta su eliminación manual.
-              </Typography>
-              <Button
-                variant="outlined"
-                color="error"
-                onClick={() =>
-                  execute(async () => {
-                    await window.VigilaTehBridge.revokeTracking();
-                    toast("Rastreo desactivado", "success");
-                  })
-                }
-              >
-                Desactivar rastreo de este dispositivo
-              </Button>
-              <Button
-                sx={{ ml: 2 }}
-                onClick={() =>
-                  execute(() =>
-                    window.VigilaTehBridge.requestTrackingPermission(),
-                  )
-                }
-              >
-                Activar rastreo
-              </Button>
-            </Card>
-          )}
           <Card variant="outlined" sx={{ borderColor: colors.errorBorder }}>
             <Typography variant="h3" color="error" sx={{ mb: 2 }}>
               Zona de peligro
