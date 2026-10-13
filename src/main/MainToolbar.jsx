@@ -31,6 +31,7 @@ import TuneIcon from "@mui/icons-material/TuneOutlined";
 import { useTranslation } from "../common/components/LocalizationProvider";
 import { useDeviceReadonly } from "../common/util/permissions";
 import { speedFromKnots } from "../common/util/converter";
+import useCurrentRole from "../common/auth/useCurrentRole";
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -108,6 +109,7 @@ const MainToolbar = ({
   const navigate = useNavigate();
   const t = useTranslation();
   const deviceReadonly = useDeviceReadonly();
+  const { isAdmin } = useCurrentRole();
   const groups = useSelector((state) => state.groups.items);
   const devices = useSelector((state) => state.devices.items);
   const positions = useSelector((state) => state.session.positions);
@@ -145,24 +147,30 @@ const MainToolbar = ({
           label="GPS"
           onClick={() => navigate("/")}
         />
-        <Tab
-          icon={<NotificationsNoneIcon fontSize="small" />}
-          iconPosition="start"
-          label={t("reportEvents")}
-          onClick={() => navigate("/reports/events")}
-        />
-        <Tab
-          icon={<PlaceOutlinedIcon fontSize="small" />}
-          iconPosition="start"
-          label={t("sharedGeofences")}
-          onClick={() => navigate("/geofences")}
-        />
-        <Tab
-          icon={<NavigationIcon name="replay" size={20} />}
-          iconPosition="start"
-          label={t("reportReplay")}
-          onClick={() => navigate("/replay")}
-        />
+        {isAdmin && (
+          <Tab
+            icon={<NotificationsNoneIcon fontSize="small" />}
+            iconPosition="start"
+            label={t("reportEvents")}
+            onClick={() => navigate("/reports/events")}
+          />
+        )}
+        {isAdmin && (
+          <Tab
+            icon={<PlaceOutlinedIcon fontSize="small" />}
+            iconPosition="start"
+            label={t("sharedGeofences")}
+            onClick={() => navigate("/geofences")}
+          />
+        )}
+        {isAdmin && (
+          <Tab
+            icon={<NavigationIcon name="replay" size={20} />}
+            iconPosition="start"
+            label={t("reportReplay")}
+            onClick={() => navigate("/replay")}
+          />
+        )}
       </Tabs>
       <div className={classes.states}>
         {stateOptions.map(([key, label]) => {
@@ -215,18 +223,20 @@ const MainToolbar = ({
           }
           size="small"
         />
-        <Tooltip title={t("sharedAdd")}>
-          <span>
-            <IconButton
-              className={classes.add}
-              size="small"
-              onClick={() => navigate("/settings/device")}
-              disabled={deviceReadonly}
-            >
-              <AddIcon />
-            </IconButton>
-          </span>
-        </Tooltip>
+        {isAdmin && (
+          <Tooltip title={t("sharedAdd")}>
+            <span>
+              <IconButton
+                className={classes.add}
+                size="small"
+                onClick={() => navigate("/settings/device")}
+                disabled={deviceReadonly}
+              >
+                <AddIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+        )}
       </div>
       <Popover
         open={Boolean(filterAnchorEl)}

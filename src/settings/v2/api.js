@@ -1,12 +1,32 @@
+import { getUserRole } from "../../common/auth/roles";
+
+const errors = {
+  quota_users_exceeded: "Has alcanzado la cuota de usuarios de tu empresa.",
+  quota_devices_exceeded: "Has alcanzado la cuota de vehículos de tu empresa.",
+  tenant_suspended: "Esta empresa está suspendida. Contacta con tu proveedor.",
+  smtp_not_configured:
+    "La invitación por email está pendiente: el servicio de correo no está configurado.",
+  whatsapp_not_configured: "WhatsApp no está configurado para esta empresa.",
+  whatsapp_connection_unavailable:
+    "No se pudo conectar con WhatsApp. Intenta más tarde.",
+  whatsapp_rate_limited:
+    "Espera un momento antes de volver a consultar WhatsApp.",
+};
+
 export async function api(path, body, method) {
   const response = await fetch(path, {
     method: method || (body === undefined ? "GET" : "POST"),
+    credentials: "include",
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
     const value = await response.json().catch(() => ({}));
-    throw new Error(value.error || "No se pudo completar la operación.");
+    throw new Error(
+      errors[value.error] ||
+        value.error ||
+        "No se pudo completar la operación.",
+    );
   }
   return response.status === 204 ? null : response.json();
 }
@@ -18,8 +38,9 @@ export const passwordRules = (value) => [
 export const strongPassword = (value) =>
   passwordRules(value).every((r) => r.valid);
 export const roleLabel = (user) =>
-  user.administrator
-    ? "Administrador"
-    : user.attributes?.role === "MANAGER"
-      ? "Manager"
-      : "Viewer";
+  ({
+    SUPER_ADMIN: "Súper Admin",
+    ADMIN: "Administrador",
+    MANAGER: "Manager",
+    VIEWER: "Viewer",
+  })[getUserRole(user)];

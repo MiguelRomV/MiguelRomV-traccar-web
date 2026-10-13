@@ -7,6 +7,8 @@ import TuneOutlined from "@mui/icons-material/TuneOutlined";
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
+import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
+import { ADMIN, SUPER_ADMIN } from "../auth/roles";
 import { colors } from "../theme/v2/tokens";
 
 const icons = {
@@ -19,6 +21,7 @@ const icons = {
   billing: AccountBalanceWalletOutlined,
   video: VideocamOutlined,
   logout: LogoutOutlined,
+  tenants: BusinessOutlined,
 };
 
 export const navigationItems = [
@@ -34,7 +37,14 @@ export const navigationItems = [
   { value: "settings", href: "/settings", label: "settingsTitle" },
   { value: "billing", href: "/billing", label: "navigationBilling" },
   { value: "video", href: "/video", label: "navigationVideo" },
+  { value: "tenants", href: "/super/tenants", title: "Clientes (Empresas)" },
 ];
+
+export const visibleNavigationItems = (role) =>
+  navigationItems.filter((item) => {
+    if (item.value === "tenants") return role === SUPER_ADMIN;
+    return role === SUPER_ADMIN || role === ADMIN || item.value === "map";
+  });
 
 export default function NavigationIcon({ name, active = false, size = 24 }) {
   const Icon = icons[name];

@@ -28,6 +28,7 @@ import DataTable from "../../common/components/v2/DataTable";
 import { useToast } from "../../common/components/v2/Toast";
 import PasswordStrength from "./PasswordStrength";
 import { api, strongPassword } from "./api";
+import useCurrentRole from "../../common/auth/useCurrentRole";
 const roles = [
   ["ADMIN", "Administrador", "Control total de la plataforma", ShieldOutlined],
   [
@@ -54,6 +55,7 @@ export default function UserWizard({
   onClose,
   onSaved,
 }) {
+  const { isSuperAdmin } = useCurrentRole();
   const toast = useToast(),
     deviceItems = useSelector((s) => s.devices.items);
   const devices = useMemo(() => Object.values(deviceItems), [deviceItems]);
@@ -66,7 +68,9 @@ export default function UserWizard({
     [confirmation, setConfirmation] = useState(""),
     [show, setShow] = useState(false),
     [role, setRole] = useState(
-      user?.administrator ? "ADMIN" : user?.attributes?.role || "VIEWER",
+      user?.administrator
+        ? "ADMIN"
+        : user?.attributes?.tenant_role || user?.attributes?.role || "VIEWER",
     ),
     [selected, setSelected] = useState({}),
     [global, setGlobal] = useState({
@@ -405,49 +409,51 @@ export default function UserWizard({
               <Typography variant="h3" sx={{ mt: 1 }}>
                 Rol
               </Typography>
-              {roles.map(([value, label, description, Icon]) => (
-                <Card
-                  key={value}
-                  variant="outlined"
-                  padding={2}
-                  sx={{
-                    borderColor: role === value ? "primary.main" : "divider",
-                    bgcolor:
-                      role === value ? colors.selected : "background.paper",
-                  }}
-                >
-                  <FormControlLabel
-                    control={
-                      <Radio
-                        checked={role === value}
-                        onChange={() => setRole(value)}
-                      />
-                    }
-                    label={
-                      <Stack
-                        direction="row"
-                        spacing={2}
-                        sx={{ alignItems: "center" }}
-                      >
-                        <Avatar
-                          sx={{
-                            bgcolor: colors.selected,
-                            color: "primary.main",
-                          }}
+              {roles
+                .filter(([value]) => isSuperAdmin || value !== "ADMIN")
+                .map(([value, label, description, Icon]) => (
+                  <Card
+                    key={value}
+                    variant="outlined"
+                    padding={2}
+                    sx={{
+                      borderColor: role === value ? "primary.main" : "divider",
+                      bgcolor:
+                        role === value ? colors.selected : "background.paper",
+                    }}
+                  >
+                    <FormControlLabel
+                      control={
+                        <Radio
+                          checked={role === value}
+                          onChange={() => setRole(value)}
+                        />
+                      }
+                      label={
+                        <Stack
+                          direction="row"
+                          spacing={2}
+                          sx={{ alignItems: "center" }}
                         >
-                          <Icon />
-                        </Avatar>
-                        <Box>
-                          <Typography fontWeight={600}>{label}</Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {description}
-                          </Typography>
-                        </Box>
-                      </Stack>
-                    }
-                  />
-                </Card>
-              ))}
+                          <Avatar
+                            sx={{
+                              bgcolor: colors.selected,
+                              color: "primary.main",
+                            }}
+                          >
+                            <Icon />
+                          </Avatar>
+                          <Box>
+                            <Typography fontWeight={600}>{label}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {description}
+                            </Typography>
+                          </Box>
+                        </Stack>
+                      }
+                    />
+                  </Card>
+                ))}
             </Stack>
           )}
           {step === 1 && (

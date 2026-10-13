@@ -13,10 +13,12 @@ import { generateLoginToken } from "./common/components/NativeInterface";
 import { useLocalization } from "./common/components/LocalizationProvider";
 import fetchOrThrow from "./common/util/fetchOrThrow";
 import useCurrentRole from "./common/auth/useCurrentRole";
-import { ADMIN, MANAGER, VIEWER } from "./common/auth/roles";
+import { ADMIN, MANAGER, SUPER_ADMIN, VIEWER } from "./common/auth/roles";
 
 const PositionPage = lazy(() => import("./other/PositionPage"));
 const MobileDevicePage = lazy(() => import("./other/MobileDevicePage"));
+const ForcedPasswordPage = lazy(() => import("./other/ForcedPasswordPage"));
+const TenantsPage = lazy(() => import("./super/TenantsPage"));
 const NetworkPage = lazy(() => import("./other/NetworkPage"));
 const EventReportPage = lazy(() => import("./reports/EventReportPage"));
 const GeofenceReportPage = lazy(() => import("./reports/GeofenceReportPage"));
@@ -47,15 +49,21 @@ const WhatsAppConfig = lazy(() => import("./notifications/WhatsAppConfig"));
 
 const RoleRoute = ({ roles, children }) => {
   const { role } = useCurrentRole();
-  return roles.includes(role) ? children : <Navigate to="/" replace />;
+  return roles.includes(role) ||
+    (role === SUPER_ADMIN && roles.includes(ADMIN)) ? (
+    children
+  ) : (
+    <Navigate to="/" replace />
+  );
 };
 
 const AdminRoute = ({ children }) => {
-  const user = useSelector((state) => state.session.user);
-  return user?.administrator ? children : <Navigate to="/" replace />;
+  const { isAdmin } = useCurrentRole();
+  return isAdmin ? children : <Navigate to="/" replace />;
 };
 const Navigation = () => {
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.session.user);
   const { setLocalLanguage } = useLocalization();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -112,6 +120,13 @@ const Navigation = () => {
   if (hasQueryParams) {
     return <Loader />;
   }
+  if (user?.attributes?.force_password_change === true) {
+    return (
+      <Suspense fallback={<Loader />}>
+        <ForcedPasswordPage />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<Loader />}>
       <Routes>
@@ -123,6 +138,14 @@ const Navigation = () => {
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
           <Route path="mobile-device" element={<MobileDevicePage />} />
+          <Route
+            path="super/tenants"
+            element={
+              <RoleRoute roles={[SUPER_ADMIN]}>
+                <TenantsPage />
+              </RoleRoute>
+            }
+          />
           <Route path="dashboard" element={<Navigate to="/" replace />} />
           <Route path="crm/*" element={<Navigate to="/" replace />} />
           <Route

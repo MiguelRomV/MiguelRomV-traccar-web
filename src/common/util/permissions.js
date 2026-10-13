@@ -1,9 +1,9 @@
 import { useSelector } from "react-redux";
+import { ADMIN, SUPER_ADMIN, getUserRole } from "../auth/roles";
 
 export const useAdministrator = () =>
   useSelector((state) => {
-    const admin = state.session.user.administrator;
-    return admin;
+    return [SUPER_ADMIN, ADMIN].includes(getUserRole(state.session.user));
   });
 
 export const useManager = () =>

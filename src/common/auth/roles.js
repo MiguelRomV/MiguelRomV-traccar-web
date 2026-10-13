@@ -1,9 +1,19 @@
+export const SUPER_ADMIN = "SUPER_ADMIN";
 export const ADMIN = "ADMIN";
 export const MANAGER = "MANAGER";
 export const VIEWER = "VIEWER";
+
+export function getUserRole(user) {
+  if (user?.attributes?.is_super_admin === true || user?.administrator === true)
+    return SUPER_ADMIN;
+  const role = user?.attributes?.tenant_role;
+  if ([ADMIN, MANAGER, VIEWER].includes(role)) return role;
+  return user?.attributes?.role === MANAGER ? MANAGER : VIEWER;
+}
+
 export const rolePermissions = {
-  [ADMIN]: ["*"],
-  [MANAGER]: [
+  [SUPER_ADMIN]: ["*"],
+  [ADMIN]: [
     "map",
     "dashboard",
     "events",
@@ -19,6 +29,16 @@ export const rolePermissions = {
     "help",
     "notifications",
     "crm",
+    "billing",
+    "tenant",
+    "devices",
+    "users",
   ],
-  [VIEWER]: ["map", "events", "reports", "help", "notifications"],
+  [MANAGER]: ["map", "help"],
+  [VIEWER]: ["map", "help"],
 };
+
+export const canRole = (role, action) =>
+  (rolePermissions[role] || []).some(
+    (permission) => permission === "*" || permission === action,
+  );

@@ -3,7 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
 import { useTranslation } from "./LocalizationProvider";
 import { logout } from "./SideNav";
-import NavigationIcon, { navigationItems } from "./navigationIcons";
+import NavigationIcon, {
+  navigationItems,
+  visibleNavigationItems,
+} from "./navigationIcons";
+import useCurrentRole from "../auth/useCurrentRole";
 import { colors } from "../theme/v2/tokens";
 
 const BottomMenu = () => {
@@ -12,6 +16,7 @@ const BottomMenu = () => {
   const dispatch = useDispatch();
   const t = useTranslation();
   const user = useSelector((state) => state.session.user);
+  const { role } = useCurrentRole();
   const current = navigationItems.find((item) =>
     item.href === "/"
       ? location.pathname === "/"
@@ -48,28 +53,23 @@ const BottomMenu = () => {
             },
         }}
       >
-        {navigationItems
-          .filter(
-            (item) =>
-              !["billing", "video"].includes(item.value) || user.administrator,
-          )
-          .map((item) => {
-            return (
-              <BottomNavigationAction
-                key={item.value}
-                value={item.value}
-                label={t(item.label)}
-                aria-current={current === item.value ? "page" : undefined}
-                icon={
-                  <NavigationIcon
-                    name={item.value}
-                    active={current === item.value}
-                  />
-                }
-                onClick={() => navigate(item.href)}
-              />
-            );
-          })}
+        {visibleNavigationItems(role).map((item) => {
+          return (
+            <BottomNavigationAction
+              key={item.value}
+              value={item.value}
+              label={item.title || t(item.label)}
+              aria-current={current === item.value ? "page" : undefined}
+              icon={
+                <NavigationIcon
+                  name={item.value}
+                  active={current === item.value}
+                />
+              }
+              onClick={() => navigate(item.href)}
+            />
+          );
+        })}
         <BottomNavigationAction
           value="logout"
           label={t("loginLogout")}

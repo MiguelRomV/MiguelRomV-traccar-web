@@ -134,7 +134,10 @@ const MapActionToolbar = ({
               className={`${classes.button} ${active ? classes.active : ""}`}
               aria-label={title}
               aria-pressed={typeof active === "boolean" ? active : undefined}
-              onClick={action}
+              onClick={(event) => {
+                event.stopPropagation();
+                action();
+              }}
               disabled={disabled}
             >
               <Icon />

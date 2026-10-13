@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useMediaQuery, useTheme } from "@mui/material";
 import { makeStyles } from "tss-react/mui";
@@ -15,6 +15,7 @@ import Loader from "./common/components/Loader";
 import fetchOrThrow from "./common/util/fetchOrThrow";
 import MirrorShareModal from "./mirror/MirrorShareModal";
 import HelpWidget from "./help/HelpWidget";
+import useCurrentRole from "./common/auth/useCurrentRole";
 
 const useStyles = makeStyles()((theme) => ({
   page: {
@@ -35,6 +36,8 @@ const App = () => {
   const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { isAdmin } = useCurrentRole();
 
   const desktop = useMediaQuery(theme.breakpoints.up("md"));
 
@@ -86,6 +89,13 @@ const App = () => {
         onAccept={() => acceptTerms()}
       />
     );
+  }
+  if (
+    !isAdmin &&
+    !["/", "/mobile-device", "/settings/account", "/help"].includes(pathname) &&
+    !/^\/position\/\d+$/.test(pathname)
+  ) {
+    return <Navigate to="/" replace />;
   }
   return (
     <>

@@ -1,19 +1,13 @@
 import { useSelector } from "react-redux";
-import { ADMIN, MANAGER, VIEWER, rolePermissions } from "./roles";
+import { ADMIN, SUPER_ADMIN, canRole, getUserRole } from "./roles";
 const useCurrentRole = () => {
   const user = useSelector((state) => state.session.user);
-  const role = user?.administrator
-    ? ADMIN
-    : user?.attributes?.role === MANAGER
-      ? MANAGER
-      : user?.attributes?.role === VIEWER
-        ? VIEWER
-        : VIEWER;
+  const role = getUserRole(user);
   return {
     role,
-    can: (action) =>
-      rolePermissions[role].includes("*") ||
-      rolePermissions[role].includes(action),
+    isSuperAdmin: role === SUPER_ADMIN,
+    isAdmin: role === SUPER_ADMIN || role === ADMIN,
+    can: (action) => canRole(role, action),
   };
 };
 export default useCurrentRole;

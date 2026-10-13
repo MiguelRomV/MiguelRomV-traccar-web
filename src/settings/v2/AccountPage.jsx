@@ -28,7 +28,9 @@ import { useToast } from "../../common/components/v2/Toast";
 import { logout } from "../../common/components/SideNav";
 import { sessionActions } from "../../store";
 import PasswordStrength from "./PasswordStrength";
-import WhatsappStatusCard from "./WhatsappStatusCard";
+import TenantWhatsappCard from "./TenantWhatsappCard";
+import TenantAccountCard from "./TenantAccountCard";
+import useCurrentRole from "../../common/auth/useCurrentRole";
 import { api, strongPassword, roleLabel } from "./api";
 function parseAgent(agent = "") {
   const os = /android/i.test(agent)
@@ -55,6 +57,7 @@ function parseAgent(agent = "") {
   };
 }
 export default function AccountPage() {
+  const { isAdmin } = useCurrentRole();
   const user = useSelector((s) => s.session.user),
     dispatch = useDispatch(),
     navigate = useNavigate(),
@@ -231,7 +234,12 @@ export default function AccountPage() {
               </Button>
             </Stack>
           </Card>
-          {user.administrator === true && <WhatsappStatusCard />}
+          {isAdmin && (
+            <>
+              <TenantAccountCard />
+              <TenantWhatsappCard />
+            </>
+          )}
           <Card>
             <SectionTitle
               title="Sesión actual"

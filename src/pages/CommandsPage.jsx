@@ -9,8 +9,10 @@ import CommandSender from "../commands/components/CommandSender";
 import CommandHistory from "../commands/components/CommandHistory";
 import useCommandTracking from "../commands/useCommandTracking";
 import fetchOrThrow from "../common/util/fetchOrThrow";
+import useCurrentRole from "../common/auth/useCurrentRole";
 
 export default function CommandsPage() {
+  const { isAdmin } = useCurrentRole();
   const toast = useToast();
   const devices = useSelector((s) => s.devices.items),
     user = useSelector((s) => s.session.user),
@@ -131,7 +133,7 @@ export default function CommandsPage() {
             <CommandSender
               types={types}
               devices={selected.map((id) => devices[id])}
-              admin={user.administrator}
+              admin={isAdmin}
               textEnabled={textEnabled}
               disabled={
                 sending ||

@@ -6,7 +6,8 @@ import { sessionActions } from "../../store";
 import { nativePostMessage } from "./NativeInterface";
 import { useTranslation } from "./LocalizationProvider";
 import logo from "../../resources/images/logo-vigilateh.png";
-import NavigationIcon, { navigationItems } from "./navigationIcons";
+import NavigationIcon, { visibleNavigationItems } from "./navigationIcons";
+import useCurrentRole from "../auth/useCurrentRole";
 import { colors, shadows } from "../theme/v2/tokens";
 
 export const logout = async (user, dispatch, navigate) => {
@@ -61,7 +62,13 @@ const useStyles = makeStyles()((theme) => ({
     borderBottom: "1px solid rgba(255,255,255,0.15)",
   },
   logo: { width: 42, height: 42, objectFit: "contain" },
-  items: { width: "100%", flex: 1, paddingTop: theme.spacing(0.5) },
+  items: {
+    width: "100%",
+    flex: 1,
+    minHeight: 0,
+    overflowY: "auto",
+    paddingTop: theme.spacing(0.5),
+  },
   item: {
     width: "100%",
     minHeight: 62,
@@ -87,6 +94,7 @@ const SideNav = () => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.session.user);
   const socket = useSelector((state) => state.session.socket);
+  const { role } = useCurrentRole();
   const selected = (item) =>
     item.href === "/"
       ? location.pathname === "/"
@@ -98,45 +106,44 @@ const SideNav = () => {
         <img className={classes.logo} src={logo} alt="VigilaTeh" />
       </div>
       <div className={classes.items}>
-        {navigationItems
-          .filter(
-            (item) =>
-              !["billing", "video"].includes(item.value) || user.administrator,
-          )
-          .map((item) => {
-            return (
-              <Tooltip key={item.value} title={t(item.label)} placement="right">
-                <IconButton
-                  className={`${classes.item} ${selected(item) ? classes.active : ""}`}
-                  aria-current={selected(item) ? "page" : undefined}
-                  onClick={() => navigate(item.href)}
-                >
-                  {item.value === "map" ? (
-                    <Badge
-                      color="error"
-                      variant="dot"
-                      invisible={socket !== false}
-                    >
-                      <NavigationIcon
-                        name={item.value}
-                        active={selected(item)}
-                        size={20}
-                      />
-                    </Badge>
-                  ) : (
+        {visibleNavigationItems(role).map((item) => {
+          return (
+            <Tooltip
+              key={item.value}
+              title={item.title || t(item.label)}
+              placement="right"
+            >
+              <IconButton
+                className={`${classes.item} ${selected(item) ? classes.active : ""}`}
+                aria-current={selected(item) ? "page" : undefined}
+                onClick={() => navigate(item.href)}
+              >
+                {item.value === "map" ? (
+                  <Badge
+                    color="error"
+                    variant="dot"
+                    invisible={socket !== false}
+                  >
                     <NavigationIcon
                       name={item.value}
                       active={selected(item)}
                       size={20}
                     />
-                  )}
-                  <Typography component="span" className={classes.label}>
-                    {t(item.label)}
-                  </Typography>
-                </IconButton>
-              </Tooltip>
-            );
-          })}
+                  </Badge>
+                ) : (
+                  <NavigationIcon
+                    name={item.value}
+                    active={selected(item)}
+                    size={20}
+                  />
+                )}
+                <Typography component="span" className={classes.label}>
+                  {item.title || t(item.label)}
+                </Typography>
+              </IconButton>
+            </Tooltip>
+          );
+        })}
       </div>
       <Tooltip title={t("loginLogout")} placement="right">
         <IconButton
