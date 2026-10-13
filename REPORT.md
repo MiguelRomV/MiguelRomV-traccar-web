@@ -1,3 +1,11 @@
+# Actualización — creación de dispositivos (2026-10-13)
+
+Web y sidecar publicados: botón y formulario Nuevo dispositivo, roles Súper Admin/Admin/Manager, cuota y unicidad protegidas en backend. APK sin cambios; hereda el frontend. Lint/build y smoke verdes. Validación real con Miguel pendiente.
+
+Reporte por fases, capturas, endpoints, backups, rollback y pendientes: [DEVICE-CREATION-20261013.md](docs/DEVICE-CREATION-20261013.md).
+
+---
+
 # VigilaTeh — entrega multi-tenant y APK v1.0.2
 
 Fecha: 2026-10-13, America/Mexico_City. Rama web: `feat/super-admin-multitenant`. Rama Android: `feat/v1.0.2`.
