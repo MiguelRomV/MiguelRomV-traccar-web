@@ -64,7 +64,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, name, phone, attributes::jsonb AS attrs\nFROM tc_users\nWHERE NOT disabled AND EXISTS (SELECT 1 FROM tc_user_device ud WHERE ud.userid=tc_users.id AND ud.deviceid=$1::integer)\n  AND attributes::jsonb->>'whatsappEnabled' = 'true'\n  AND CASE WHEN pg_input_is_valid(attributes::jsonb->>'whatsappExpiresAt', 'timestamptz')\n      THEN (attributes::jsonb->>'whatsappExpiresAt')::timestamptz > NOW() ELSE false END\n  AND phone IS NOT NULL AND phone <> ''\n  AND $1::integer > 0",
+        "query": "SELECT u.id,u.name,u.phone,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb AS attrs\nFROM tc_users u\nJOIN tc_tenant_members m ON m.user_id=u.id\nJOIN tc_tenants t ON t.id=m.tenant_id AND t.status='active'\nWHERE NOT COALESCE(u.disabled,false)\n  AND EXISTS (\n    SELECT 1 FROM tc_user_device ud JOIN tc_devices d ON d.id=ud.deviceid\n    WHERE ud.userid=u.id AND ud.deviceid=$1::integer\n      AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text\n  )\n  AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappEnabled'='true'\n  AND CASE WHEN pg_input_is_valid(COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt','timestamptz')\n      THEN (COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt')::timestamptz>NOW() ELSE false END\n  AND u.phone IS NOT NULL AND u.phone<>'' AND $1::integer>0",
         "options": {
           "queryReplacement": "={{ $json.deviceId }}"
         }
@@ -85,7 +85,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const eventData = $('Parse Event').first().json;\nconst array = (value) => {\n  if (typeof value === 'string') { try { value = JSON.parse(value); } catch { return []; } }\n  return Array.isArray(value) ? value : [];\n};\nconst messages = $input.all().flatMap(({ json: user }) => {\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') { try { attrs = JSON.parse(attrs); } catch { return []; } }\n  if (!array(attrs.whatsappEvents).includes(eventData.normalizedType)) return [];\n  if (!array(attrs.whatsappDevices).map(Number).includes(eventData.deviceId)) return [];\n  // Evolution requires country code and digits only; never change a destination silently.\n  let phone = String(user.phone || '').trim().replace(/[ ()+.-]/g, '');\n  if (/^\\d{10}$/.test(phone)) phone = '52' + phone;\n  if (!/^[1-9]\\d{7,14}$/.test(phone)) return [];\n  const timestamp = new Date(eventData.eventTime);\n  if (!Number.isFinite(timestamp.getTime())) return [];\n  const timeStr = timestamp.toLocaleString('es-MX', {\n    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric',\n    hour: '2-digit', minute: '2-digit'\n  });\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone, message, userId: user.id, normalizedType: eventData.normalizedType } }];\n});\n// Continue to push when there are no paid WhatsApp recipients.\nreturn messages.length ? messages : [{ json: { phone: \"\" } }];\n"
+        "jsCode": "const eventData = $('Parse Event').first().json;\nconst array = (value) => {\n  if (typeof value === 'string') { try { value = JSON.parse(value); } catch { return []; } }\n  return Array.isArray(value) ? value : [];\n};\nconst messages = $input.all().flatMap(({ json: user }) => {\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') { try { attrs = JSON.parse(attrs); } catch { return []; } }\n  if (!array(attrs.whatsappEvents).includes(eventData.normalizedType)) return [];\n  if (!array(attrs.whatsappDevices).map(Number).includes(eventData.deviceId)) return [];\n  // Evolution requires country code and digits only; never change a destination silently.\n  let phone = String(user.phone || '').trim().replace(/[ ()+.-]/g, '');\n  if (/^\\d{10}$/.test(phone)) phone = '52' + phone;\n  if (!/^[1-9]\\d{7,14}$/.test(phone)) return [];\n  const timestamp = new Date(eventData.eventTime);\n  if (!Number.isFinite(timestamp.getTime())) return [];\n  const timeStr = timestamp.toLocaleString('es-MX', {\n    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric',\n    hour: '2-digit', minute: '2-digit'\n  });\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone, message, userId: user.id, deviceId: eventData.deviceId, normalizedType: eventData.normalizedType } }];\n});\n// Continue to push when there are no paid WhatsApp recipients.\nreturn messages.length ? messages : [{ json: { phone: \"\" } }];\n"
       },
       "id": "f7b52fed-12e2-457a-9ae7-26c6e64ab893",
       "name": "Filter + Build Messages",
@@ -137,13 +137,13 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8080/message/sendText/vigilateh",
+        "url": "http://127.0.0.1:8090/api/internal/tenant-whatsapp",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "apikey",
-              "value": "={{ $env.EVOLUTION_API_KEY }}"
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + $env.TRACCAR_SERVICE_TOKEN }}"
             },
             {
               "name": "Content-Type",
@@ -153,7 +153,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: $json.message }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, deviceId: $json.deviceId, type: $json.normalizedType, message: $json.message }) }}",
         "options": {
           "timeout": 15000
         }

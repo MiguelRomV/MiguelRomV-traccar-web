@@ -1,6 +1,6 @@
 import { createTransport } from "nodemailer";
 
-export function createNotifyTransport(env, request = fetch) {
+export function createNotifyTransport(env, request = fetch, options = {}) {
   const smtp = env.SMTP_HOST
     ? createTransport({
         host: env.SMTP_HOST,
@@ -16,7 +16,7 @@ export function createNotifyTransport(env, request = fetch) {
         debug: false,
       })
     : undefined;
-  return async ({ channel, client, message }) => {
+  return async ({ channel, client, message, tenantId }) => {
     if (channel === "email") {
       if (
         !smtp ||
@@ -33,6 +33,14 @@ export function createNotifyTransport(env, request = fetch) {
         disableUrlAccess: true,
       });
     } else {
+      const scopedTenant = tenantId ?? client.tenant_id;
+      if (options.sendWhatsApp) {
+        if (scopedTenant == null)
+          throw new Error("Tenant context required for WhatsApp delivery");
+        return options.sendWhatsApp(scopedTenant, client.phone, message);
+      }
+      if (options.requireTenant)
+        throw new Error("Tenant WhatsApp transport unavailable");
       if (
         !env.EVOLUTION_URL ||
         !env.EVOLUTION_API_KEY ||
