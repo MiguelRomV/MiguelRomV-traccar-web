@@ -34,7 +34,7 @@ export const rolePermissions = {
     "devices",
     "users",
   ],
-  [MANAGER]: ["map", "help"],
+  [MANAGER]: ["map", "help", "devices"],
   [VIEWER]: ["map", "help"],
 };
 

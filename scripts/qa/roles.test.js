@@ -40,13 +40,15 @@ test("tenant admins retain normal management without gaining the super panel", (
   assert.equal(canRole(SUPER_ADMIN, "super"), true);
 });
 
-test("manager and viewer navigation remains limited to vehicles and help", () => {
+test("manager can create devices without billing/users privileges; viewer cannot", () => {
   for (const role of [MANAGER, VIEWER]) {
     assert.equal(canRole(role, "map"), true);
     assert.equal(canRole(role, "help"), true);
-    for (const permission of ["billing", "users", "devices", "tenant", "super"])
+    for (const permission of ["billing", "users", "tenant", "super"])
       assert.equal(canRole(role, permission), false);
   }
+  assert.equal(canRole(MANAGER, "devices"), true);
+  assert.equal(canRole(VIEWER, "devices"), false);
   assert.equal(getUserRole(null), VIEWER);
   assert.equal(getUserRole({ attributes: { tenant_role: "unknown" } }), VIEWER);
 });

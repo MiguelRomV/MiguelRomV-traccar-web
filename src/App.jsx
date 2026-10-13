@@ -93,6 +93,10 @@ const App = () => {
   if (
     !isAdmin &&
     !["/", "/mobile-device", "/settings/account", "/help"].includes(pathname) &&
+    !(
+      user.attributes?.tenant_role === "MANAGER" &&
+      pathname === "/settings/devices"
+    ) &&
     !/^\/position\/\d+$/.test(pathname)
   ) {
     return <Navigate to="/" replace />;

@@ -15,6 +15,9 @@ import {
 import Check from "@mui/icons-material/Check";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
+import Add from "@mui/icons-material/Add";
+import DeviceCreateModal from "./DeviceCreateModal";
+import { getUserRole } from "../../common/auth/roles";
 import SectionLayout from "../../common/components/v2/SectionLayout";
 import { colors, spacing, shadows } from "../../common/theme/v2/tokens";
 import PageHeader from "../../common/components/v2/PageHeader";
@@ -71,6 +74,10 @@ export default function DevicesPage() {
     positions = useSelector((s) => s.session.positions),
     loaded = useSelector((s) => s.devices.loaded);
   const user = useSelector((s) => s.session.user);
+  const canCreate = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(
+    getUserRole(user),
+  );
+  const [creating, setCreating] = useState(false);
   const canDelete =
     user?.administrator === true ||
     user?.attributes?.is_super_admin === true ||
@@ -159,11 +166,22 @@ export default function DevicesPage() {
         <PageHeader
           title="Dispositivos"
           subtitle="Configura tipo, color y tamaño de cada vehículo"
+          actions={
+            canCreate && (
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={() => setCreating(true)}
+              >
+                Nuevo dispositivo
+              </Button>
+            )
+          }
         />
         <DataTable
           rows={Object.values(devices)}
           loading={!loaded}
-          onRowClick={open}
+          onRowClick={canDelete ? open : undefined}
           rowSx={() => ({ cursor: "pointer" })}
           emptyTitle="Sin dispositivos"
           columns={[
@@ -235,15 +253,17 @@ export default function DevicesPage() {
               label: "Acciones",
               render: (d) => (
                 <Stack direction="row" alignItems="center">
-                  <Button
-                    startIcon={<EditOutlined />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      open(d);
-                    }}
-                  >
-                    Editar apariencia
-                  </Button>
+                  {canDelete && (
+                    <Button
+                      startIcon={<EditOutlined />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        open(d);
+                      }}
+                    >
+                      Editar apariencia
+                    </Button>
+                  )}
                   {canDelete && (
                     <Tooltip title="Eliminar vehículo">
                       <IconButton
@@ -266,6 +286,27 @@ export default function DevicesPage() {
           ]}
         />
       </Box>
+      <DeviceCreateModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        labels={vehicleLabels}
+        onCreated={async (device) => {
+          if (canDelete) dispatch(devicesActions.update([device]));
+          else {
+            try {
+              const response = await fetchOrThrow("/api/admin/devices");
+              dispatch(devicesActions.update((await response.json()).items));
+            } catch {
+              toast(
+                "Dispositivo creado. Actualiza la lista para verlo.",
+                "warning",
+              );
+              return;
+            }
+          }
+          toast("Dispositivo creado");
+        }}
+      />
       <Modal
         open={Boolean(deleting)}
         onClose={busy ? undefined : () => setDeleting(null)}

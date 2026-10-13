@@ -234,9 +234,9 @@ const Navigation = () => {
             <Route
               path="devices"
               element={
-                <AdminRoute>
+                <RoleRoute roles={[ADMIN, MANAGER]}>
                   <AppearanceDevicesPage />
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
