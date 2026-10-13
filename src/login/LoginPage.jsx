@@ -150,6 +150,11 @@ const LoginPage = () => {
         logSuccess();
         generateLoginToken();
         dispatch(sessionActions.updateUser(user));
+        window.VigilaTehBridge?.onLoginSuccess?.(
+          String(user.id),
+          user.name,
+          user.email,
+        )?.catch?.(() => {});
         const target = window.sessionStorage.getItem("postLogin") || "/";
         window.sessionStorage.removeItem("postLogin");
         navigate(target, { replace: true });
@@ -191,6 +196,11 @@ const LoginPage = () => {
       const user = await response.json();
       logSuccess();
       dispatch(sessionActions.updateUser(user));
+      window.VigilaTehBridge?.onLoginSuccess?.(
+        String(user.id),
+        user.name,
+        user.email,
+      )?.catch?.(() => {});
       navigate("/");
     } else if (response.status === 401) {
       nativePostMessage("logout");

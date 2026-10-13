@@ -32,6 +32,8 @@ export const logout = async (user, dispatch, navigate) => {
       });
     }
   }
+  // Complete native stop/unregister before invalidating the shared session.
+  await window.VigilaTehBridge?.onLogout?.()?.catch?.(() => {});
   await fetch("/api/session", { method: "DELETE" });
   nativePostMessage("logout");
   navigate("/login");
