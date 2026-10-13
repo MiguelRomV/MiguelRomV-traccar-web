@@ -41,6 +41,15 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
   const [geofenceActive, setGeofenceActive] = useState(false);
   const [trafficVisible, setTrafficVisible] = useState(false);
   const [trafficFailed, setTrafficFailed] = useState(false);
+  const [streetViewOpen, setStreetViewOpen] = useState(
+    () => window.localStorage.getItem("streetViewPanelOpen") === "true",
+  );
+  const toggleStreetView = () => {
+    setStreetViewOpen((value) => {
+      window.localStorage.setItem("streetViewPanelOpen", String(!value));
+      return !value;
+    });
+  };
   const trafficAvailable =
     useMapOverlays().some(
       (overlay) => overlay.id === "tomTomFlow" && overlay.available,
@@ -97,9 +106,12 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
       <MapScale />
       <MapCurrentLocation />
       <MapGeocoder />
-      {selectedPosition && (
+      {selectedPosition && streetViewOpen && (
         <Suspense fallback={null}>
-          <StreetViewMini position={selectedPosition} />
+          <StreetViewMini
+            position={selectedPosition}
+            onClose={toggleStreetView}
+          />
         </Suspense>
       )}
       <MapActionToolbar
@@ -112,6 +124,9 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
         trafficAvailable={trafficAvailable}
         trafficVisible={trafficVisible}
         setTrafficVisible={setTrafficVisible}
+        streetViewOpen={streetViewOpen}
+        streetViewAvailable={Boolean(selectedPosition)}
+        toggleStreetView={toggleStreetView}
       />
       {desktop && (
         <MapPadding

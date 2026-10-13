@@ -8,6 +8,7 @@ import PolylineOutlinedIcon from "@mui/icons-material/PolylineOutlined";
 import RouteOutlinedIcon from "@mui/icons-material/RouteOutlined";
 import LabelOutlinedIcon from "@mui/icons-material/LabelOutlined";
 import TrafficOutlinedIcon from "@mui/icons-material/TrafficOutlined";
+import StreetviewOutlined from "@mui/icons-material/StreetviewOutlined";
 import { useTranslation } from "../../common/components/LocalizationProvider";
 import { map } from "../core/MapView";
 import { colors, radii, shadows } from "../../common/theme/v2/tokens";
@@ -41,6 +42,9 @@ const MapActionToolbar = ({
   trafficAvailable,
   trafficVisible,
   setTrafficVisible,
+  streetViewOpen,
+  streetViewAvailable,
+  toggleStreetView,
 }) => {
   const { classes } = useStyles();
   const t = useTranslation();
@@ -67,6 +71,15 @@ const MapActionToolbar = ({
   };
 
   const items = [
+    {
+      title: streetViewAvailable
+        ? "Imágenes de calle"
+        : "Selecciona un vehículo para ver imágenes de calle",
+      Icon: StreetviewOutlined,
+      action: toggleStreetView,
+      active: streetViewOpen,
+      disabled: !streetViewAvailable,
+    },
     {
       title: t("sharedPrint"),
       Icon: PrintOutlinedIcon,

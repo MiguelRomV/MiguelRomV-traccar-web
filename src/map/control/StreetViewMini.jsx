@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, IconButton, Paper, Typography } from "@mui/material";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import { makeStyles } from "tss-react/mui";
 import { shadows, radii } from "../../common/theme/v2/tokens";
 import { useTranslation } from "../../common/components/LocalizationProvider";
@@ -53,10 +52,9 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const StreetViewMini = ({ position }) => {
+const StreetViewMini = ({ position, onClose }) => {
   const { classes } = useStyles();
   const t = useTranslation();
-  const [expanded, setExpanded] = useState(true);
   const latestPositionRef = useRef(position);
   const cacheRef = useRef(null);
   const [result, setResult] = useState({ status: "loading" });
@@ -122,19 +120,13 @@ const StreetViewMini = ({ position }) => {
         </Typography>
         <IconButton
           sx={{ minWidth: 44, minHeight: 44 }}
-          aria-label={
-            expanded ? "Contraer Street View" : "Expandir Street View"
-          }
-          onClick={() => setExpanded((value) => !value)}
+          aria-label="Cerrar imágenes de calle"
+          onClick={onClose}
         >
-          {expanded ? (
-            <ExpandMoreIcon fontSize="small" />
-          ) : (
-            <ExpandLessIcon fontSize="small" />
-          )}
+          <CloseOutlined fontSize="small" />
         </IconButton>
       </div>
-      {expanded && (
+      {
         <div className={classes.content}>
           {loading && (
             <Typography className={classes.loading}>
@@ -163,7 +155,7 @@ const StreetViewMini = ({ position }) => {
             </>
           )}
         </div>
-      )}
+      }
     </Paper>
   );
 };
