@@ -206,6 +206,10 @@ export function registerDeviceManagementRoutes(
     let target;
     try {
       const device = await transaction(async (conn) => {
+        if (body.assignedUserId)
+          await conn.query("SELECT pg_advisory_xact_lock(74004,$1)", [
+            number(body.assignedUserId),
+          ]);
         target = await scope(req, body, conn);
         if (
           target.assigned &&

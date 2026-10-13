@@ -1,5 +1,6 @@
 import { createTenantAccess } from "./tenant.js";
 import { registerDeviceManagementRoutes } from "./device-management.js";
+import { registerSuperManagement } from "./super-management.js";
 import { registerTenantRoutes } from "./tenant-routes.js";
 import { tenantNativeGuard } from "./tenant-native.js";
 import { registerTenantWhatsappRoutes } from "./tenant-whatsapp.js";
@@ -311,6 +312,16 @@ export function createApp({ pool, config, request = fetch }) {
       transaction,
       config,
     });
+    registerSuperManagement(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
+      transaction,
+      invalidateUser: bff?.invalidateUser,
+      config,
+    });
     app.use(
       tenantNativeGuard({
         access: tenantAccess,
@@ -329,6 +340,7 @@ export function createApp({ pool, config, request = fetch }) {
     transaction,
     ...(tenantAccess
       ? {
+          audit: tenantAccess.audit,
           authorizeMobileUser: (req, uid, conn) => {
             if (
               !req.tenantContext?.isSuperAdmin &&

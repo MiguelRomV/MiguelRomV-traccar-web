@@ -1,6 +1,20 @@
 import { getUserRole } from "../../common/auth/roles";
 
 const errors = {
+  same_tenant: "Elige una empresa diferente.",
+  target_tenant_unavailable: "La empresa destino no está activa.",
+  target_tenant_incomplete:
+    "La empresa destino no tiene su administrador o grupo raíz configurado.",
+  quota_exceeded:
+    "La empresa destino no tiene cuota suficiente para este movimiento.",
+  protected_user_cannot_move:
+    "No se puede mover al propietario de una empresa ni al Súper Admin.",
+  device_ownership_conflict:
+    "Hay dispositivos con una asignación incompatible. Revisa sus permisos antes de mover.",
+  mobile_device_shared:
+    "Este usuario comparte un celular registrado a otra cuenta. Revisa la asignación antes de mover.",
+  move_rollback_failed:
+    "No se pudo completar la restauración del movimiento. Contacta al administrador antes de reintentar.",
   quota_users_exceeded: "Has alcanzado la cuota de usuarios de tu empresa.",
   quota_devices_exceeded: "Has alcanzado la cuota de vehículos de tu empresa.",
   tenant_suspended: "Esta empresa está suspendida. Contacta con tu proveedor.",

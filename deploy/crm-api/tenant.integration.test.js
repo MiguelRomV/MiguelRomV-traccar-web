@@ -234,6 +234,25 @@ async function fixture() {
             ).rows;
       return Response.json(values.map(deviceJson));
     }
+    if (/^\/api\/devices\/\d+$/.test(path) && method === "PUT") {
+      const did = Number(path.split("/").pop());
+      await db.query(
+        "UPDATE tc_devices SET name=$2,uniqueid=$3,groupid=$4,attributes=$5 WHERE id=$1",
+        [
+          did,
+          body.name,
+          body.uniqueId,
+          body.groupId,
+          JSON.stringify(body.attributes),
+        ],
+      );
+      return Response.json(
+        deviceJson(
+          (await db.query("SELECT * FROM tc_devices WHERE id=$1", [did]))
+            .rows[0],
+        ),
+      );
+    }
     if (/^\/api\/devices\/\d+$/.test(path) && method === "DELETE") {
       const did = Number(path.split("/").pop());
       await db.query("DELETE FROM tc_user_device WHERE deviceid=$1", [did]);
@@ -329,6 +348,10 @@ async function fixture() {
       ).rows)
         created.tenants.add(row.id);
       const tids = [...created.tenants];
+      await db.query(
+        "DELETE FROM tc_audit_log WHERE from_tenant=ANY($1::int[]) OR to_tenant=ANY($1::int[])",
+        [tids],
+      );
       for (const table of [
         "tc_billing_reminders",
         "tc_billing_payments",
@@ -450,7 +473,7 @@ async function fixture() {
         headers: {
           Authorization: "Bearer qa-user-" + uid,
           "Content-Type": "application/json",
-          ...(path.startsWith("/api/app/")
+          ...(path.startsWith("/api/")
             ? { Cookie: "JSESSIONID=qa-mobile-cookie" }
             : {}),
         },
@@ -1186,6 +1209,290 @@ test(
         used: 50,
         max: 50,
       });
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Super management: scoped users, protected owners, device moves, quotas and compensating rollback",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const { a, b } = f,
+      uid = f.superTenant.owner.id;
+    try {
+      assert.equal((await f.call(a.owner.id, "/api/super/users")).status, 403);
+      assert.equal((await f.call(a.client.id, "/api/super/audit")).status, 403);
+      const mirror = await f.db.query(
+        "INSERT INTO tc_mirror_tokens(token,creator_user_id,reference_name,expires_at,permissions,tenant_id) VALUES($1,$2,'Move QA',NOW()+interval '2 hours','{}',$3) RETURNING id",
+        [
+          randomUUID().replaceAll("-", "") + "0123456789abcdef",
+          a.owner.id,
+          a.id,
+        ],
+      );
+      await f.db.query(
+        "INSERT INTO tc_mirror_devices(token_id,device_id) VALUES($1,$2)",
+        [mirror.rows[0].id, a.device.id],
+      );
+      const list = await (
+        await f.call(uid, `/api/super/users?tenantId=${a.id}&role=VIEWER`)
+      ).json();
+      assert(list.items.some((u) => u.id === a.client.id));
+      assert(list.items.every((u) => u.tenant_id === a.id));
+      assert(
+        list.items.every(
+          (u) => !("attributes" in u) && !("hashedpassword" in u),
+        ),
+      );
+      assert.equal(
+        (
+          await f.call(
+            uid,
+            `/api/super/users/${a.owner.id}/move-tenant`,
+            "POST",
+            { targetTenantId: b.id },
+          )
+        ).status,
+        400,
+      );
+      await f.db.query("UPDATE tc_tenants SET max_devices=1 WHERE id=$1", [
+        b.id,
+      ]);
+      const move = () =>
+        f.call(uid, `/api/super/devices/${a.device.id}/move-tenant`, "POST", {
+          targetTenantId: b.id,
+        });
+      assert.equal((await (await move()).json()).error, "quota_exceeded");
+      await f.db.query("UPDATE tc_tenants SET max_devices=50 WHERE id=$1", [
+        b.id,
+      ]);
+      f.control.failNextDevicePermission = true;
+      assert.equal((await move()).status, 502);
+      let device = (
+        await f.db.query("SELECT * FROM tc_devices WHERE id=$1", [a.device.id])
+      ).rows[0];
+      assert.equal(parseAttributes(device.attributes).tenant_id, a.id);
+      assert.equal(device.groupid, a.group.id);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+            [a.client.id, a.device.id],
+          )
+        ).rowCount,
+        1,
+      );
+      const response = await move();
+      assert.equal(response.status, 200);
+      const result = await response.json();
+      assert.equal(result.device.attributes.tenant_id, b.id);
+      assert.equal(result.device.attributes.tenantId, b.id);
+      assert.equal(result.device.groupId, b.group.id);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+            [a.client.id, a.device.id],
+          )
+        ).rowCount,
+        0,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+            [b.owner.id, a.device.id],
+          )
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT tenant_id FROM tc_command_history WHERE device_id=$1",
+            [a.device.id],
+          )
+        ).rows[0].tenant_id,
+        b.id,
+      );
+      const audit = await (await f.call(uid, "/api/super/audit")).json();
+      assert(
+        audit.items.some(
+          (x) =>
+            x.action === "move_device" &&
+            x.entity_id === a.device.id &&
+            x.from_tenant === a.id &&
+            x.to_tenant === b.id,
+        ),
+      );
+      assert.equal((await move()).status, 400);
+      assert.equal(
+        (
+          await f.db.query("SELECT revoked FROM tc_mirror_tokens WHERE id=$1", [
+            mirror.rows[0].id,
+          ])
+        ).rows[0].revoked,
+        true,
+      );
+      assert.equal(
+        (
+          await f.raw.query("SELECT 1 FROM tc_audit_log WHERE entity_id=$1", [
+            a.device.id,
+          ])
+        ).rowCount,
+        0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "Moving user preserves assigned devices and billing, removes old access and records audit",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const { a, b } = f,
+      uid = f.superTenant.owner.id;
+    try {
+      const response = await f.call(
+        uid,
+        `/api/super/users/${a.client.id}/move-tenant`,
+        "POST",
+        { targetTenantId: b.id },
+      );
+      assert.equal(response.status, 200);
+      const result = await response.json();
+      assert.equal(result.devices.length, 1);
+      assert.equal(result.user.attributes.tenant_id, b.id);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT tenant_id FROM tc_tenant_members WHERE user_id=$1",
+            [a.client.id],
+          )
+        ).rows[0].tenant_id,
+        b.id,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT tenant_id FROM tc_billing_subscriptions WHERE user_id=$1",
+            [a.client.id],
+          )
+        ).rows[0].tenant_id,
+        b.id,
+      );
+      const perms = (
+        await f.db.query(
+          "SELECT userid FROM tc_user_device WHERE deviceid=$1",
+          [a.device.id],
+        )
+      ).rows
+        .map((x) => x.userid)
+        .sort((x, y) => x - y);
+      assert.deepEqual(
+        perms,
+        [a.client.id, b.owner.id].sort((x, y) => x - y),
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_audit_log WHERE action='move_user' AND entity_id=$1",
+            [a.client.id],
+          )
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await f.call(a.owner.id, `/api/admin/users/${a.client.id}`, "PUT", {
+            name: "Forbidden edit",
+          })
+        ).status,
+        404,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "Moved mobile can be reassigned without duplicate device; status includes metadata",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const { a, b } = f,
+      uid = f.superTenant.owner.id,
+      androidId = randomUUID().replaceAll("-", "").slice(0, 16);
+    try {
+      const registration = await f.call(
+        uid,
+        "/api/admin/register-mobile-device",
+        "POST",
+        { userId: a.client.id, androidId },
+      );
+      assert.equal(registration.status, 200);
+      const { deviceId } = await registration.json();
+      let status = await (
+        await f.call(
+          a.client.id,
+          "/api/app/device-status?androidId=" + androidId,
+        )
+      ).json();
+      assert.equal(status.registered, true);
+      assert(status.deviceName);
+      assert(status.tenantName);
+      assert(status.registeredAt);
+      assert.equal(
+        (
+          await f.call(
+            uid,
+            `/api/super/devices/${deviceId}/move-tenant`,
+            "POST",
+            { targetTenantId: b.id },
+          )
+        ).status,
+        200,
+      );
+      status = await (
+        await f.call(
+          a.client.id,
+          "/api/app/device-status?androidId=" + androidId,
+        )
+      ).json();
+      assert.equal(status.registered, false);
+      const adopted = await f.call(
+        uid,
+        "/api/admin/register-mobile-device",
+        "POST",
+        { userId: b.client.id, androidId },
+      );
+      assert.equal(adopted.status, 200);
+      assert.equal((await adopted.json()).deviceId, deviceId);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT count(*)::int AS n FROM tc_devices WHERE uniqueid=$1",
+            ["android-" + androidId],
+          )
+        ).rows[0].n,
+        1,
+      );
+      assert.equal(
+        (
+          await (
+            await f.call(
+              b.client.id,
+              "/api/app/device-status?androidId=" + androidId,
+            )
+          ).json()
+        ).registered,
+        true,
+      );
     } finally {
       await f.close();
     }

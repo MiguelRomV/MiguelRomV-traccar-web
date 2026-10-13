@@ -111,6 +111,7 @@ export function registerMobileAppRoutes(
     transaction,
     authorizeMobileUser,
     assertMobileDeviceQuota,
+    audit = async () => {},
   },
 ) {
   const json = (method, body) => ({
@@ -294,9 +295,11 @@ export function registerMobileAppRoutes(
     const androidId = androidIdValue(req.query.androidId);
     const row = (
       await pool.query(
-        `SELECT d.id,d.uniqueid,d.attributes::jsonb->>'tenant_id' AS tenant_id
+        `SELECT d.id,d.uniqueid,d.name,a.created_at,t.name AS tenant_name,d.attributes::jsonb->>'tenant_id' AS tenant_id
        FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id
        JOIN tc_user_device p ON p.deviceid=d.id AND p.userid=a.user_id
+       JOIN tc_tenant_members m ON m.user_id=a.user_id
+       JOIN tc_tenants t ON t.id=m.tenant_id AND t.status='active' AND d.attributes::jsonb->>'tenant_id'=t.id::text
        WHERE a.user_id=$1 AND d.uniqueid=$2
        AND d.attributes::jsonb->>'mobileDevice'='true'`,
         [req.user.id, "android-" + androidId],
@@ -310,6 +313,9 @@ export function registerMobileAppRoutes(
             deviceId: row.id,
             uniqueId: row.uniqueid,
             tenantId: row.tenant_id ? Number(row.tenant_id) : null,
+            deviceName: row.name || "Dispositivo móvil",
+            tenantName: row.tenant_name || null,
+            registeredAt: row.created_at || null,
             traccarHost: "https://vigilateh.duckdns.org",
             osmandPath: "/osmand",
           }
@@ -325,8 +331,10 @@ export function registerMobileAppRoutes(
       const androidId = androidIdValue(req.body.androidId);
       const uniqueId = "android-" + androidId;
       let created;
+      let granted;
       try {
         const result = await transaction(async (conn) => {
+          await conn.query("SELECT pg_advisory_xact_lock(74004,$1)", [userId]);
           const scope = await mobileScope(req, userId, conn);
           await conn.query("SELECT pg_advisory_xact_lock(74001,hashtext($1))", [
             uniqueId,
@@ -334,11 +342,45 @@ export function registerMobileAppRoutes(
           await conn.query("SELECT pg_advisory_xact_lock(74002,$1)", [userId]);
           const existing = (
             await conn.query(
-              "SELECT d.id FROM tc_devices d WHERE d.uniqueid=$1",
+              "SELECT d.id,d.attributes FROM tc_devices d WHERE d.uniqueid=$1",
               [uniqueId],
             )
           ).rows[0];
-          if (existing) throw fail(409, "mobile_device_already_registered");
+          if (existing) {
+            const attrs =
+              typeof existing.attributes === "string"
+                ? JSON.parse(existing.attributes || "{}")
+                : existing.attributes || {};
+            if (
+              attrs.mobileDevice !== true ||
+              Number(attrs.tenant_id) !== scope.tenantId
+            )
+              throw fail(409, "mobile_device_already_registered");
+            if (
+              (
+                await conn.query(
+                  "SELECT 1 FROM tc_app_device_registrations WHERE device_id=$1",
+                  [existing.id],
+                )
+              ).rowCount
+            )
+              throw fail(409, "mobile_device_already_registered");
+            const owner = (
+              await conn.query(
+                "SELECT owner_user_id FROM tc_tenants WHERE id=$1",
+                [scope.tenantId],
+              )
+            ).rows[0]?.owner_user_id;
+            if (
+              (
+                await conn.query(
+                  "SELECT 1 FROM tc_user_device WHERE deviceid=$1 AND userid<>$2",
+                  [existing.id, owner],
+                )
+              ).rowCount
+            )
+              throw fail(409, "mobile_device_already_registered");
+          }
           const assigned = (
             await conn.query(
               `SELECT a.device_id FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id
@@ -348,7 +390,26 @@ export function registerMobileAppRoutes(
           ).rows;
           if (assigned.length)
             throw fail(409, "user_mobile_device_already_registered");
-          await assertMobileDeviceQuota(req, scope.tenantId, conn);
+          if (!existing)
+            await assertMobileDeviceQuota(req, scope.tenantId, conn);
+          else {
+            await conn.query(
+              "SELECT id FROM tc_tenants WHERE id=$1 FOR UPDATE",
+              [scope.tenantId],
+            );
+            const latest = (
+              await conn.query(
+                "SELECT attributes FROM tc_devices WHERE id=$1",
+                [existing.id],
+              )
+            ).rows[0];
+            const attrs =
+              typeof latest?.attributes === "string"
+                ? JSON.parse(latest.attributes || "{}")
+                : latest?.attributes || {};
+            if (Number(attrs.tenant_id) !== scope.tenantId)
+              throw fail(409, "mobile_device_already_registered");
+          }
           const user = (
             await conn.query(
               "SELECT name FROM tc_users WHERE id=$1 AND NOT disabled",
@@ -356,33 +417,59 @@ export function registerMobileAppRoutes(
             )
           ).rows[0];
           if (!user) throw fail(404, "user_not_found");
-          const device = await traccar(
-            "/api/devices",
-            serviceAuth(),
-            json("POST", {
-              name: "Celular de " + user.name,
-              uniqueId,
-              category: "phone",
-              ...(scope.rootGroupId ? { groupId: scope.rootGroupId } : {}),
-              attributes: {
-                mobileDevice: true,
-                androidDevice: true,
-                tenant_id: scope.tenantId,
-              },
-            }),
-          );
-          created = validId(device.id);
-          await traccar(
-            "/api/permissions",
-            serviceAuth(),
-            json("POST", { userId, deviceId: created }),
-          );
+          const device =
+            existing ||
+            (await traccar(
+              "/api/devices",
+              serviceAuth(),
+              json("POST", {
+                name: "Celular de " + user.name,
+                uniqueId,
+                category: "phone",
+                ...(scope.rootGroupId ? { groupId: scope.rootGroupId } : {}),
+                attributes: {
+                  mobileDevice: true,
+                  androidDevice: true,
+                  tenant_id: scope.tenantId,
+                },
+              }),
+            ));
+          const deviceId = validId(device.id);
+          if (!existing) created = deviceId;
+          const hasPermission =
+            (
+              await conn.query(
+                "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+                [userId, deviceId],
+              )
+            ).rowCount > 0;
+          if (!hasPermission) {
+            await traccar(
+              "/api/permissions",
+              serviceAuth(),
+              json("POST", { userId, deviceId }),
+            );
+            granted = { userId, deviceId };
+          }
           await conn.query(
             "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
-            [userId, created, uniqueId],
+            [userId, deviceId, uniqueId],
           );
-          return { deviceId: created, uniqueId, tenantId: scope.tenantId };
+          return { deviceId, uniqueId, tenantId: scope.tenantId };
         });
+        const newlyCreated = Boolean(created);
+        created = null;
+        granted = null;
+        await audit(
+          req,
+          newlyCreated ? "device_created" : "device_registered",
+          {
+            tenantId: result.tenantId,
+            deviceId: result.deviceId,
+          },
+        ).catch(() =>
+          config.onServiceWarning?.("Mobile audit requires attention."),
+        );
         const push = await sendMobileDeviceLifecyclePush(pool, config, {
           userId,
           type: "device_registered",
@@ -391,6 +478,16 @@ export function registerMobileAppRoutes(
         });
         res.json({ ...result, push });
       } catch (error) {
+        if (!created && granted)
+          await traccar(
+            "/api/permissions",
+            serviceAuth(),
+            json("DELETE", granted),
+          ).catch(() =>
+            config.onServiceWarning?.(
+              "Mobile assignment cleanup requires attention.",
+            ),
+          );
         if (created) {
           try {
             await traccar("/api/devices/" + created, serviceAuth(), {
@@ -413,7 +510,7 @@ export function registerMobileAppRoutes(
     async (req, res) => {
       const userId = validId(req.params.userId);
       const assignment = await transaction(async (conn) => {
-        await mobileScope(req, userId, conn);
+        const scope = await mobileScope(req, userId, conn);
         await conn.query("SELECT pg_advisory_xact_lock(74002,$1)", [userId]);
         const rows = (
           await conn.query(
@@ -431,8 +528,14 @@ export function registerMobileAppRoutes(
           "DELETE FROM tc_app_device_registrations WHERE user_id=$1 AND unique_id=$2",
           [userId, rows[0].uniqueid],
         );
-        return rows[0];
+        return { ...rows[0], tenantId: scope.tenantId };
       });
+      await audit(req, "device_deleted", {
+        deviceId: assignment.id,
+        tenantId: assignment.tenantId,
+      }).catch(() =>
+        config.onServiceWarning?.("Mobile audit requires attention."),
+      );
       const push = await sendMobileDeviceLifecyclePush(pool, config, {
         userId,
         type: "device_deleted",

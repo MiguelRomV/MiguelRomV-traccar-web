@@ -16,6 +16,8 @@ import Check from "@mui/icons-material/Check";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import Add from "@mui/icons-material/Add";
+import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
+import TenantMoveModal from "../../super/TenantMoveModal";
 import DeviceCreateModal from "./DeviceCreateModal";
 import { getUserRole } from "../../common/auth/roles";
 import SectionLayout from "../../common/components/v2/SectionLayout";
@@ -78,6 +80,7 @@ export default function DevicesPage() {
     getUserRole(user),
   );
   const [creating, setCreating] = useState(false);
+  const [moving, setMoving] = useState(null);
   const canDelete =
     user?.administrator === true ||
     user?.attributes?.is_super_admin === true ||
@@ -253,6 +256,19 @@ export default function DevicesPage() {
               label: "Acciones",
               render: (d) => (
                 <Stack direction="row" alignItems="center">
+                  {getUserRole(user) === "SUPER_ADMIN" && (
+                    <Tooltip title="Mover a otra empresa">
+                      <IconButton
+                        aria-label={`Mover ${d.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setMoving(d);
+                        }}
+                      >
+                        <LocalShippingOutlined />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   {canDelete && (
                     <Button
                       startIcon={<EditOutlined />}
@@ -286,6 +302,7 @@ export default function DevicesPage() {
           ]}
         />
       </Box>
+      <TenantMoveModal entity={moving} onClose={() => setMoving(null)} />
       <DeviceCreateModal
         open={creating}
         onClose={() => setCreating(false)}

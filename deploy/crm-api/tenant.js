@@ -186,8 +186,8 @@ export function createTenantAccess(rawPool) {
     );
     return users.filter((u) => ids.has(u.id));
   };
-  const audit = async (req, action, metadata = {}) =>
-    scopedPool.query(
+  const audit = async (req, action, metadata = {}) => {
+    await scopedPool.query(
       "INSERT INTO tc_tenant_audit(tenant_id,actor_user_id,action,metadata) VALUES($1,$2,$3,$4)",
       [
         metadata.tenantId || req.tenantContext?.tenantId || null,
@@ -196,6 +196,29 @@ export function createTenantAccess(rawPool) {
         metadata,
       ],
     );
+    if (
+      [
+        "device_created",
+        "device_deleted",
+        "tenant_active",
+        "tenant_suspended",
+        "tenant_cancelled",
+      ].includes(action)
+    ) {
+      const tenant = metadata.tenantId || req.tenantContext?.tenantId;
+      await scopedPool.query(
+        "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$4,$5,$6)",
+        [
+          action,
+          action.startsWith("device_") ? "device" : "tenant",
+          metadata.deviceId || tenant,
+          tenant,
+          req.user?.id || null,
+          metadata,
+        ],
+      );
+    }
+  };
   return {
     current,
     run: (context, fn) => storage.run(context, fn),
