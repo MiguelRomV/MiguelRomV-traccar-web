@@ -172,6 +172,14 @@ export default function AccountPage() {
         <PageHeader
           title="Mi Cuenta"
           subtitle="Gestiona tu sesión y seguridad"
+          actions={
+            <Button
+              variant="outlined"
+              onClick={() => navigate("/mobile-device")}
+            >
+              Mi dispositivo móvil
+            </Button>
+          }
         />
         {error && (
           <Alert severity="error" sx={{ mb: 3 }}>
