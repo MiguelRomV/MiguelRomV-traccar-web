@@ -1,0 +1,9 @@
+{
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://vigilateh.duckdns.org/apk/vigilateh-latest.apk",
+  "sha256": "c73bdd3c38e174919ce84aa89fefe4cf525c5093a8bb3a751b11ba197847c856",
+  "changelog": "Logo oficial, controles del mapa, alertas push y permisos de ubicación todo el tiempo.",
+  "mandatory": false,
+  "minAndroidVersion": 26
+}
