@@ -1,10 +1,12 @@
 # Actualización — Panel Súper Admin y UX móvil (2026-10-13)
 
-**Cambios locales terminados y probados; deploy BLOQUEADO por clave SSH en E: no montada. Producción no modificada.**
+**Deploy técnico completado. Web y sidecar publicados, migración 013 aplicada y smoke verde.**
 
-Mejora 1 PARCIAL: web y fuente Android listas; aviso nativo definitivo requiere futura APK. Mejoras 2 y 3 OK local: menú reorganizado, usuarios consolidados, movimientos con cuotas/permisos/rollback y auditoría RLS. Lint/build verdes, 13 pruebas PostgreSQL, 53 backend, 9 Android y Chrome 1440/375/414. APK publicada sin cambios. No push.
+Mejora 1 PARCIAL: estados web publicados; el aviso nativo definitivo requiere futura APK. Mejoras 2 y 3 publicadas: menú reorganizado, usuarios consolidados, movimientos con cuotas/permisos/rollback y auditoría RLS. Lint/build verdes, 13 pruebas PostgreSQL, 53 backend, 9 Android y Chrome 1440/375/414. Conservados los 3 dispositivos, todos los teléfonos, Evolution open, Firebase y APK 1.0.2. No push ni movimientos de prueba reales.
 
-Reporte, capturas, commits, endpoints y acciones para desbloquear: [SUPER-PANEL-20261013.md](docs/SUPER-PANEL-20261013.md).
+Backup y rollback: `E:/VigilaTeh-backups/deploy-super-panel-20261013-114901`. Pendiente validación autenticada con Miguel y futura APK para el cambio nativo.
+
+Reporte, capturas, commits, endpoints y rollback: [SUPER-PANEL-20261013.md](docs/SUPER-PANEL-20261013.md).
 
 ---
 
