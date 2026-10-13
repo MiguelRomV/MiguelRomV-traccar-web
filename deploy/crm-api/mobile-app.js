@@ -106,7 +106,11 @@ export function registerMobileAppRoutes(
     const payload = Object.fromEntries(
       Object.entries(data).map(([k, v]) => [bounded(k, 100), String(v)]),
     );
-    if (Buffer.byteLength(JSON.stringify({ ...payload, title, body })) > 3500)
+    if (
+      Buffer.byteLength(
+        JSON.stringify({ data: payload, notification: { title, body } }),
+      ) > 3500
+    )
       throw fail(400, "push_payload_too_large");
     const users = deviceId
       ? (
@@ -174,7 +178,7 @@ export function registerMobileAppRoutes(
       tokens.map((row) => ({
         token: row.token,
         notification: { title, body },
-        data: { ...payload, title, body },
+        data: payload,
         android: {
           priority: "high",
           ttl: 3600000,
