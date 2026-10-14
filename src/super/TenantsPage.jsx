@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -61,6 +62,7 @@ const amount = (value) =>
   }).format(Number(value) || 0);
 
 export default function TenantsPage() {
+  const [params] = useSearchParams();
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [dashboard, setDashboard] = useState({});
@@ -263,7 +265,11 @@ export default function TenantsPage() {
           ))}
         </Box>
         <DataTable
-          rows={rows}
+          rows={
+            params.get("tenantId")
+              ? rows.filter((row) => row.id === Number(params.get("tenantId")))
+              : rows
+          }
           loading={loading}
           emptyTitle="Sin empresas"
           emptySubtitle="Crea el primer cliente con su administrador independiente."

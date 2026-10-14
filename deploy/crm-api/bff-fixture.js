@@ -5,7 +5,7 @@ import { WebSocketServer } from "ws";
 import ExcelJS from "exceljs";
 import { createApp } from "./api.js";
 
-export async function bffFixture() {
+export async function bffFixture(configOverrides = {}) {
   const sessions = new Map(),
     grants = new Map(),
     epochs = new Map(),
@@ -152,6 +152,7 @@ export async function bffFixture() {
     config: {
       traccarUrl: "http://127.0.0.1:" + upstream.address().port,
       dryRun: true,
+      ...configOverrides,
     },
   });
   const server = http.createServer(app);

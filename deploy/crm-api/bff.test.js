@@ -14,6 +14,39 @@ const openSocket = (url, cookie) =>
     ws.once("error", reject);
   });
 
+test(
+  "Super map WebSocket sends global snapshots and closes when Super scope is revoked",
+  { timeout: 10000 },
+  async () => {
+    let superRole = true,
+      version = 0;
+    const f = await bffFixture({
+      tenantAccess: { resolve: async () => ({ isSuperAdmin: superRole }) },
+      globalMapSnapshot: async () => ({
+        globalSnapshot: true,
+        devices: [{ id: 900, tenantId: 7, name: "Global QA" }],
+        positions: [{ deviceId: 900, latitude: ++version, longitude: 0 }],
+      }),
+    });
+    try {
+      const ws = await openSocket(f.url, await f.login());
+      const read = () =>
+        new Promise((resolve) =>
+          ws.once("message", (data) => resolve(JSON.parse(data))),
+        );
+      const first = await read();
+      assert.equal(first.devices[0].tenantId, 7);
+      const second = await read();
+      assert(second.positions[0].latitude > first.positions[0].latitude);
+      superRole = false;
+      await new Promise((resolve) => ws.once("close", resolve));
+      assert.equal(ws.readyState, 3);
+    } finally {
+      await f.close();
+    }
+  },
+);
+
 test("BFF epoch binds credentials, rejects missing/stale/forged cookies and cannot refresh revoked session", async () => {
   const f = await bffFixture();
   try {

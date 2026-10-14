@@ -868,6 +868,22 @@ test(
     const f = await fixture();
     try {
       await t.test(
+        "Global map includes foreign companies and metadata without native administrator privileges",
+        async () => {
+          const list = await (
+            await f.call(f.superTenant.owner.id, "/api/devices")
+          ).json();
+          const device = list.find((d) => d.id === f.b.device.id);
+          assert.equal(device.tenantId, f.b.id);
+          assert.equal(device.ownerUserId, f.b.owner.id);
+          assert.equal(device.clientName, f.b.client.name);
+          assert(device.uniqueId);
+          const normal = await f.call(f.a.owner.id, "/api/devices");
+          assert.equal(normal.status, 200);
+          assert(!(await normal.json()).some((d) => d.id === f.b.device.id));
+        },
+      );
+      await t.test(
         "Forced RLS isolates reads and rejects foreign inserts even when the application role owns tables",
         async () => {
           const access = f.app.locals.tenantAccess;

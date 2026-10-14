@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import useCurrentRole from "../common/auth/useCurrentRole";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { IconButton, Typography } from "@mui/material";
@@ -84,12 +85,12 @@ const useStyles = makeStyles()((theme) => ({
 }));
 
 const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
+  const { isSuperAdmin } = useCurrentRole();
   const { classes } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const t = useTranslation();
   const deviceReadonly = useDeviceReadonly();
-  const groups = useSelector((state) => state.groups.items);
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
   const [collapsed, setCollapsed] = useState({});
   const [shareIds, setShareIds] = useState([]);
@@ -105,18 +106,18 @@ const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
   const grouped = useMemo(() => {
     const result = new Map();
     devices.forEach((device) => {
-      const groupId = device.groupId || 0;
+      const groupId = isSuperAdmin ? device.tenantId || 0 : 0;
       if (!result.has(groupId)) result.set(groupId, []);
       result.get(groupId).push(device);
     });
     return [...result.entries()].sort(([firstId], [secondId]) => {
       if (firstId === 0) return -1;
       if (secondId === 0) return 1;
-      return (groups[firstId]?.name || "").localeCompare(
-        groups[secondId]?.name || "",
+      return (result.get(firstId)[0]?.tenantName || "").localeCompare(
+        result.get(secondId)[0]?.tenantName || "",
       );
     });
-  }, [devices, groups]);
+  }, [devices, isSuperAdmin]);
 
   return (
     <div className={classes.root}>
@@ -149,30 +150,31 @@ const DeviceList = ({ devices, hiddenDeviceIds = [], setHiddenDeviceIds }) => {
         {grouped.length ? (
           grouped.map(([groupId, groupDevices]) => {
             const isCollapsed = collapsed[groupId];
-            const name = groupId
-              ? groups[groupId]?.name || t("deviceNoGroup")
-              : t("deviceNoGroup");
+            const name = groupDevices[0]?.tenantName || "Sin empresa";
             return (
               <section key={groupId}>
-                <button
-                  type="button"
-                  className={classes.groupHeader}
-                  onClick={() =>
-                    setCollapsed((current) => ({
-                      ...current,
-                      [groupId]: !isCollapsed,
-                    }))
-                  }
-                >
-                  {isCollapsed ? (
-                    <ChevronRightIcon fontSize="small" />
-                  ) : (
-                    <ExpandMoreIcon fontSize="small" />
-                  )}
-                  <Typography component="span" className={classes.groupName}>
-                    {name} ({groupDevices.length})
-                  </Typography>
-                </button>
+                {isSuperAdmin && (
+                  <button
+                    type="button"
+                    className={classes.groupHeader}
+                    aria-expanded={!isCollapsed}
+                    onClick={() =>
+                      setCollapsed((current) => ({
+                        ...current,
+                        [groupId]: !isCollapsed,
+                      }))
+                    }
+                  >
+                    {isCollapsed ? (
+                      <ChevronRightIcon fontSize="small" />
+                    ) : (
+                      <ExpandMoreIcon fontSize="small" />
+                    )}
+                    <Typography component="span" className={classes.groupName}>
+                      {name} ({groupDevices.length})
+                    </Typography>
+                  </button>
+                )}
                 {!isCollapsed &&
                   groupDevices.map((device) => (
                     <DeviceRow

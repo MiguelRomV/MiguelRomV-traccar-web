@@ -132,7 +132,11 @@ const SocketController = () => {
     socket.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.devices) {
-        dispatch(devicesActions.update(data.devices));
+        dispatch(
+          data.globalSnapshot
+            ? devicesActions.refresh(data.devices)
+            : devicesActions.update(data.devices),
+        );
       }
       if (data.positions) {
         dispatch(sessionActions.updatePositions(data.positions));

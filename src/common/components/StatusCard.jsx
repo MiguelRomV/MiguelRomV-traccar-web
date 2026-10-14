@@ -1,4 +1,5 @@
 import ModalCommandConfirmation from "../../commands/components/ModalCommandConfirmation";
+import DeviceTenantBadge from "../../main/DeviceTenantBadge";
 import {
   commandAcknowledgement,
   COMMAND_SENT,
@@ -607,7 +608,10 @@ const StatusCard = ({
       <div className={classes.root}>
         <Paper className={classes.panel}>
           <div className={classes.header}>
-            <Typography className={classes.title}>{device.name}</Typography>
+            <div className={classes.title}>
+              <Typography>{device.name}</Typography>
+              <DeviceTenantBadge device={device} />
+            </div>
             <Tooltip title={t("reportReplay")}>
               <IconButton
                 size="small"

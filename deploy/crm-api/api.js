@@ -1,4 +1,5 @@
 import { createTenantAccess } from "./tenant.js";
+import { globalMapSnapshot, registerGlobalMap } from "./map-tenancy.js";
 import { registerAuditRoutes } from "./audit-routes.js";
 import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 import { auditHttp } from "./audit-http.js";
@@ -81,6 +82,9 @@ export function createApp({ pool, config, request = fetch }) {
     };
   }
   const app = express();
+  if (tenantAccess)
+    config.globalMapSnapshot = () =>
+      tenantAccess.run({ isSuperAdmin: true }, () => globalMapSnapshot(pool));
   app.locals.tenantAccess = tenantAccess;
   if (tenantAccess)
     config.auditEvent = (req, action, metadata = {}) =>
@@ -293,6 +297,11 @@ export function createApp({ pool, config, request = fetch }) {
       });
     });
     app.use(auditHttp({ pool, onWarning: config.onServiceWarning }));
+    registerGlobalMap(app, {
+      authenticate,
+      snapshot: config.globalMapSnapshot,
+      traccar,
+    });
     registerTenantRoutes(app, {
       pool,
       access: tenantAccess,

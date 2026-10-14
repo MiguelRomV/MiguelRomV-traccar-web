@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { WebSocketServer } from "ws";
 import { publicMirrorPath } from "./mirror.js";
 import { Buffer } from "node:buffer";
 import { isIP } from "node:net";
@@ -427,6 +428,7 @@ export function createBff({ pool, config, request = fetch }) {
     },
   });
   const attach = (server) => {
+    const globalWs = new WebSocketServer({ noServer: true, maxPayload: 4096 });
     const wsProxy = httpProxy.createProxyServer({
       target: config.traccarUrl,
       ws: true,
@@ -457,7 +459,35 @@ export function createBff({ pool, config, request = fetch }) {
           if (!set.size) activeSockets.delete(req.user.id);
         });
         await authorize(req); // Close the validation/registration revocation race.
-        if (!socket.destroyed) wsProxy.ws(req, socket, head);
+        if (
+          !socket.destroyed &&
+          req.tenantContext?.isSuperAdmin &&
+          config.globalMapSnapshot
+        ) {
+          globalWs.handleUpgrade(req, socket, head, (ws) => {
+            let busy = false;
+            const publish = async () => {
+              if (busy || ws.readyState !== 1 || ws.bufferedAmount > 1048576)
+                return;
+              busy = true;
+              try {
+                await authorize(req);
+                if (!req.tenantContext?.isSuperAdmin)
+                  return ws.close(4000, "scope_changed");
+                ws.send(JSON.stringify(await config.globalMapSnapshot()));
+              } catch {
+                ws.close(4000, "session_or_data_unavailable");
+              } finally {
+                busy = false;
+              }
+            };
+            const updates = setInterval(publish, 2000);
+            updates.unref();
+            ws.on("error", () => ws.terminate());
+            ws.once("close", () => clearInterval(updates));
+            void publish();
+          });
+        } else if (!socket.destroyed) wsProxy.ws(req, socket, head);
       } catch (error) {
         socket.end(
           `HTTP/1.1 ${error.status || 503} Rejected\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
@@ -480,6 +510,7 @@ export function createBff({ pool, config, request = fetch }) {
       clearInterval(timer);
       for (const userId of activeSockets.keys()) closeSockets(userId);
       wsProxy.close();
+      globalWs.close();
     });
   };
   const invalidateUser = (uid) => {
