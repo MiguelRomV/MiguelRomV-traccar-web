@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   Avatar,
-  Alert,
   Box,
   Button,
-  Chip,
   IconButton,
   Stack,
   TextField,
@@ -15,9 +13,9 @@ import Add from "@mui/icons-material/Add";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import MoreTime from "@mui/icons-material/MoreTime";
-import Block from "@mui/icons-material/Block";
-import PhoneAndroidOutlined from "@mui/icons-material/PhoneAndroidOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
+import { useNavigate } from "react-router-dom";
+import Block from "@mui/icons-material/Block";
 import SectionLayout from "../../common/components/v2/SectionLayout";
 import { colors, spacing } from "../../common/theme/v2/tokens";
 import SettingsMenu from "../components/SettingsMenu";
@@ -30,6 +28,7 @@ import { useToast } from "../../common/components/v2/Toast";
 import UserWizard from "./UserWizard";
 import { api, roleLabel } from "./api";
 export default function UsersPage() {
+  const navigate = useNavigate();
   const [data, setData] = useState({ items: [], total: 0 }),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState(""),
@@ -42,39 +41,6 @@ export default function UsersPage() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     toast = useToast();
-  const [mobileUser, setMobileUser] = useState(null);
-  const [androidId, setAndroidId] = useState("");
-  const [mobileError, setMobileError] = useState("");
-  const registered = (u) => Boolean(u.mobileDevice || u.mobileDeviceId);
-  const saveMobile = async () => {
-    setBusy(true);
-    setMobileError("");
-    try {
-      if (registered(mobileUser)) {
-        await api(
-          `/api/admin/mobile-device/${mobileUser.id}`,
-          undefined,
-          "DELETE",
-        );
-      } else {
-        await api("/api/admin/register-mobile-device", {
-          userId: mobileUser.id,
-          androidId: androidId.trim().toLowerCase(),
-        });
-      }
-      toast(
-        registered(mobileUser)
-          ? "Dispositivo móvil eliminado"
-          : "Dispositivo móvil registrado",
-      );
-      setMobileUser(null);
-      setVersion((v) => v + 1);
-    } catch (e) {
-      setMobileError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
   useEffect(() => {
     setLoading(true);
     const timer = setTimeout(
@@ -103,10 +69,15 @@ export default function UsersPage() {
     setBusy(true);
     try {
       await api(
-        "/api/admin/users/" + action.user.id + "/" + action.type,
+        "/api/admin/users/" +
+          action.user.id +
+          (action.type === "delete" ? "" : "/" + action.type),
         action.type === "extend"
           ? { days: Number(days) }
-          : { disabled: !action.user.disabled },
+          : action.type === "delete"
+            ? undefined
+            : { disabled: !action.user.disabled },
+        action.type === "delete" ? "DELETE" : "POST",
       );
       toast("Usuario actualizado");
       setAction(null);
@@ -142,7 +113,7 @@ export default function UsersPage() {
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
       <Box sx={{ p: { xs: 2, md: spacing.section / 8 } }}>
         <PageHeader
-          title="Usuarios"
+          title="Clientes"
           subtitle="Gestiona perfiles, permisos y vigencias"
           actions={
             <Button
@@ -150,7 +121,7 @@ export default function UsersPage() {
               startIcon={<Add />}
               onClick={() => setWizard({})}
             >
-              Nuevo usuario
+              Nuevo cliente
             </Button>
           }
         />
@@ -215,24 +186,6 @@ export default function UsersPage() {
             { key: "email", label: "Email" },
             { key: "role", label: "Rol", render: (u) => roleLabel(u) },
             { key: "vehicleCount", label: "Vehículos" },
-            {
-              key: "mobileDevice",
-              label: "Dispositivo móvil",
-              render: (u) =>
-                registered(u) ? (
-                  <Chip
-                    icon={<PhoneAndroidOutlined />}
-                    label="Celular registrado"
-                    size="small"
-                    color="success"
-                    variant="outlined"
-                  />
-                ) : (
-                  <Typography variant="caption" color="text.secondary">
-                    Sin registrar
-                  </Typography>
-                ),
-            },
             { key: "expirationTime", label: "Vence", render: expires },
             {
               key: "state",
@@ -264,30 +217,13 @@ export default function UsersPage() {
               label: "Acciones",
               render: (u) => (
                 <Stack direction="row">
-                  <Tooltip
-                    title={
-                      registered(u)
-                        ? "Eliminar dispositivo móvil"
-                        : "Registrar dispositivo móvil"
-                    }
-                  >
-                    <IconButton
-                      color={registered(u) ? "error" : "primary"}
-                      aria-label={`${registered(u) ? "Eliminar" : "Registrar"} dispositivo móvil de ${u.name}`}
-                      onClick={() => {
-                        setMobileUser(u);
-                        setAndroidId("");
-                        setMobileError("");
-                      }}
-                    >
-                      {registered(u) ? (
-                        <DeleteOutline fontSize="small" />
-                      ) : (
-                        <PhoneAndroidOutlined fontSize="small" />
-                      )}
-                    </IconButton>
-                  </Tooltip>
                   {[
+                    [
+                      DeleteOutline,
+                      "Eliminar",
+                      () => setAction({ user: u, type: "delete" }),
+                    ],
+                    [MoreTime, "Cobrar", () => navigate("/settings/billing")],
                     [EditOutlined, "Editar", () => setWizard({ user: u })],
                     [
                       LockOutlined,
@@ -330,78 +266,16 @@ export default function UsersPage() {
           />
         )}
         <Modal
-          open={Boolean(mobileUser)}
-          onClose={busy ? undefined : () => setMobileUser(null)}
-          title={
-            registered(mobileUser || {})
-              ? "Eliminar dispositivo móvil"
-              : "Registrar dispositivo móvil"
-          }
-          actions={
-            <>
-              <Button disabled={busy} onClick={() => setMobileUser(null)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="contained"
-                color={registered(mobileUser || {}) ? "error" : "primary"}
-                disabled={
-                  busy ||
-                  (!registered(mobileUser || {}) &&
-                    !/^[a-f0-9]{16}$/i.test(androidId.trim()))
-                }
-                onClick={saveMobile}
-              >
-                {busy
-                  ? "Guardando…"
-                  : registered(mobileUser || {})
-                    ? "Eliminar dispositivo"
-                    : "Registrar dispositivo"}
-              </Button>
-            </>
-          }
-        >
-          <Stack spacing={2}>
-            {mobileError && <Alert severity="error">{mobileError}</Alert>}
-            <Typography>{mobileUser?.name}</Typography>
-            {registered(mobileUser || {}) ? (
-              <Alert severity="warning">
-                Se eliminará el dispositivo móvil y se detendrá el rastreo de
-                este celular.
-              </Alert>
-            ) : (
-              <>
-                <Typography color="text.secondary">
-                  Pide al usuario el ID que aparece en «Mi dispositivo móvil»
-                  dentro de la app.
-                </Typography>
-                <TextField
-                  autoFocus
-                  label="Android ID"
-                  value={androidId}
-                  disabled={busy}
-                  onChange={(e) => setAndroidId(e.target.value)}
-                  error={
-                    Boolean(androidId) &&
-                    !/^[a-f0-9]{16}$/i.test(androidId.trim())
-                  }
-                  helperText="16 caracteres: números y letras de la a a la f."
-                  autoComplete="off"
-                  slotProps={{ htmlInput: { maxLength: 16 } }}
-                />
-              </>
-            )}
-          </Stack>
-        </Modal>
-        <Modal
           open={Boolean(action)}
           onClose={busy ? undefined : () => setAction(null)}
           title={
-            action?.type === "extend"
-              ? "Extender vigencia"
-              : action?.user.disabled
-                ? "Reactivar usuario"
-                : "Desactivar usuario"
+            action?.type === "delete"
+              ? "Eliminar cliente"
+              : action?.type === "extend"
+                ? "Extender vigencia"
+                : action?.user.disabled
+                  ? "Reactivar usuario"
+                  : "Desactivar usuario"
           }
           actions={
             <>
