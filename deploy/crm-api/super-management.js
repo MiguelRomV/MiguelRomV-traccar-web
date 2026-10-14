@@ -6,6 +6,11 @@ const id = (value) => {
   if (!Number.isSafeInteger(n) || n < 1) throw failure(400, "invalid_id");
   return n;
 };
+const deviceTenant = (value) => {
+  const attrs = parseAttributes(value);
+  const tenant = Number(attrs.tenant_id || attrs.tenantId);
+  return Number.isSafeInteger(tenant) && tenant > 0 ? tenant : null;
+};
 const json = (method, body) => ({
   method,
   headers: { "Content-Type": "application/json" },
@@ -140,11 +145,9 @@ export function registerSuperManagement(
           if (!userSnapshot) throw failure(404, "user_not_found");
         } else {
           const device = await access.device(req, entityId, conn);
-          sourceId = Number(parseAttributes(device.attributes).tenant_id);
+          sourceId = deviceTenant(device.attributes);
           deviceIds = [entityId];
         }
-        if (!Number.isSafeInteger(sourceId) || sourceId < 1)
-          throw failure(409, "source_tenant_required");
         if (type === "user")
           for (const deviceId of [...deviceIds].sort((a, b) => a - b))
             await conn.query("SELECT pg_advisory_xact_lock(74003,$1)", [
@@ -162,7 +165,7 @@ export function registerSuperManagement(
         );
         if (
           snapshots.length !== deviceIds.length ||
-          snapshots.some((d) => Number(d.attributes?.tenant_id) !== sourceId)
+          snapshots.some((d) => deviceTenant(d.attributes) !== sourceId)
         )
           throw failure(409, "device_ownership_conflict");
         const mobile = (

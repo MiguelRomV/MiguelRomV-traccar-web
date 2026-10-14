@@ -1498,3 +1498,45 @@ test(
     }
   },
 );
+
+test(
+  "Super can move legacy device without tenant; audit preserves null source",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      await f.db.query("UPDATE tc_devices SET attributes='{}' WHERE id=$1", [
+        f.a.device.id,
+      ]);
+      assert.equal(
+        (
+          await f.call(
+            f.a.owner.id,
+            `/api/super/devices/${f.a.device.id}/move-tenant`,
+            "POST",
+            { targetTenantId: f.b.id },
+          )
+        ).status,
+        403,
+      );
+      const response = await f.call(
+        f.superTenant.owner.id,
+        `/api/super/devices/${f.a.device.id}/move-tenant`,
+        "POST",
+        { targetTenantId: f.b.id },
+      );
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).fromTenantId, null);
+      const audit = (
+        await f.db.query(
+          "SELECT from_tenant,to_tenant FROM tc_audit_log WHERE entity_id=$1 AND action='move_device'",
+          [f.a.device.id],
+        )
+      ).rows[0];
+      assert.equal(audit.from_tenant, null);
+      assert.equal(audit.to_tenant, f.b.id);
+    } finally {
+      await f.close();
+    }
+  },
+);
