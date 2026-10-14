@@ -1,0 +1,2438 @@
+{
+  "protocols": [
+    "adm",
+    "ais",
+    "alematics",
+    "anytrek",
+    "apel",
+    "aplicom",
+    "appello",
+    "aquila",
+    "ardi01",
+    "arknav",
+    "arknavx8",
+    "armoli",
+    "arnavi",
+    "arnavibinary",
+    "arnavitext",
+    "astra",
+    "at2000",
+    "atrack",
+    "auro",
+    "austinnb",
+    "autofon",
+    "autograde",
+    "autotrack",
+    "avema",
+    "avl301",
+    "b2316",
+    "bce",
+    "blackkite",
+    "blue",
+    "box",
+    "bstpl",
+    "bws",
+    "c2stek",
+    "calamp",
+    "carcell",
+    "carscop",
+    "cartrack",
+    "castel",
+    "cautela",
+    "cellocator",
+    "cguard",
+    "cityeasy",
+    "continental",
+    "cradlepoint",
+    "dingtek",
+    "disha",
+    "dmt",
+    "dmthttp",
+    "dolphin",
+    "dragino",
+    "dsf22",
+    "dualcam",
+    "dway",
+    "easytrack",
+    "eelink",
+    "egts",
+    "enfora",
+    "ennfu",
+    "envotech",
+    "eseal",
+    "esky",
+    "extremtrac",
+    "fifotrack",
+    "fleetguide",
+    "flespi",
+    "flexapi",
+    "flexcomm",
+    "flexiblereport",
+    "flextrack",
+    "fox",
+    "freedom",
+    "freematics",
+    "futureway",
+    "g1rus",
+    "galileo",
+    "gator",
+    "genx",
+    "gl100",
+    "gl200",
+    "gl200binary",
+    "gl200text",
+    "gl601",
+    "globalsat",
+    "globalstar",
+    "gnx",
+    "gosafe",
+    "gotop",
+    "gps056",
+    "gps103",
+    "gpsgate",
+    "gpsmarker",
+    "gpsmta",
+    "granit",
+    "gs100",
+    "gt02",
+    "gt06",
+    "gt30",
+    "h02",
+    "haicom",
+    "homtecs",
+    "hoopo",
+    "huasheng",
+    "hunterpro",
+    "hyn600",
+    "idpl",
+    "intellitrac",
+    "iotm",
+    "its",
+    "ivt401",
+    "jido",
+    "jimiphoto",
+    "jmak",
+    "jpkorjar",
+    "jt1078",
+    "jt600",
+    "jt808",
+    "kenji",
+    "khd",
+    "l100",
+    "laipac",
+    "leafspy",
+    "m2c",
+    "m2m",
+    "maestro",
+    "manpower",
+    "mavlink2",
+    "maxpb",
+    "megastek",
+    "meiligao",
+    "meitrack",
+    "mictrack",
+    "milesmate",
+    "minifinder",
+    "minifinder2",
+    "mobilogix",
+    "moovbox",
+    "motor",
+    "mta6",
+    "mtx",
+    "mxt",
+    "navigil",
+    "navis",
+    "naviset",
+    "ndtpv6",
+    "neos",
+    "net",
+    "niot",
+    "noran",
+    "nto",
+    "nvs",
+    "nyitech",
+    "obddongle",
+    "oigo",
+    "oko",
+    "omnicomm",
+    "opengts",
+    "orbcomm",
+    "orion",
+    "osmand",
+    "outsafe",
+    "owntracks",
+    "pacifictrack",
+    "pathaway",
+    "piligrim",
+    "plugin",
+    "polte",
+    "portman",
+    "positrex",
+    "pretrace",
+    "pricol",
+    "progress",
+    "pst",
+    "pt215",
+    "pt3000",
+    "pt502",
+    "pt60",
+    "pui",
+    "r12w",
+    "r16h",
+    "racedynamics",
+    "radar",
+    "radshid",
+    "ramac",
+    "raveon",
+    "recoda",
+    "retranslator",
+    "rftrack",
+    "riti",
+    "robotrack",
+    "rst",
+    "ruptela",
+    "s168",
+    "sabertek",
+    "sanav",
+    "sanul",
+    "satsol",
+    "sigfox",
+    "siwi",
+    "skypatrol",
+    "smartcar",
+    "smartsole",
+    "smokey",
+    "snapper",
+    "solarpowered",
+    "spot",
+    "starcom",
+    "starlink",
+    "startek",
+    "stb",
+    "stl060",
+    "suntech",
+    "supermate",
+    "svias",
+    "swiftech",
+    "t55",
+    "t57",
+    "t622iridium",
+    "t800x",
+    "taip",
+    "techtlt",
+    "techtocruz",
+    "tek",
+    "telemax",
+    "telic",
+    "teltonika",
+    "teratrack",
+    "thinkpower",
+    "thinkrace",
+    "thuraya",
+    "tk102",
+    "tk103",
+    "tlt2h",
+    "tlv",
+    "tmg",
+    "topflytech",
+    "topin",
+    "totem",
+    "tr20",
+    "tr900",
+    "trackbox",
+    "trakmate",
+    "tramigo",
+    "transync",
+    "trv",
+    "tt8850",
+    "ttnhttp",
+    "tytan",
+    "tzone",
+    "ulbotech",
+    "upro",
+    "uux",
+    "v680",
+    "valtrack",
+    "visiontek",
+    "vlt",
+    "vnet",
+    "vt200",
+    "vtfms",
+    "watch",
+    "wialon",
+    "wli",
+    "wondex",
+    "wristband",
+    "xexun",
+    "xexun2",
+    "xexun3",
+    "xirgo",
+    "xrb28",
+    "xt013",
+    "xt2400",
+    "ywt"
+  ],
+  "defaults": {
+    "gps103": 5001,
+    "tk103": 5002,
+    "gl100": 5003,
+    "gl200": 5004,
+    "t55": 5005,
+    "xexun": 5006,
+    "totem": 5007,
+    "enfora": 5008,
+    "meiligao": 5009,
+    "trv": 5010,
+    "suntech": 5011,
+    "progress": 5012,
+    "h02": 5013,
+    "jt600": 5014,
+    "jt808": 5015,
+    "v680": 5016,
+    "pt502": 5017,
+    "tr20": 5018,
+    "navis": 5019,
+    "meitrack": 5020,
+    "skypatrol": 5021,
+    "gt02": 5022,
+    "gt06": 5023,
+    "megastek": 5024,
+    "navigil": 5025,
+    "gpsgate": 5026,
+    "teltonika": 5027,
+    "mta6": 5028,
+    "tzone": 5029,
+    "tlt2h": 5030,
+    "taip": 5031,
+    "wondex": 5032,
+    "cellocator": 5033,
+    "galileo": 5034,
+    "ywt": 5035,
+    "tk102": 5036,
+    "intellitrac": 5037,
+    "gpsmta": 5038,
+    "wialon": 5039,
+    "carscop": 5040,
+    "apel": 5041,
+    "manpower": 5042,
+    "globalsat": 5043,
+    "atrack": 5044,
+    "pt3000": 5045,
+    "ruptela": 5046,
+    "topflytech": 5047,
+    "laipac": 5048,
+    "aplicom": 5049,
+    "gotop": 5050,
+    "sanav": 5051,
+    "gator": 5052,
+    "noran": 5053,
+    "m2m": 5054,
+    "osmand": 5055,
+    "easytrack": 5056,
+    "gpsmarker": 5057,
+    "khd": 5058,
+    "piligrim": 5059,
+    "stl060": 5060,
+    "cartrack": 5061,
+    "minifinder": 5062,
+    "haicom": 5063,
+    "eelink": 5064,
+    "box": 5065,
+    "freedom": 5066,
+    "telic": 5067,
+    "trackbox": 5068,
+    "visiontek": 5069,
+    "orion": 5070,
+    "riti": 5071,
+    "ulbotech": 5072,
+    "tramigo": 5073,
+    "tr900": 5074,
+    "ardi01": 5075,
+    "xt013": 5076,
+    "autofon": 5077,
+    "gosafe": 5078,
+    "tt8850": 5079,
+    "bce": 5080,
+    "xirgo": 5081,
+    "calamp": 5082,
+    "mtx": 5083,
+    "tytan": 5084,
+    "avl301": 5085,
+    "castel": 5086,
+    "mxt": 5087,
+    "cityeasy": 5088,
+    "aquila": 5089,
+    "flextrack": 5090,
+    "blackkite": 5091,
+    "adm": 5092,
+    "watch": 5093,
+    "t800x": 5094,
+    "upro": 5095,
+    "auro": 5096,
+    "disha": 5097,
+    "thinkrace": 5098,
+    "pathaway": 5099,
+    "arnavi": 5100,
+    "nvs": 5101,
+    "kenji": 5102,
+    "astra": 5103,
+    "homtecs": 5104,
+    "fox": 5105,
+    "gnx": 5106,
+    "arknav": 5107,
+    "supermate": 5108,
+    "appello": 5109,
+    "idpl": 5110,
+    "huasheng": 5111,
+    "l100": 5112,
+    "granit": 5113,
+    "carcell": 5114,
+    "obddongle": 5115,
+    "hunterpro": 5116,
+    "raveon": 5117,
+    "cradlepoint": 5118,
+    "arknavx8": 5119,
+    "autograde": 5120,
+    "oigo": 5121,
+    "jpkorjar": 5122,
+    "cguard": 5123,
+    "fifotrack": 5124,
+    "smokey": 5125,
+    "extremtrac": 5126,
+    "trakmate": 5127,
+    "at2000": 5128,
+    "maestro": 5129,
+    "ais": 5130,
+    "gt30": 5131,
+    "tmg": 5132,
+    "pretrace": 5133,
+    "pricol": 5134,
+    "siwi": 5135,
+    "starlink": 5136,
+    "dmt": 5137,
+    "xt2400": 5138,
+    "dmthttp": 5139,
+    "alematics": 5140,
+    "gps056": 5141,
+    "flexcomm": 5142,
+    "vt200": 5143,
+    "owntracks": 5144,
+    "vtfms": 5145,
+    "tlv": 5146,
+    "esky": 5147,
+    "genx": 5148,
+    "flespi": 5149,
+    "dway": 5150,
+    "recoda": 5151,
+    "oko": 5152,
+    "ivt401": 5153,
+    "sigfox": 5154,
+    "t57": 5155,
+    "spot": 5156,
+    "m2c": 5157,
+    "austinnb": 5158,
+    "opengts": 5159,
+    "cautela": 5160,
+    "continental": 5161,
+    "egts": 5162,
+    "robotrack": 5163,
+    "pt60": 5164,
+    "telemax": 5165,
+    "sabertek": 5166,
+    "retranslator": 5167,
+    "svias": 5168,
+    "eseal": 5169,
+    "freematics": 5170,
+    "avema": 5171,
+    "autotrack": 5172,
+    "tek": 5173,
+    "wristband": 5174,
+    "milesmate": 5176,
+    "anytrek": 5177,
+    "smartsole": 5178,
+    "its": 5179,
+    "xrb28": 5180,
+    "c2stek": 5181,
+    "nyitech": 5182,
+    "neos": 5183,
+    "satsol": 5184,
+    "globalstar": 5185,
+    "sanul": 5186,
+    "minifinder2": 5187,
+    "radar": 5188,
+    "techtlt": 5189,
+    "starcom": 5190,
+    "mictrack": 5191,
+    "plugin": 5192,
+    "leafspy": 5193,
+    "naviset": 5194,
+    "racedynamics": 5195,
+    "rst": 5196,
+    "pt215": 5197,
+    "pacifictrack": 5198,
+    "topin": 5199,
+    "outsafe": 5200,
+    "solarpowered": 5201,
+    "motor": 5202,
+    "omnicomm": 5203,
+    "s168": 5204,
+    "vnet": 5205,
+    "blue": 5206,
+    "pst": 5207,
+    "dingtek": 5208,
+    "wli": 5209,
+    "niot": 5210,
+    "portman": 5211,
+    "moovbox": 5212,
+    "futureway": 5213,
+    "polte": 5214,
+    "net": 5215,
+    "mobilogix": 5216,
+    "swiftech": 5217,
+    "iotm": 5218,
+    "dolphin": 5219,
+    "ennfu": 5220,
+    "maxpb": 5221,
+    "startek": 5222,
+    "gs100": 5223,
+    "mavlink2": 5224,
+    "uux": 5225,
+    "r12w": 5226,
+    "flexiblereport": 5227,
+    "thinkpower": 5228,
+    "stb": 5229,
+    "b2316": 5230,
+    "hoopo": 5231,
+    "dualcam": 5232,
+    "xexun2": 5233,
+    "techtocruz": 5234,
+    "flexapi": 5235,
+    "dsf22": 5236,
+    "jido": 5237,
+    "armoli": 5238,
+    "teratrack": 5239,
+    "envotech": 5240,
+    "bstpl": 5241,
+    "thuraya": 5242,
+    "ndtpv6": 5243,
+    "g1rus": 5244,
+    "rftrack": 5245,
+    "vlt": 5246,
+    "transync": 5247,
+    "t622iridium": 5248,
+    "pui": 5249,
+    "nto": 5250,
+    "ramac": 5251,
+    "positrex": 5252,
+    "dragino": 5253,
+    "fleetguide": 5254,
+    "valtrack": 5255,
+    "snapper": 5256,
+    "gl601": 5257,
+    "hyn600": 5258,
+    "jmak": 5259,
+    "bws": 5260,
+    "ttnhttp": 5261,
+    "smartcar": 5262,
+    "jt1078": 5263,
+    "xexun3": 5264,
+    "radshid": 5265,
+    "r16h": 5266,
+    "jimiphoto": 5267
+  },
+  "features": {
+    "adm": [
+      "custom"
+    ],
+    "ais": [],
+    "alematics": [
+      "odometer",
+      "power"
+    ],
+    "anytrek": [
+      "ignition",
+      "odometer"
+    ],
+    "apel": [
+      "odometer"
+    ],
+    "aplicom": [],
+    "appello": [],
+    "aquila": [
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "ardi01": [
+      "batteryLevel"
+    ],
+    "arknav": [],
+    "arknavx8": [],
+    "armoli": [
+      "driverUniqueId",
+      "odometer",
+      "power"
+    ],
+    "arnavibinary": [],
+    "arnavi": [],
+    "arnavitext": [
+      "ignition",
+      "power"
+    ],
+    "astra": [],
+    "at2000": [
+      "power"
+    ],
+    "atrack": [
+      "custom"
+    ],
+    "auro": [],
+    "austinnb": [],
+    "autofon": [],
+    "autograde": [
+      "ignition"
+    ],
+    "autotrack": [],
+    "avema": [
+      "driverUniqueId",
+      "odometer"
+    ],
+    "avl301": [
+      "power"
+    ],
+    "b2316": [
+      "batteryLevel"
+    ],
+    "bce": [],
+    "blackkite": [
+      "ignition"
+    ],
+    "blue": [
+      "ignition"
+    ],
+    "box": [
+      "ignition"
+    ],
+    "bstpl": [
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "bws": [
+      "engineResume",
+      "engineStop",
+      "odometer",
+      "power"
+    ],
+    "c2stek": [
+      "ignition"
+    ],
+    "calamp": [],
+    "cartrack": [
+      "odometer"
+    ],
+    "carcell": [
+      "engineResume",
+      "engineStop",
+      "ignition",
+      "power"
+    ],
+    "carscop": [
+      "odometer"
+    ],
+    "castel": [
+      "engineResume",
+      "engineStop"
+    ],
+    "cautela": [],
+    "cellocator": [],
+    "cguard": [],
+    "cityeasy": [],
+    "continental": [
+      "ignition",
+      "odometer"
+    ],
+    "cradlepoint": [],
+    "dingtek": [],
+    "disha": [
+      "batteryLevel",
+      "odometer"
+    ],
+    "dmthttp": [],
+    "dmt": [],
+    "dolphin": [],
+    "dragino": [],
+    "dsf22": [
+      "fuel",
+      "ignition"
+    ],
+    "dualcam": [],
+    "dway": [
+      "driverUniqueId"
+    ],
+    "easytrack": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "eelink": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "egts": [
+      "odometer"
+    ],
+    "enfora": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "ennfu": [
+      "batteryLevel"
+    ],
+    "envotech": [
+      "fuel",
+      "power"
+    ],
+    "eseal": [
+      "custom"
+    ],
+    "esky": [
+      "ignition",
+      "odometer"
+    ],
+    "extremtrac": [],
+    "fifotrack": [
+      "custom"
+    ],
+    "fleetguide": [
+      "ignition",
+      "power"
+    ],
+    "flespi": [],
+    "flexapi": [
+      "ignition"
+    ],
+    "flexcomm": [
+      "batteryLevel",
+      "fuel",
+      "power"
+    ],
+    "flexiblereport": [
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "flextrack": [
+      "odometer"
+    ],
+    "fox": [
+      "fuel",
+      "odometer",
+      "power"
+    ],
+    "freedom": [],
+    "freematics": [],
+    "futureway": [],
+    "g1rus": [],
+    "galileo": [
+      "custom"
+    ],
+    "gator": [
+      "engineResume",
+      "engineStop",
+      "odometer"
+    ],
+    "genx": [
+      "ignition",
+      "odometer"
+    ],
+    "gl100": [],
+    "gl200binary": [],
+    "gl200": [
+      "engineResume",
+      "engineStop"
+    ],
+    "gl200text": [],
+    "gl601": [
+      "batteryLevel"
+    ],
+    "globalsat": [
+      "custom"
+    ],
+    "globalstar": [],
+    "gnx": [
+      "driverUniqueId"
+    ],
+    "gosafe": [],
+    "gotop": [
+      "batteryLevel"
+    ],
+    "gps056": [],
+    "gps103": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "gpsgate": [],
+    "gpsmarker": [
+      "batteryLevel"
+    ],
+    "gpsmta": [
+      "batteryLevel"
+    ],
+    "granit": [],
+    "gs100": [],
+    "gt02": [
+      "power"
+    ],
+    "gt06": [
+      "batteryLevel",
+      "custom",
+      "driverUniqueId",
+      "engineResume",
+      "engineStop",
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "gt30": [],
+    "h02": [
+      "engineResume",
+      "engineStop"
+    ],
+    "haicom": [],
+    "homtecs": [],
+    "hoopo": [
+      "batteryLevel"
+    ],
+    "huasheng": [],
+    "hunterpro": [],
+    "hyn600": [],
+    "idpl": [
+      "ignition",
+      "power"
+    ],
+    "intellitrac": [
+      "fuel"
+    ],
+    "iotm": [],
+    "its": [
+      "engineResume",
+      "engineStop",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "ivt401": [
+      "driverUniqueId",
+      "odometer",
+      "power"
+    ],
+    "jido": [
+      "batteryLevel",
+      "odometer"
+    ],
+    "jimiphoto": [],
+    "jmak": [],
+    "jpkorjar": [],
+    "jt1078": [],
+    "jt600": [
+      "engineResume",
+      "engineStop"
+    ],
+    "jt808": [
+      "batteryLevel",
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "kenji": [],
+    "khd": [
+      "batteryLevel",
+      "driverUniqueId",
+      "engineResume",
+      "engineStop",
+      "fuel",
+      "ignition",
+      "odometer"
+    ],
+    "l100": [],
+    "laipac": [
+      "custom",
+      "odometer"
+    ],
+    "leafspy": [
+      "batteryLevel",
+      "driverUniqueId"
+    ],
+    "m2c": [],
+    "m2m": [],
+    "maestro": [
+      "ignition",
+      "odometer"
+    ],
+    "manpower": [],
+    "mavlink2": [],
+    "maxpb": [],
+    "megastek": [],
+    "meiligao": [
+      "driverUniqueId",
+      "engineResume",
+      "engineStop"
+    ],
+    "meitrack": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "mictrack": [],
+    "milesmate": [
+      "ignition"
+    ],
+    "minifinder": [
+      "batteryLevel"
+    ],
+    "minifinder2": [
+      "batteryLevel",
+      "odometer"
+    ],
+    "mobilogix": [
+      "custom",
+      "engineResume",
+      "engineStop",
+      "ignition"
+    ],
+    "moovbox": [],
+    "motor": [],
+    "mta6": [],
+    "mtx": [
+      "odometer"
+    ],
+    "mxt": [
+      "driverUniqueId",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "navigil": [],
+    "navis": [
+      "custom"
+    ],
+    "naviset": [
+      "fuel",
+      "odometer",
+      "power"
+    ],
+    "ndtpv6": [],
+    "neos": [
+      "batteryLevel"
+    ],
+    "net": [
+      "odometer"
+    ],
+    "niot": [
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "noran": [
+      "engineResume",
+      "engineStop",
+      "fuel",
+      "odometer"
+    ],
+    "nto": [],
+    "nvs": [],
+    "nyitech": [],
+    "obddongle": [],
+    "oigo": [],
+    "oko": [
+      "power"
+    ],
+    "omnicomm": [
+      "batteryLevel",
+      "ignition",
+      "power"
+    ],
+    "opengts": [
+      "batteryLevel"
+    ],
+    "orbcomm": [],
+    "orion": [],
+    "osmand": [],
+    "outsafe": [],
+    "owntracks": [
+      "batteryLevel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "pacifictrack": [
+      "fuel",
+      "odometer",
+      "power"
+    ],
+    "pathaway": [],
+    "piligrim": [
+      "power"
+    ],
+    "plugin": [
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "polte": [
+      "batteryLevel"
+    ],
+    "portman": [
+      "engineResume",
+      "engineStop"
+    ],
+    "positrex": [
+      "odometer",
+      "power"
+    ],
+    "pretrace": [
+      "batteryLevel",
+      "custom",
+      "driverUniqueId",
+      "odometer",
+      "power"
+    ],
+    "pricol": [
+      "odometer"
+    ],
+    "progress": [
+      "odometer"
+    ],
+    "pst": [
+      "batteryLevel",
+      "engineResume",
+      "engineStop",
+      "ignition"
+    ],
+    "pt215": [],
+    "pt3000": [],
+    "pt502": [
+      "custom"
+    ],
+    "pt60": [],
+    "pui": [
+      "ignition"
+    ],
+    "r12w": [],
+    "r16h": [],
+    "racedynamics": [
+      "driverUniqueId",
+      "ignition",
+      "power"
+    ],
+    "radar": [
+      "ignition",
+      "odometer"
+    ],
+    "radshid": [
+      "batteryLevel",
+      "driverUniqueId",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "ramac": [
+      "batteryLevel"
+    ],
+    "raveon": [
+      "power"
+    ],
+    "recoda": [],
+    "retranslator": [],
+    "rftrack": [
+      "batteryLevel"
+    ],
+    "riti": [
+      "power"
+    ],
+    "robotrack": [
+      "batteryLevel"
+    ],
+    "rst": [
+      "driverUniqueId",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "ruptela": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "s168": [
+      "batteryLevel"
+    ],
+    "sabertek": [
+      "batteryLevel",
+      "ignition",
+      "odometer"
+    ],
+    "sanav": [
+      "ignition"
+    ],
+    "sanul": [],
+    "satsol": [],
+    "sigfox": [
+      "batteryLevel"
+    ],
+    "siwi": [
+      "ignition",
+      "odometer"
+    ],
+    "skypatrol": [
+      "odometer",
+      "power"
+    ],
+    "smartsole": [],
+    "smartcar": [
+      "batteryLevel",
+      "odometer",
+      "power"
+    ],
+    "smokey": [],
+    "snapper": [],
+    "solarpowered": [],
+    "spot": [],
+    "starlink": [
+      "batteryLevel",
+      "driverUniqueId",
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "starcom": [
+      "fuel",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "startek": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "stb": [],
+    "stl060": [
+      "driverUniqueId",
+      "fuel",
+      "ignition",
+      "odometer"
+    ],
+    "suntech": [
+      "engineResume",
+      "engineStop"
+    ],
+    "supermate": [
+      "odometer",
+      "power"
+    ],
+    "svias": [
+      "batteryLevel",
+      "custom",
+      "engineResume",
+      "engineStop",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "swiftech": [],
+    "t55": [],
+    "t57": [],
+    "t622iridium": [
+      "odometer",
+      "power"
+    ],
+    "t800x": [
+      "custom"
+    ],
+    "taip": [
+      "driverUniqueId",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "techtlt": [],
+    "techtocruz": [
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "tek": [],
+    "telemax": [],
+    "telic": [
+      "ignition"
+    ],
+    "teltonika": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "teratrack": [
+      "batteryLevel",
+      "driverUniqueId",
+      "odometer"
+    ],
+    "thinkpower": [],
+    "thinkrace": [],
+    "thuraya": [],
+    "tk102": [],
+    "tk103": [
+      "custom",
+      "engineResume",
+      "engineStop",
+      "fuel",
+      "ignition",
+      "odometer"
+    ],
+    "tlt2h": [
+      "power"
+    ],
+    "tlv": [],
+    "tmg": [
+      "driverUniqueId",
+      "ignition",
+      "odometer",
+      "power"
+    ],
+    "topflytech": [],
+    "topin": [
+      "batteryLevel"
+    ],
+    "totem": [
+      "custom",
+      "engineResume",
+      "engineStop"
+    ],
+    "tr20": [],
+    "tr900": [],
+    "trackbox": [],
+    "trakmate": [],
+    "tramigo": [],
+    "transync": [
+      "driverUniqueId",
+      "ignition",
+      "odometer"
+    ],
+    "trv": [
+      "batteryLevel"
+    ],
+    "tt8850": [],
+    "ttnhttp": [],
+    "tytan": [
+      "ignition"
+    ],
+    "tzone": [
+      "power"
+    ],
+    "ulbotech": [
+      "custom"
+    ],
+    "upro": [],
+    "uux": [
+      "odometer"
+    ],
+    "v680": [],
+    "valtrack": [],
+    "visiontek": [
+      "driverUniqueId",
+      "ignition",
+      "odometer"
+    ],
+    "vlt": [],
+    "vnet": [
+      "odometer"
+    ],
+    "vt200": [
+      "ignition",
+      "odometer"
+    ],
+    "vtfms": [
+      "fuel",
+      "odometer",
+      "power"
+    ],
+    "watch": [
+      "alarm",
+      "batteryLevel",
+      "custom"
+    ],
+    "wialon": [],
+    "wli": [
+      "odometer",
+      "power"
+    ],
+    "wondex": [
+      "odometer"
+    ],
+    "wristband": [],
+    "xexun2": [
+      "batteryLevel",
+      "custom"
+    ],
+    "xexun3": [
+      "batteryLevel"
+    ],
+    "xexun": [
+      "engineResume",
+      "engineStop",
+      "power"
+    ],
+    "xirgo": [],
+    "xrb28": [
+      "batteryLevel",
+      "custom"
+    ],
+    "xt013": [],
+    "xt2400": [
+      "power"
+    ],
+    "ywt": []
+  },
+  "settings": {},
+  "listeningPorts": [
+    22,
+    80,
+    111,
+    323,
+    443,
+    4330,
+    5001,
+    5002,
+    5003,
+    5004,
+    5005,
+    5006,
+    5007,
+    5008,
+    5009,
+    5010,
+    5011,
+    5012,
+    5013,
+    5014,
+    5015,
+    5016,
+    5017,
+    5018,
+    5019,
+    5020,
+    5021,
+    5022,
+    5023,
+    5024,
+    5025,
+    5026,
+    5027,
+    5028,
+    5029,
+    5030,
+    5031,
+    5032,
+    5033,
+    5034,
+    5035,
+    5036,
+    5037,
+    5038,
+    5039,
+    5040,
+    5041,
+    5042,
+    5043,
+    5044,
+    5045,
+    5046,
+    5047,
+    5048,
+    5049,
+    5050,
+    5051,
+    5052,
+    5053,
+    5054,
+    5055,
+    5056,
+    5057,
+    5058,
+    5059,
+    5060,
+    5061,
+    5062,
+    5063,
+    5064,
+    5065,
+    5066,
+    5067,
+    5068,
+    5069,
+    5070,
+    5071,
+    5072,
+    5073,
+    5074,
+    5075,
+    5076,
+    5077,
+    5078,
+    5079,
+    5080,
+    5081,
+    5082,
+    5083,
+    5084,
+    5085,
+    5086,
+    5087,
+    5088,
+    5089,
+    5090,
+    5091,
+    5092,
+    5093,
+    5094,
+    5095,
+    5096,
+    5097,
+    5098,
+    5099,
+    5100,
+    5101,
+    5102,
+    5103,
+    5104,
+    5105,
+    5106,
+    5107,
+    5108,
+    5109,
+    5110,
+    5111,
+    5112,
+    5113,
+    5114,
+    5115,
+    5116,
+    5117,
+    5118,
+    5119,
+    5120,
+    5121,
+    5122,
+    5123,
+    5124,
+    5125,
+    5126,
+    5127,
+    5128,
+    5129,
+    5130,
+    5131,
+    5132,
+    5133,
+    5134,
+    5135,
+    5136,
+    5137,
+    5138,
+    5139,
+    5140,
+    5141,
+    5142,
+    5143,
+    5144,
+    5145,
+    5146,
+    5147,
+    5148,
+    5149,
+    5150,
+    5151,
+    5152,
+    5153,
+    5154,
+    5155,
+    5156,
+    5157,
+    5158,
+    5159,
+    5160,
+    5161,
+    5162,
+    5163,
+    5164,
+    5165,
+    5166,
+    5167,
+    5168,
+    5169,
+    5170,
+    5171,
+    5172,
+    5173,
+    5174,
+    5176,
+    5177,
+    5178,
+    5179,
+    5180,
+    5181,
+    5182,
+    5183,
+    5184,
+    5185,
+    5186,
+    5187,
+    5188,
+    5189,
+    5190,
+    5191,
+    5192,
+    5193,
+    5194,
+    5195,
+    5196,
+    5197,
+    5198,
+    5199,
+    5200,
+    5201,
+    5202,
+    5203,
+    5204,
+    5205,
+    5206,
+    5207,
+    5208,
+    5209,
+    5210,
+    5211,
+    5212,
+    5213,
+    5214,
+    5215,
+    5216,
+    5217,
+    5218,
+    5219,
+    5220,
+    5221,
+    5222,
+    5223,
+    5224,
+    5225,
+    5226,
+    5227,
+    5228,
+    5229,
+    5230,
+    5231,
+    5232,
+    5233,
+    5234,
+    5235,
+    5236,
+    5237,
+    5238,
+    5239,
+    5240,
+    5241,
+    5242,
+    5243,
+    5244,
+    5245,
+    5246,
+    5247,
+    5248,
+    5249,
+    5250,
+    5251,
+    5252,
+    5253,
+    5254,
+    5255,
+    5256,
+    5257,
+    5258,
+    5259,
+    5260,
+    5261,
+    5262,
+    5263,
+    5264,
+    5265,
+    5266,
+    5267,
+    5432,
+    5678,
+    5679,
+    8080,
+    8082,
+    8090,
+    11434,
+    44321,
+    51820
+  ],
+  "firewallPorts": "5009/tcp 5013/tcp 5023/tcp 5055/tcp 5222/tcp 51820/udp",
+  "firewallAvailable": true,
+  "ociCli": false,
+  "version": "6.15.3",
+  "publicTcpFromWindows": {
+    "5009": "TCP conectado; no se envi\u00f3 payload",
+    "5013": "Sin conexi\u00f3n TCP desde este equipo (timeout/rechazo)",
+    "5023": "TCP conectado; no se envi\u00f3 payload",
+    "5055": "Sin conexi\u00f3n TCP desde este equipo (timeout/rechazo)",
+    "5222": "Sin conexi\u00f3n TCP desde este equipo (timeout/rechazo)"
+  },
+  "traccarListeningTransports": {
+    "5001": [
+      "tcp",
+      "udp"
+    ],
+    "5002": [
+      "tcp",
+      "udp"
+    ],
+    "5003": [
+      "tcp",
+      "udp"
+    ],
+    "5004": [
+      "tcp",
+      "udp"
+    ],
+    "5005": [
+      "tcp",
+      "udp"
+    ],
+    "5008": [
+      "tcp",
+      "udp"
+    ],
+    "5009": [
+      "tcp",
+      "udp"
+    ],
+    "5013": [
+      "tcp",
+      "udp"
+    ],
+    "5016": [
+      "tcp",
+      "udp"
+    ],
+    "5018": [
+      "tcp",
+      "udp"
+    ],
+    "5020": [
+      "tcp",
+      "udp"
+    ],
+    "5021": [
+      "udp"
+    ],
+    "5027": [
+      "tcp",
+      "udp"
+    ],
+    "5030": [
+      "tcp",
+      "udp"
+    ],
+    "5031": [
+      "tcp",
+      "udp"
+    ],
+    "5032": [
+      "tcp",
+      "udp"
+    ],
+    "5033": [
+      "tcp",
+      "udp"
+    ],
+    "5038": [
+      "udp"
+    ],
+    "5039": [
+      "tcp",
+      "udp"
+    ],
+    "5044": [
+      "tcp",
+      "udp"
+    ],
+    "5051": [
+      "tcp",
+      "udp"
+    ],
+    "5052": [
+      "tcp",
+      "udp"
+    ],
+    "5053": [
+      "udp"
+    ],
+    "5064": [
+      "tcp",
+      "udp"
+    ],
+    "5074": [
+      "tcp",
+      "udp"
+    ],
+    "5078": [
+      "tcp",
+      "udp"
+    ],
+    "5081": [
+      "tcp",
+      "udp"
+    ],
+    "5082": [
+      "udp"
+    ],
+    "5084": [
+      "udp"
+    ],
+    "5086": [
+      "tcp",
+      "udp"
+    ],
+    "5094": [
+      "tcp",
+      "udp"
+    ],
+    "5103": [
+      "tcp",
+      "udp"
+    ],
+    "5104": [
+      "udp"
+    ],
+    "5107": [
+      "tcp",
+      "udp"
+    ],
+    "5121": [
+      "udp"
+    ],
+    "5125": [
+      "udp"
+    ],
+    "5134": [
+      "tcp",
+      "udp"
+    ],
+    "5138": [
+      "udp"
+    ],
+    "5145": [
+      "tcp",
+      "udp"
+    ],
+    "5147": [
+      "tcp",
+      "udp"
+    ],
+    "5158": [
+      "udp"
+    ],
+    "5170": [
+      "udp"
+    ],
+    "5183": [
+      "udp"
+    ],
+    "5189": [
+      "udp"
+    ],
+    "5190": [
+      "udp"
+    ],
+    "5191": [
+      "tcp",
+      "udp"
+    ],
+    "5196": [
+      "udp"
+    ],
+    "5198": [
+      "udp"
+    ],
+    "5207": [
+      "tcp",
+      "udp"
+    ],
+    "5224": [
+      "udp"
+    ],
+    "5227": [
+      "udp"
+    ],
+    "5230": [
+      "udp"
+    ],
+    "5236": [
+      "tcp",
+      "udp"
+    ],
+    "5252": [
+      "udp"
+    ],
+    "5254": [
+      "udp"
+    ],
+    "5260": [
+      "udp"
+    ],
+    "5019": [
+      "tcp"
+    ],
+    "5017": [
+      "tcp"
+    ],
+    "5023": [
+      "tcp"
+    ],
+    "5022": [
+      "tcp"
+    ],
+    "5011": [
+      "tcp"
+    ],
+    "5010": [
+      "tcp"
+    ],
+    "5015": [
+      "tcp"
+    ],
+    "5014": [
+      "tcp"
+    ],
+    "5012": [
+      "tcp"
+    ],
+    "5007": [
+      "tcp"
+    ],
+    "5006": [
+      "tcp"
+    ],
+    "5050": [
+      "tcp"
+    ],
+    "5049": [
+      "tcp"
+    ],
+    "5048": [
+      "tcp"
+    ],
+    "5055": [
+      "tcp"
+    ],
+    "5054": [
+      "tcp"
+    ],
+    "5043": [
+      "tcp"
+    ],
+    "5042": [
+      "tcp"
+    ],
+    "5041": [
+      "tcp"
+    ],
+    "5040": [
+      "tcp"
+    ],
+    "5047": [
+      "tcp"
+    ],
+    "5046": [
+      "tcp"
+    ],
+    "5045": [
+      "tcp"
+    ],
+    "5035": [
+      "tcp"
+    ],
+    "5034": [
+      "tcp"
+    ],
+    "5037": [
+      "tcp"
+    ],
+    "5036": [
+      "tcp"
+    ],
+    "5026": [
+      "tcp"
+    ],
+    "5025": [
+      "tcp"
+    ],
+    "5024": [
+      "tcp"
+    ],
+    "5029": [
+      "tcp"
+    ],
+    "5028": [
+      "tcp"
+    ],
+    "5083": [
+      "tcp"
+    ],
+    "5080": [
+      "tcp"
+    ],
+    "5087": [
+      "tcp"
+    ],
+    "5085": [
+      "tcp"
+    ],
+    "5075": [
+      "tcp"
+    ],
+    "5073": [
+      "tcp"
+    ],
+    "5072": [
+      "tcp"
+    ],
+    "5079": [
+      "tcp"
+    ],
+    "5077": [
+      "tcp"
+    ],
+    "5076": [
+      "tcp"
+    ],
+    "5067": [
+      "tcp"
+    ],
+    "5066": [
+      "tcp"
+    ],
+    "5065": [
+      "tcp"
+    ],
+    "5071": [
+      "tcp"
+    ],
+    "5070": [
+      "tcp"
+    ],
+    "5069": [
+      "tcp"
+    ],
+    "5068": [
+      "tcp"
+    ],
+    "5059": [
+      "tcp"
+    ],
+    "5058": [
+      "tcp"
+    ],
+    "5057": [
+      "tcp"
+    ],
+    "5056": [
+      "tcp"
+    ],
+    "5063": [
+      "tcp"
+    ],
+    "5062": [
+      "tcp"
+    ],
+    "5061": [
+      "tcp"
+    ],
+    "5060": [
+      "tcp"
+    ],
+    "5115": [
+      "tcp"
+    ],
+    "5114": [
+      "tcp"
+    ],
+    "5113": [
+      "tcp"
+    ],
+    "5112": [
+      "tcp"
+    ],
+    "5119": [
+      "tcp"
+    ],
+    "5118": [
+      "tcp"
+    ],
+    "5117": [
+      "tcp"
+    ],
+    "5116": [
+      "tcp"
+    ],
+    "5106": [
+      "tcp"
+    ],
+    "5105": [
+      "tcp"
+    ],
+    "5111": [
+      "tcp"
+    ],
+    "5110": [
+      "tcp"
+    ],
+    "5109": [
+      "tcp"
+    ],
+    "5108": [
+      "tcp"
+    ],
+    "5099": [
+      "tcp"
+    ],
+    "5098": [
+      "tcp"
+    ],
+    "5097": [
+      "tcp"
+    ],
+    "5096": [
+      "tcp"
+    ],
+    "5102": [
+      "tcp"
+    ],
+    "5101": [
+      "tcp"
+    ],
+    "5100": [
+      "tcp"
+    ],
+    "5091": [
+      "tcp"
+    ],
+    "5090": [
+      "tcp"
+    ],
+    "5089": [
+      "tcp"
+    ],
+    "5088": [
+      "tcp"
+    ],
+    "5095": [
+      "tcp"
+    ],
+    "5093": [
+      "tcp"
+    ],
+    "5092": [
+      "tcp"
+    ],
+    "8082": [
+      "tcp"
+    ],
+    "5267": [
+      "tcp"
+    ],
+    "5266": [
+      "tcp"
+    ],
+    "5265": [
+      "tcp"
+    ],
+    "5264": [
+      "tcp"
+    ],
+    "5259": [
+      "tcp"
+    ],
+    "5258": [
+      "tcp"
+    ],
+    "5257": [
+      "tcp"
+    ],
+    "5256": [
+      "tcp"
+    ],
+    "5263": [
+      "tcp"
+    ],
+    "5262": [
+      "tcp"
+    ],
+    "5261": [
+      "tcp"
+    ],
+    "5251": [
+      "tcp"
+    ],
+    "5250": [
+      "tcp"
+    ],
+    "5249": [
+      "tcp"
+    ],
+    "5248": [
+      "tcp"
+    ],
+    "5255": [
+      "tcp"
+    ],
+    "5253": [
+      "tcp"
+    ],
+    "5146": [
+      "tcp"
+    ],
+    "5144": [
+      "tcp"
+    ],
+    "5151": [
+      "tcp"
+    ],
+    "5150": [
+      "tcp"
+    ],
+    "5149": [
+      "tcp"
+    ],
+    "5148": [
+      "tcp"
+    ],
+    "5139": [
+      "tcp"
+    ],
+    "5137": [
+      "tcp"
+    ],
+    "5136": [
+      "tcp"
+    ],
+    "5143": [
+      "tcp"
+    ],
+    "5142": [
+      "tcp"
+    ],
+    "5141": [
+      "tcp"
+    ],
+    "5140": [
+      "tcp"
+    ],
+    "5131": [
+      "tcp"
+    ],
+    "5130": [
+      "tcp"
+    ],
+    "5129": [
+      "tcp"
+    ],
+    "5128": [
+      "tcp"
+    ],
+    "5135": [
+      "tcp"
+    ],
+    "5133": [
+      "tcp"
+    ],
+    "5132": [
+      "tcp"
+    ],
+    "5123": [
+      "tcp"
+    ],
+    "5122": [
+      "tcp"
+    ],
+    "5120": [
+      "tcp"
+    ],
+    "5127": [
+      "tcp"
+    ],
+    "5126": [
+      "tcp"
+    ],
+    "5124": [
+      "tcp"
+    ],
+    "5179": [
+      "tcp"
+    ],
+    "5178": [
+      "tcp"
+    ],
+    "5177": [
+      "tcp"
+    ],
+    "5176": [
+      "tcp"
+    ],
+    "5182": [
+      "tcp"
+    ],
+    "5181": [
+      "tcp"
+    ],
+    "5180": [
+      "tcp"
+    ],
+    "5171": [
+      "tcp"
+    ],
+    "5169": [
+      "tcp"
+    ],
+    "5168": [
+      "tcp"
+    ],
+    "5174": [
+      "tcp"
+    ],
+    "5173": [
+      "tcp"
+    ],
+    "5172": [
+      "tcp"
+    ],
+    "5163": [
+      "tcp"
+    ],
+    "5162": [
+      "tcp"
+    ],
+    "5161": [
+      "tcp"
+    ],
+    "5160": [
+      "tcp"
+    ],
+    "5167": [
+      "tcp"
+    ],
+    "5166": [
+      "tcp"
+    ],
+    "5165": [
+      "tcp"
+    ],
+    "5164": [
+      "tcp"
+    ],
+    "5155": [
+      "tcp"
+    ],
+    "5154": [
+      "tcp"
+    ],
+    "5153": [
+      "tcp"
+    ],
+    "5152": [
+      "tcp"
+    ],
+    "5159": [
+      "tcp"
+    ],
+    "5157": [
+      "tcp"
+    ],
+    "5156": [
+      "tcp"
+    ],
+    "5211": [
+      "tcp"
+    ],
+    "5210": [
+      "tcp"
+    ],
+    "5209": [
+      "tcp"
+    ],
+    "5208": [
+      "tcp"
+    ],
+    "5215": [
+      "tcp"
+    ],
+    "5214": [
+      "tcp"
+    ],
+    "5213": [
+      "tcp"
+    ],
+    "5212": [
+      "tcp"
+    ],
+    "5203": [
+      "tcp"
+    ],
+    "5202": [
+      "tcp"
+    ],
+    "5201": [
+      "tcp"
+    ],
+    "5200": [
+      "tcp"
+    ],
+    "5206": [
+      "tcp"
+    ],
+    "5205": [
+      "tcp"
+    ],
+    "5204": [
+      "tcp"
+    ],
+    "5195": [
+      "tcp"
+    ],
+    "5194": [
+      "tcp"
+    ],
+    "5193": [
+      "tcp"
+    ],
+    "5192": [
+      "tcp"
+    ],
+    "5199": [
+      "tcp"
+    ],
+    "5197": [
+      "tcp"
+    ],
+    "5187": [
+      "tcp"
+    ],
+    "5186": [
+      "tcp"
+    ],
+    "5185": [
+      "tcp"
+    ],
+    "5184": [
+      "tcp"
+    ],
+    "5188": [
+      "tcp"
+    ],
+    "5243": [
+      "tcp"
+    ],
+    "5242": [
+      "tcp"
+    ],
+    "5241": [
+      "tcp"
+    ],
+    "5240": [
+      "tcp"
+    ],
+    "5247": [
+      "tcp"
+    ],
+    "5246": [
+      "tcp"
+    ],
+    "5245": [
+      "tcp"
+    ],
+    "5244": [
+      "tcp"
+    ],
+    "5235": [
+      "tcp"
+    ],
+    "5234": [
+      "tcp"
+    ],
+    "5233": [
+      "tcp"
+    ],
+    "5232": [
+      "tcp"
+    ],
+    "5239": [
+      "tcp"
+    ],
+    "5238": [
+      "tcp"
+    ],
+    "5237": [
+      "tcp"
+    ],
+    "5226": [
+      "tcp"
+    ],
+    "5225": [
+      "tcp"
+    ],
+    "5231": [
+      "tcp"
+    ],
+    "5229": [
+      "tcp"
+    ],
+    "5228": [
+      "tcp"
+    ],
+    "5219": [
+      "tcp"
+    ],
+    "5218": [
+      "tcp"
+    ],
+    "5217": [
+      "tcp"
+    ],
+    "5216": [
+      "tcp"
+    ],
+    "5223": [
+      "tcp"
+    ],
+    "5222": [
+      "tcp"
+    ],
+    "5221": [
+      "tcp"
+    ],
+    "5220": [
+      "tcp"
+    ]
+  },
+  "jarSha256": "d09e187f8610400c61ecf0fbeafcfa1cfc43574438d6f65c22de600da28aca3e"
+}
