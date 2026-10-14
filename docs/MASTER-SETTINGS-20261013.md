@@ -42,7 +42,7 @@ Al reanudar, el script imprime y guarda el listado real de id/nombre/uniqueId. H
 ## Verificación
 
 - Lint global y build verdes: 436 archivos UTF-8 sin errores. Después de los ajustes backend finales también se pasó lint de sus archivos.
-- Backend: 47 OK, 8 omitidas por requerir configuración de integración, cero fallos. Integración ejecutada por separado.
+- Backend: 47 OK, 9 omitidas por requerir configuración de integración, cero fallos. Integración ejecutada por separado.
 - PostgreSQL real aislado + HTTP: 16 OK, incluyendo origen nulo, permisos/cuotas, compensación, RLS, asignación entre clientes, factura/licencia, reset+epoch, concurrencia reset/traslado y limpieza móvil sin borrar GPS ni tokens FCM.
 - Android: clean, testDebugUnitTest, lintDebug y assembleRelease OK; 4 tests de origen, versión y push. aapt y apksigner confirman versión, permisos y firma compatibles.
 - Chrome con fixtures ficticias en los tres tamaños: menús 7/6, usuarios, wizard de empresas, reset, mover, asignar, factura y auditoría. No se emitió ninguna petición de tracking desde la web.
