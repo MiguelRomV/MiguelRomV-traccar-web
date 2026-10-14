@@ -55,9 +55,19 @@ export default function SectionLayout({ title, menu, children }) {
         <Typography fontWeight={600}>{title}</Typography>
       </Box>
       <Drawer
+        anchor="bottom"
         open={open}
         onClose={() => setOpen(false)}
-        slotProps={{ paper: { sx: { width: 240 } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: "100%",
+              maxHeight: "85dvh",
+              borderRadius: "20px 20px 0 0",
+              pb: "max(20px, env(safe-area-inset-bottom))",
+            },
+          },
+        }}
       >
         <Box onClick={() => setOpen(false)}>{navigation}</Box>
       </Drawer>
