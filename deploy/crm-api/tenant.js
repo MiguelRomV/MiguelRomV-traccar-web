@@ -196,28 +196,23 @@ export function createTenantAccess(rawPool) {
         metadata,
       ],
     );
-    if (
+    const tenant = metadata.tenantId || req.tenantContext?.tenantId || null;
+    const entityType = action.startsWith("device_")
+      ? "device"
+      : action.startsWith("tenant_")
+        ? "tenant"
+        : "user";
+    await scopedPool.query(
+      "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$4,$5,$6)",
       [
-        "device_created",
-        "device_deleted",
-        "tenant_active",
-        "tenant_suspended",
-        "tenant_cancelled",
-      ].includes(action)
-    ) {
-      const tenant = metadata.tenantId || req.tenantContext?.tenantId;
-      await scopedPool.query(
-        "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$4,$5,$6)",
-        [
-          action,
-          action.startsWith("device_") ? "device" : "tenant",
-          metadata.deviceId || tenant,
-          tenant,
-          req.user?.id || null,
-          metadata,
-        ],
-      );
-    }
+        action,
+        entityType,
+        metadata.deviceId || metadata.userId || tenant,
+        tenant,
+        req.user?.id || null,
+        metadata,
+      ],
+    );
   };
   return {
     current,

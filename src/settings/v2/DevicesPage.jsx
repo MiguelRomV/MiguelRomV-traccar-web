@@ -1,11 +1,12 @@
 import Modal from "../../common/components/v2/Modal";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Alert,
   Box,
   Button,
   IconButton,
+  MenuItem,
   Stack,
   Slider,
   TextField,
@@ -18,6 +19,8 @@ import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import Add from "@mui/icons-material/Add";
 import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
 import TenantMoveModal from "../../super/TenantMoveModal";
+import AssignClientModal from "./AssignClientModal";
+import { api } from "./api";
 import DeviceCreateModal from "./DeviceCreateModal";
 import { getUserRole } from "../../common/auth/roles";
 import SectionLayout from "../../common/components/v2/SectionLayout";
@@ -79,6 +82,43 @@ export default function DevicesPage() {
   const canCreate = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(
     getUserRole(user),
   );
+  const [assigning, setAssigning] = useState(null),
+    [version, setVersion] = useState(0),
+    [metadata, setMetadata] = useState({}),
+    [search, setSearch] = useState(""),
+    [company, setCompany] = useState(""),
+    [stateFilter, setStateFilter] = useState("");
+  const superAdmin = getUserRole(user) === "SUPER_ADMIN";
+  useEffect(() => {
+    let active = true;
+    if (canCreate)
+      api("/api/admin/devices")
+        .then((v) => {
+          if (active)
+            setMetadata(
+              Object.fromEntries(v.items.map((d) => [d.id, d.metadata || {}])),
+            );
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [canCreate, version]);
+  const rows = Object.values(devices).filter(
+    (d) =>
+      (d.name + " " + d.uniqueId)
+        .toLowerCase()
+        .includes(search.toLowerCase()) &&
+      (!company ||
+        String(d.attributes?.tenant_id || d.attributes?.tenantId || "") ===
+          company) &&
+      (!stateFilter || d.status === stateFilter),
+  );
+  const companies = Object.values(devices).reduce((all, d) => {
+    const tid = d.attributes?.tenant_id || d.attributes?.tenantId;
+    if (tid) all[tid] = metadata[d.id]?.tenant_name || "Empresa #" + tid;
+    return all;
+  }, {});
   const [creating, setCreating] = useState(false);
   const [moving, setMoving] = useState(null);
   const canDelete =
@@ -167,7 +207,7 @@ export default function DevicesPage() {
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
       <Box sx={{ p: { xs: 2, md: spacing.section / 8 } }}>
         <PageHeader
-          title="Dispositivos"
+          title={superAdmin ? "Dispositivos Globales" : "Dispositivos"}
           subtitle="Configura tipo, color y tamaño de cada vehículo"
           actions={
             canCreate && (
@@ -181,13 +221,67 @@ export default function DevicesPage() {
             )
           }
         />
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={2}
+          sx={{ mb: 2 }}
+        >
+          <TextField
+            label="Buscar vehículo o IMEI"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {superAdmin && (
+            <TextField
+              select
+              label="Empresa"
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              sx={{ minWidth: 180 }}
+            >
+              <MenuItem value="">Todas</MenuItem>
+              {Object.entries(companies).map(([key, value]) => (
+                <MenuItem key={key} value={key}>
+                  {value}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          <TextField
+            select
+            label="Estado del vehículo"
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value)}
+            sx={{ minWidth: 180 }}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            <MenuItem value="online">En línea</MenuItem>
+            <MenuItem value="offline">Sin señal</MenuItem>
+            <MenuItem value="unknown">Desconocido</MenuItem>
+          </TextField>
+        </Stack>
         <DataTable
-          rows={Object.values(devices)}
+          rows={rows}
           loading={!loaded}
           onRowClick={canDelete ? open : undefined}
           rowSx={() => ({ cursor: "pointer" })}
           emptyTitle="Sin dispositivos"
           columns={[
+            { key: "uniqueId", label: "IMEI" },
+            ...(superAdmin
+              ? [
+                  {
+                    key: "company",
+                    label: "Empresa",
+                    render: (d) => metadata[d.id]?.tenant_name || "Sin empresa",
+                  },
+                ]
+              : []),
+            {
+              key: "assigned",
+              label: "Cliente asignado",
+              render: (d) => metadata[d.id]?.assigned_clients || "Sin cliente",
+            },
             {
               key: "name",
               label: "Vehículo",
@@ -237,8 +331,10 @@ export default function DevicesPage() {
               key: "lastUpdate",
               label: "Última posición",
               render: (d) =>
-                positions[d.id]?.fixTime
-                  ? new Date(positions[d.id].fixTime).toLocaleString()
+                positions[d.id]?.fixTime || metadata[d.id]?.last_position
+                  ? new Date(
+                      positions[d.id]?.fixTime || metadata[d.id]?.last_position,
+                    ).toLocaleString()
                   : "Sin posición",
             },
             {
@@ -255,7 +351,21 @@ export default function DevicesPage() {
               key: "actions",
               label: "Acciones",
               render: (d) => (
-                <Stack direction="row" alignItems="center">
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  sx={{ flexWrap: "wrap" }}
+                >
+                  {canDelete && (
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAssigning(d);
+                      }}
+                    >
+                      Asignar cliente
+                    </Button>
+                  )}
                   {getUserRole(user) === "SUPER_ADMIN" && (
                     <Tooltip title="Mover a otra empresa">
                       <IconButton
@@ -302,7 +412,16 @@ export default function DevicesPage() {
           ]}
         />
       </Box>
-      <TenantMoveModal entity={moving} onClose={() => setMoving(null)} />
+      <AssignClientModal
+        device={assigning}
+        onClose={() => setAssigning(null)}
+        onSaved={() => setVersion((v) => v + 1)}
+      />
+      <TenantMoveModal
+        entity={moving}
+        onClose={() => setMoving(null)}
+        onMoved={() => setVersion((v) => v + 1)}
+      />
       <DeviceCreateModal
         open={creating}
         onClose={() => setCreating(false)}
@@ -321,6 +440,7 @@ export default function DevicesPage() {
               return;
             }
           }
+          setVersion((v) => v + 1);
           toast("Dispositivo creado");
         }}
       />

@@ -1,5 +1,4 @@
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
-import { sendMobileDeviceLifecyclePush } from "./mobile-app.js";
 
 const id = (value) => {
   const n = Number(value);
@@ -18,27 +17,18 @@ const json = (method, body) => ({
 });
 export function registerSuperManagement(
   app,
-  {
-    pool,
-    access,
-    authenticate,
-    traccar,
-    service,
-    transaction,
-    invalidateUser,
-    config,
-  },
+  { pool, access, authenticate, traccar, service, transaction, invalidateUser },
 ) {
   app.use("/api/super", authenticate, access.requireSuperAdmin);
   app.get("/api/super/users", async (req, res) => {
     const search = req.query.search || "",
       role = req.query.role || "",
-      mobile = req.query.mobile || "";
+      state = req.query.state || "";
     if (
       typeof search !== "string" ||
       search.length > 200 ||
       !["", "SUPER_ADMIN", "ADMIN", "MANAGER", "VIEWER"].includes(role) ||
-      !["", "registered", "unregistered"].includes(mobile)
+      !["", "active", "suspended", "pending"].includes(state)
     )
       throw failure(400, "invalid_filter");
     const tenant = req.query.tenantId ? id(req.query.tenantId) : null;
@@ -50,13 +40,11 @@ export function registerSuperManagement(
       SELECT u.id,u.name,u.email,u.phone,m.tenant_id,t.name AS tenant_name,t.owner_user_id=u.id AS is_owner,
        CASE WHEN COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin'='true' THEN 'SUPER_ADMIN' ELSE m.role END AS role,
        CASE WHEN u.disabled OR t.status<>'active' THEN 'suspended' WHEN COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'force_password_change'='true' THEN 'pending' ELSE 'active' END AS state,
-       (SELECT max(created_at) FROM tc_login_audit WHERE user_id=u.id AND success) AS last_login,
-       mobile.device_id,mobile.unique_id,mobile.created_at AS mobile_registered_at
+       (SELECT max(created_at) FROM tc_login_audit WHERE user_id=u.id AND success) AS last_login
       FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id
-      LEFT JOIN LATERAL(SELECT a.device_id,a.unique_id,a.created_at FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id JOIN tc_user_device p ON p.deviceid=d.id AND p.userid=u.id WHERE a.user_id=u.id AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'mobileDevice'='true' ORDER BY a.created_at DESC LIMIT 1) mobile ON true
       WHERE NOT COALESCE((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'vigilatehDeleted')::boolean,false)
-    ) x WHERE (name ILIKE $1 OR email ILIKE $1) AND ($2::int IS NULL OR tenant_id=$2) AND ($3='' OR role=$3) AND ($4='' OR ($4='registered' AND device_id IS NOT NULL) OR ($4='unregistered' AND device_id IS NULL)) ORDER BY name,id LIMIT 20 OFFSET $5`,
-      ["%" + search + "%", tenant, role, mobile, offset],
+    ) x WHERE (name ILIKE $1 OR email ILIKE $1) AND ($2::int IS NULL OR tenant_id=$2) AND ($3='' OR role=$3) AND ($4='' OR state=$4) ORDER BY name,id LIMIT 20 OFFSET $5`,
+      ["%" + search + "%", tenant, role, state, offset],
     );
     res.set("Cache-Control", "no-store").json({
       items: result.rows.map(({ total, ...row }) => {
@@ -65,14 +53,6 @@ export function registerSuperManagement(
       }),
       total: result.rows[0]?.total || 0,
     });
-  });
-  app.get("/api/super/audit", async (_req, res) => {
-    const items = (
-      await pool.query(
-        "SELECT a.id,a.action,a.entity_type,a.entity_id,a.from_tenant,a.to_tenant,a.performed_at,a.performed_by,f.name AS from_name,t.name AS to_name,u.name AS performed_by_name FROM tc_audit_log a LEFT JOIN tc_tenants f ON f.id=a.from_tenant LEFT JOIN tc_tenants t ON t.id=a.to_tenant LEFT JOIN tc_users u ON u.id=a.performed_by ORDER BY a.performed_at DESC,a.id DESC LIMIT 100",
-      )
-    ).rows;
-    res.set("Cache-Control", "no-store").json({ items });
   });
   const destination = async (conn, sourceId, targetId, users, devices) => {
     if (sourceId === targetId) throw failure(400, "same_tenant");
@@ -104,8 +84,7 @@ export function registerSuperManagement(
     const entityId = id(req.params.id),
       targetId = id(req.body.targetTenantId),
       undo = [],
-      affected = new Set(),
-      notifications = [];
+      affected = new Set();
     const auth = service(req);
     const mutate = async (path, options, restore) => {
       const value = await traccar(path, auth, options);
@@ -168,14 +147,6 @@ export function registerSuperManagement(
           snapshots.some((d) => deviceTenant(d.attributes) !== sourceId)
         )
           throw failure(409, "device_ownership_conflict");
-        const mobile = (
-          await conn.query(
-            "SELECT user_id,device_id,unique_id FROM tc_app_device_registrations WHERE device_id=ANY($1::int[])",
-            [deviceIds],
-          )
-        ).rows;
-        if (type === "user" && mobile.some((a) => a.user_id !== entityId))
-          throw failure(409, "mobile_device_shared");
         if (type === "user") {
           const attrs = {
             ...userSnapshot.attributes,
@@ -359,14 +330,7 @@ export function registerSuperManagement(
           );
           updated.push(device);
         }
-        if (type === "device") {
-          await conn.query(
-            "DELETE FROM tc_app_device_registrations WHERE device_id=$1",
-            [entityId],
-          );
-          notifications.push(...mobile);
-          affected.add(target.owner_user_id);
-        }
+        affected.add(target.owner_user_id);
         await conn.query(
           "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$5,$6,$7)",
           [
@@ -378,7 +342,6 @@ export function registerSuperManagement(
             req.user.id,
             {
               deviceIds,
-              mobileAssignmentsRevoked: type === "device" ? mobile.length : 0,
             },
           ],
         );
@@ -399,17 +362,6 @@ export function registerSuperManagement(
       });
       undo.length = 0;
       for (const uid of affected) invalidateUser?.(uid);
-      for (const row of notifications)
-        await sendMobileDeviceLifecyclePush(pool, config, {
-          userId: row.user_id,
-          type: "device_deleted",
-          deviceId: row.device_id,
-          androidId: row.unique_id.replace(/^android-/, ""),
-        }).catch(() =>
-          config.onServiceWarning?.(
-            "Moved mobile device revocation push unavailable; polling remains active.",
-          ),
-        );
       return result;
     } catch (error) {
       let failed = false;

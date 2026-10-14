@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomInt, randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
 import process from "node:process";
 import { Pool } from "pg";
 import { createApp } from "./api.js";
@@ -353,6 +354,7 @@ async function fixture() {
         [tids],
       );
       for (const table of [
+        "tc_tenant_invoices",
         "tc_billing_reminders",
         "tc_billing_payments",
         "tc_billing_subscriptions",
@@ -1156,28 +1158,19 @@ test(
         ).rowCount,
         0,
       );
-      const androidId = randomUUID().replaceAll("-", "").slice(0, 16);
-      const mobile = await f.call(
-        manager,
-        "/api/admin/devices",
-        "POST",
-        payload({
-          uniqueId: "android-" + androidId,
-          mobileDevice: true,
-          assignedUserId: subordinate,
-        }),
-      );
-      assert.equal(mobile.status, 200);
       assert.equal(
         (
-          await (
-            await f.call(
-              subordinate,
-              "/api/app/device-status?androidId=" + androidId,
-            )
-          ).json()
-        ).registered,
-        true,
+          await f.call(
+            manager,
+            "/api/admin/devices",
+            "POST",
+            payload({
+              mobileDevice: true,
+              uniqueId: "android-a1b2c3d4e5f60123",
+            }),
+          )
+        ).status,
+        400,
       );
       const currentCount = Number(
         (
@@ -1421,85 +1414,6 @@ test(
   },
 );
 test(
-  "Moved mobile can be reassigned without duplicate device; status includes metadata",
-  { skip: !enabled },
-  async () => {
-    const f = await fixture();
-    const { a, b } = f,
-      uid = f.superTenant.owner.id,
-      androidId = randomUUID().replaceAll("-", "").slice(0, 16);
-    try {
-      const registration = await f.call(
-        uid,
-        "/api/admin/register-mobile-device",
-        "POST",
-        { userId: a.client.id, androidId },
-      );
-      assert.equal(registration.status, 200);
-      const { deviceId } = await registration.json();
-      let status = await (
-        await f.call(
-          a.client.id,
-          "/api/app/device-status?androidId=" + androidId,
-        )
-      ).json();
-      assert.equal(status.registered, true);
-      assert(status.deviceName);
-      assert(status.tenantName);
-      assert(status.registeredAt);
-      assert.equal(
-        (
-          await f.call(
-            uid,
-            `/api/super/devices/${deviceId}/move-tenant`,
-            "POST",
-            { targetTenantId: b.id },
-          )
-        ).status,
-        200,
-      );
-      status = await (
-        await f.call(
-          a.client.id,
-          "/api/app/device-status?androidId=" + androidId,
-        )
-      ).json();
-      assert.equal(status.registered, false);
-      const adopted = await f.call(
-        uid,
-        "/api/admin/register-mobile-device",
-        "POST",
-        { userId: b.client.id, androidId },
-      );
-      assert.equal(adopted.status, 200);
-      assert.equal((await adopted.json()).deviceId, deviceId);
-      assert.equal(
-        (
-          await f.db.query(
-            "SELECT count(*)::int AS n FROM tc_devices WHERE uniqueid=$1",
-            ["android-" + androidId],
-          )
-        ).rows[0].n,
-        1,
-      );
-      assert.equal(
-        (
-          await (
-            await f.call(
-              b.client.id,
-              "/api/app/device-status?androidId=" + androidId,
-            )
-          ).json()
-        ).registered,
-        true,
-      );
-    } finally {
-      await f.close();
-    }
-  },
-);
-
-test(
   "Super can move legacy device without tenant; audit preserves null source",
   { skip: !enabled },
   async () => {
@@ -1536,6 +1450,225 @@ test(
       assert.equal(audit.from_tenant, null);
       assert.equal(audit.to_tenant, f.b.id);
     } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Master settings: scoped audit, reset password, client assignment and company billing",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const { a, b } = f,
+      superId = f.superTenant.owner.id;
+    try {
+      assert.equal(
+        (await f.call(a.owner.id, "/api/super/company-billing")).status,
+        403,
+      );
+      const invoice = await f.call(
+        superId,
+        "/api/super/company-billing",
+        "POST",
+        {
+          tenantId: a.id,
+          amount: 19.99,
+          description: "Licencia QA",
+          dueDate: "2026-12-01",
+        },
+      );
+      assert.equal(invoice.status, 201);
+      const invoiceId = (await invoice.json()).invoice.id;
+      const listed = await (
+        await f.call(superId, "/api/super/company-billing")
+      ).json();
+      assert(listed.invoices.some((i) => i.id === invoiceId));
+      assert.equal(
+        (
+          await f.call(
+            superId,
+            `/api/super/company-billing/${invoiceId}/pay`,
+            "POST",
+            {},
+          )
+        ).status,
+        200,
+      );
+      const reset = await f.call(
+        superId,
+        `/api/super/users/${a.client.id}/reset-password`,
+        "POST",
+        {},
+      );
+      assert.equal(reset.status, 200);
+      const secret = await reset.json();
+      assert.equal(secret.temporaryPassword.length, 12);
+      assert.equal(
+        parseAttributes(
+          (
+            await f.db.query("SELECT attributes FROM tc_users WHERE id=$1", [
+              a.client.id,
+            ])
+          ).rows[0].attributes,
+        ).force_password_change,
+        true,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT epoch FROM tc_session_revocations WHERE user_id=$1",
+            [a.client.id],
+          )
+        ).rows[0].epoch,
+        "1",
+      );
+      assert.equal(
+        (
+          await f.call(
+            a.owner.id,
+            `/api/super/users/${b.client.id}/reset-password`,
+            "POST",
+            {},
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(
+            a.owner.id,
+            `/api/admin/devices/${a.device.id}/assign-client`,
+            "POST",
+            { userId: b.client.id },
+          )
+        ).status,
+        404,
+      );
+      assert.equal(
+        (
+          await f.call(
+            a.owner.id,
+            `/api/admin/devices/${a.device.id}/assign-client`,
+            "POST",
+            { userId: a.client.id },
+          )
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.call(
+            b.owner.id,
+            `/api/admin/devices/${a.device.id}/assign-client`,
+            "POST",
+            { userId: b.client.id },
+          )
+        ).status,
+        404,
+      );
+      const own = await (
+        await f.call(a.owner.id, `/api/admin/audit?tenantId=${b.id}`)
+      ).json();
+      assert(own.items.length);
+      assert(
+        own.items.every((i) => i.from_tenant === a.id || i.to_tenant === a.id),
+      );
+      const filtered = await (
+        await f.call(
+          superId,
+          `/api/super/audit?tenantId=${a.id}&action=password_reset`,
+        )
+      ).json();
+      assert.equal(filtered.items.length, 1);
+      assert.equal(filtered.items[0].entity_id, a.client.id);
+      assert.equal(
+        (
+          await f.call(
+            a.owner.id,
+            "/api/app/device-status?androidId=a1b2c3d4e5f60123",
+          )
+        ).status,
+        404,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Mobile cleanup migration removes only mobile devices and retains FCM alert tokens",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const client = await f.db.connect();
+    try {
+      await client.query("BEGIN");
+      const mobile = (
+        await client.query(
+          "INSERT INTO tc_devices(name,uniqueid,attributes) VALUES($1,$2,$3) RETURNING id",
+          [
+            f.marker + "-mobile",
+            f.marker + "-android",
+            JSON.stringify({ mobileDevice: true }),
+          ],
+        )
+      ).rows[0];
+      await client.query(
+        "INSERT INTO tc_user_device(userid,deviceid) VALUES($1,$2)",
+        [f.a.client.id, mobile.id],
+      );
+      await client.query(
+        "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
+        [f.a.client.id, mobile.id, f.marker + "-android"],
+      );
+      await client.query(
+        "INSERT INTO tc_user_push_tokens(user_id,token,tenant_id) VALUES($1,$2,$3)",
+        [f.a.client.id, f.marker + "-push", f.a.id],
+      );
+      const sql = await fs.readFile(
+        new URL("./migrations/014_remove_mobile_devices.sql", import.meta.url),
+        "utf8",
+      );
+      await client.query(sql.replace(/^BEGIN;/, "").replace(/COMMIT;\s*$/, ""));
+      assert.equal(
+        (
+          await client.query("SELECT 1 FROM tc_devices WHERE id=$1", [
+            mobile.id,
+          ])
+        ).rowCount,
+        0,
+      );
+      assert.equal(
+        (
+          await client.query("SELECT 1 FROM tc_devices WHERE id=$1", [
+            f.a.device.id,
+          ])
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await client.query(
+            "SELECT 1 FROM tc_user_push_tokens WHERE token=$1",
+            [f.marker + "-push"],
+          )
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await client.query(
+            "SELECT 1 FROM tc_app_device_registrations WHERE device_id=$1",
+            [mobile.id],
+          )
+        ).rowCount,
+        0,
+      );
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
       await f.close();
     }
   },

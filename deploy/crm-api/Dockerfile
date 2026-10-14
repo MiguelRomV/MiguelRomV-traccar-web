@@ -6,7 +6,7 @@ RUN npm ci --omit=dev
 COPY server.js api.js bff.js mirror.js whatsapp.js command-service.js accounts.js migrate.js migrate-cli.js notify.js billing-reminders.js billing-delivery.js mobile-app.js app-version.json ./
 COPY tenant.js tenant-routes.js tenant-native.js tenant-whatsapp.js ./
 COPY device-management.js ./
-COPY super-management.js ./
+COPY super-management.js master-admin.js ./
 COPY migrations ./migrations
 
 EXPOSE 8090

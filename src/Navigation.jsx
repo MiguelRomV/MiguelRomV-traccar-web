@@ -24,8 +24,8 @@ import SectionLayout from "./common/components/v2/SectionLayout";
 import { ADMIN, MANAGER, SUPER_ADMIN, VIEWER } from "./common/auth/roles";
 
 const PositionPage = lazy(() => import("./other/PositionPage"));
-const MobileDevicePage = lazy(() => import("./other/MobileDevicePage"));
 const ForcedPasswordPage = lazy(() => import("./other/ForcedPasswordPage"));
+const SettingsPage = lazy(() => import("./settings/v2/SettingsPage"));
 const TenantsPage = lazy(() => import("./super/TenantsPage"));
 const NetworkPage = lazy(() => import("./other/NetworkPage"));
 const EventReportPage = lazy(() => import("./reports/EventReportPage"));
@@ -154,7 +154,7 @@ const Navigation = () => {
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
-          <Route path="mobile-device" element={<MobileDevicePage />} />
+
           <Route
             path="super/tenants"
             element={
@@ -280,6 +280,38 @@ const Navigation = () => {
                       <TenantWhatsappSettings />
                     </div>
                   </SectionLayout>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="global-users"
+              element={
+                <RoleRoute roles={[SUPER_ADMIN]}>
+                  <SettingsPage section="users" />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="company"
+              element={
+                <AdminRoute>
+                  <SettingsPage section="company" />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="company-billing"
+              element={
+                <RoleRoute roles={[SUPER_ADMIN]}>
+                  <SettingsPage section="billing" />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="audit"
+              element={
+                <AdminRoute>
+                  <SettingsPage section="audit" />
                 </AdminRoute>
               }
             />

@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   MenuItem,
   Stack,
   TextField,
@@ -14,45 +13,41 @@ import Modal from "../common/components/v2/Modal";
 import { useToast } from "../common/components/v2/Toast";
 import { api } from "../settings/v2/api";
 import TenantMoveModal from "./TenantMoveModal";
-
 const roles = {
-  SUPER_ADMIN: "Súper Admin",
-  ADMIN: "Admin",
-  MANAGER: "Manager",
-  VIEWER: "Viewer",
-};
-const states = {
-  active: "Activo",
-  suspended: "Suspendido",
-  pending: "Pendiente",
-};
-export default function ConsolidatedUsers({ tenants, onChanged }) {
+    SUPER_ADMIN: "Súper Admin",
+    ADMIN: "Admin",
+    MANAGER: "Manager",
+    VIEWER: "Viewer",
+  },
+  states = { active: "Activo", suspended: "Suspendido", pending: "Pendiente" };
+export default function ConsolidatedUsers({ tenants }) {
   const [data, setData] = useState({ items: [], total: 0 }),
     [filters, setFilters] = useState({
       search: "",
       tenantId: "",
       role: "",
-      mobile: "",
+      state: "",
     }),
     [page, setPage] = useState(0),
     [version, setVersion] = useState(0),
     [loading, setLoading] = useState(true),
-    [error, setError] = useState("");
-  const [action, setAction] = useState(null),
+    [error, setError] = useState(""),
+    [action, setAction] = useState(null),
     [form, setForm] = useState({}),
     [busy, setBusy] = useState(false),
-    [modalError, setModalError] = useState("");
+    [secret, setSecret] = useState(null);
   const toast = useToast();
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const result = await api(
-          `/api/super/users?${new URLSearchParams({ ...filters, offset: String(page * 20) })}`,
+        const value = await api(
+          "/api/super/users?" +
+            new URLSearchParams({ ...filters, offset: String(page * 20) }),
         );
         if (active) {
-          setData(result);
+          setData(value);
           setError("");
         }
       } catch (e) {
@@ -66,8 +61,8 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
       clearTimeout(timer);
     };
   }, [filters, page, version]);
-  const change = (field) => (event) => {
-    setFilters((current) => ({ ...current, [field]: event.target.value }));
+  const change = (key) => (event) => {
+    setFilters((v) => ({ ...v, [key]: event.target.value }));
     setPage(0);
   };
   const open = (type, user) => {
@@ -77,22 +72,19 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
       email: user.email,
       phone: user.phone || "",
       role: user.role,
-      androidId: "",
     });
-    setModalError("");
-  };
-  const refreshed = () => {
-    setVersion((value) => value + 1);
-    onChanged?.();
+    setError("");
   };
   const save = async () => {
     setBusy(true);
-    setModalError("");
     try {
-      if (action.type === "register")
-        await api("/api/admin/register-mobile-device", {
-          userId: action.user.id,
-          androidId: form.androidId.toLowerCase(),
+      if (action.type === "reset")
+        setSecret(
+          await api(`/api/super/users/${action.user.id}/reset-password`, {}),
+        );
+      else if (action.type === "disable")
+        await api(`/api/admin/users/${action.user.id}/suspend`, {
+          disabled: action.user.state !== "suspended",
         });
       else
         await api(
@@ -107,15 +99,11 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
           },
           "PUT",
         );
-      toast(
-        action.type === "register"
-          ? "Celular registrado"
-          : "Usuario actualizado",
-      );
       setAction(null);
-      refreshed();
+      setVersion((v) => v + 1);
+      toast("Usuario actualizado");
     } catch (e) {
-      setModalError(e.message);
+      setError(e.message);
     } finally {
       setBusy(false);
     }
@@ -155,21 +143,24 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
           onChange={change("role")}
         >
           <MenuItem value="">Todos</MenuItem>
-          {Object.entries(roles).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
+          {Object.entries(roles).map(([k, v]) => (
+            <MenuItem key={k} value={k}>
+              {v}
             </MenuItem>
           ))}
         </TextField>
         <TextField
           select
-          label="Filtrar dispositivo móvil"
-          value={filters.mobile}
-          onChange={change("mobile")}
+          label="Filtrar estado"
+          value={filters.state}
+          onChange={change("state")}
         >
           <MenuItem value="">Todos</MenuItem>
-          <MenuItem value="registered">Registrado</MenuItem>
-          <MenuItem value="unregistered">Sin registrar</MenuItem>
+          {Object.entries(states).map(([k, v]) => (
+            <MenuItem key={k} value={k}>
+              {v}
+            </MenuItem>
+          ))}
         </TextField>
       </Box>
       <DataTable
@@ -180,23 +171,11 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
         loading={loading}
         emptyTitle="Sin usuarios coincidentes"
         columns={[
-          {
-            key: "name",
-            label: "Nombre",
-            render: (u) => <Box sx={{ minWidth: 140 }}>{u.name}</Box>,
-          },
-          {
-            key: "email",
-            label: "Email",
-            render: (u) => <Box sx={{ minWidth: 190 }}>{u.email}</Box>,
-          },
+          { key: "name", label: "Nombre" },
+          { key: "email", label: "Email" },
           { key: "tenant_name", label: "Empresa" },
           { key: "role", label: "Rol", render: (u) => roles[u.role] },
-          {
-            key: "state",
-            label: "Estado",
-            render: (u) => states[u.state] || "—",
-          },
+          { key: "state", label: "Estado", render: (u) => states[u.state] },
           {
             key: "last_login",
             label: "Último login",
@@ -206,31 +185,10 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
                 : "—",
           },
           {
-            key: "mobile",
-            label: "Dispositivo móvil",
-            render: (u) => (
-              <Stack spacing={1}>
-                <Chip
-                  size="small"
-                  label={u.device_id ? "Registrado" : "Sin registrar"}
-                  color={u.device_id ? "success" : "warning"}
-                />
-                {u.unique_id && (
-                  <Typography
-                    variant="caption"
-                    sx={{ fontFamily: "monospace" }}
-                  >
-                    {u.unique_id.replace(/^android-/, "")}
-                  </Typography>
-                )}
-              </Stack>
-            ),
-          },
-          {
             key: "actions",
             label: "Acciones",
             render: (u) => (
-              <Stack direction="row" sx={{ flexWrap: "wrap", minWidth: 180 }}>
+              <Stack direction="row" sx={{ flexWrap: "wrap", minWidth: 200 }}>
                 <Button onClick={() => open("detail", u)}>Ver detalle</Button>
                 <Button onClick={() => open("edit", u)}>Editar</Button>
                 <Button
@@ -240,10 +198,16 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
                   Mover
                 </Button>
                 <Button
-                  disabled={Boolean(u.device_id) || u.state === "suspended"}
-                  onClick={() => open("register", u)}
+                  disabled={u.is_owner || u.role === "SUPER_ADMIN"}
+                  onClick={() => open("disable", u)}
                 >
-                  Registrar móvil
+                  {u.state === "suspended" ? "Reactivar" : "Deshabilitar"}
+                </Button>
+                <Button
+                  disabled={u.role === "SUPER_ADMIN"}
+                  onClick={() => open("reset", u)}
+                >
+                  Resetear contraseña
                 </Button>
               </Stack>
             ),
@@ -254,30 +218,29 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
         kind="user"
         entity={action?.type === "move" ? action.user : null}
         onClose={() => setAction(null)}
-        onMoved={refreshed}
+        onMoved={() => setVersion((v) => v + 1)}
       />
       <Modal
         open={Boolean(action && action.type !== "move")}
         onClose={busy ? undefined : () => setAction(null)}
         title={
-          action?.type === "register"
-            ? "Registrar móvil"
-            : action?.type === "edit"
-              ? "Editar usuario"
-              : "Detalle del usuario"
+          {
+            edit: "Editar usuario",
+            detail: "Detalle del usuario",
+            disable: "Cambiar acceso",
+            reset: "Resetear contraseña",
+          }[action?.type] || ""
         }
         actions={
           <>
             <Button disabled={busy} onClick={() => setAction(null)}>
-              {action?.type === "detail" ? "Cerrar" : "Cancelar"}
+              Cancelar
             </Button>
             {action?.type !== "detail" && (
               <Button
                 variant="contained"
                 disabled={
                   busy ||
-                  (action?.type === "register" &&
-                    !/^[a-fA-F0-9]{16}$/.test(form.androidId || "")) ||
                   (action?.type === "edit" &&
                     (!form.name?.trim() ||
                       !/^\S+@\S+\.\S+$/.test(form.email || "") ||
@@ -285,99 +248,93 @@ export default function ConsolidatedUsers({ tenants, onChanged }) {
                 }
                 onClick={save}
               >
-                {action?.type === "register" ? "Registrar" : "Guardar"}
+                Confirmar
               </Button>
             )}
           </>
         }
       >
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          {modalError && <Alert severity="error">{modalError}</Alert>}
-          {action?.type === "detail" ? (
+        <Stack spacing={2}>
+          {error && <Alert severity="error">{error}</Alert>}
+          {action?.type === "edit" ? (
             <>
-              {["name", "email", "tenant_name", "role", "state"].map(
-                (field) => (
-                  <Typography key={field}>
-                    {
-                      {
-                        name: "Nombre",
-                        email: "Email",
-                        tenant_name: "Empresa",
-                        role: "Rol",
-                        state: "Estado",
-                      }[field]
-                    }
-                    :{" "}
-                    {field === "role"
-                      ? roles[action.user[field]]
-                      : field === "state"
-                        ? states[action.user[field]]
-                        : action.user[field]}
-                  </Typography>
-                ),
-              )}
-              <Typography>
-                Celular: {action.user.unique_id || "Sin registrar"}
-              </Typography>
-            </>
-          ) : action?.type === "register" ? (
-            <>
-              <Typography>{action.user.name}</Typography>
-              <TextField
-                label="Android ID"
-                value={form.androidId || ""}
-                onChange={(e) =>
-                  setForm((current) => ({
-                    ...current,
-                    androidId: e.target.value,
-                  }))
-                }
-                inputProps={{ maxLength: 16 }}
-              />
-            </>
-          ) : (
-            <>
-              {[
-                ["name", "Nombre"],
-                ["email", "Email"],
-                ["phone", "Teléfono"],
-              ].map(([field, label]) => (
+              {["name", "email", "phone"].map((k) => (
                 <TextField
-                  key={field}
-                  label={label}
-                  value={form[field] || ""}
+                  key={k}
+                  label={
+                    { name: "Nombre", email: "Email", phone: "Teléfono" }[k]
+                  }
+                  value={form[k] || ""}
                   onChange={(e) =>
-                    setForm((current) => ({
-                      ...current,
-                      [field]: e.target.value,
-                    }))
+                    setForm((v) => ({ ...v, [k]: e.target.value }))
                   }
                 />
               ))}
-              {!action?.user.is_owner &&
-                action?.user.role !== "SUPER_ADMIN" && (
-                  <TextField
-                    select
-                    label="Rol"
-                    value={form.role || "VIEWER"}
-                    onChange={(e) =>
-                      setForm((current) => ({
-                        ...current,
-                        role: e.target.value,
-                      }))
-                    }
-                  >
-                    {Object.entries(roles)
-                      .filter(([value]) => value !== "SUPER_ADMIN")
-                      .map(([value, label]) => (
-                        <MenuItem key={value} value={value}>
-                          {label}
-                        </MenuItem>
-                      ))}
-                  </TextField>
-                )}
+              {!action.user.is_owner && action.user.role !== "SUPER_ADMIN" && (
+                <TextField
+                  select
+                  label="Rol"
+                  value={form.role || "VIEWER"}
+                  onChange={(e) =>
+                    setForm((v) => ({ ...v, role: e.target.value }))
+                  }
+                >
+                  {Object.entries(roles)
+                    .filter(([k]) => k !== "SUPER_ADMIN")
+                    .map(([k, v]) => (
+                      <MenuItem key={k} value={k}>
+                        {v}
+                      </MenuItem>
+                    ))}
+                </TextField>
+              )}
             </>
+          ) : action?.type === "detail" ? (
+            <>
+              {["name", "email", "tenant_name"].map((k) => (
+                <Typography key={k}>{action.user[k]}</Typography>
+              ))}
+              <Typography>
+                {roles[action.user.role]} · {states[action.user.state]}
+              </Typography>
+            </>
+          ) : (
+            <Alert severity="warning">
+              {action?.type === "reset"
+                ? "Se generará una contraseña temporal y se cerrarán las sesiones anteriores. El usuario deberá cambiarla al entrar."
+                : "Se cambiará el acceso de este cliente."}
+            </Alert>
           )}
+        </Stack>
+      </Modal>
+      <Modal
+        open={Boolean(secret)}
+        onClose={() => setSecret(null)}
+        title="Contraseña temporal"
+        actions={<Button onClick={() => setSecret(null)}>Cerrar</Button>}
+      >
+        <Stack spacing={2}>
+          <Typography>{secret?.email}</Typography>
+          <TextField
+            label="Contraseña temporal"
+            value={secret?.temporaryPassword || ""}
+            slotProps={{ input: { readOnly: true } }}
+          />
+          <Button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(secret.temporaryPassword);
+                toast("Contraseña copiada");
+              } catch {
+                toast("No se pudo copiar", "error");
+              }
+            }}
+          >
+            Copiar
+          </Button>
+          <Typography>
+            Se muestra una sola vez. Al entrar, el usuario deberá cambiarla.
+          </Typography>
         </Stack>
       </Modal>
     </Stack>
