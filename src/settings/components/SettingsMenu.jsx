@@ -7,8 +7,12 @@ import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import WhatsApp from "@mui/icons-material/WhatsApp";
 import useCurrentRole from "../../common/auth/useCurrentRole";
 import SectionMenu from "../../common/components/v2/SectionMenu";
+import { useSelector } from "react-redux";
 export default function SettingsMenu() {
   const { isAdmin, isSuperAdmin, role, can } = useCurrentRole();
+  const support = useSelector(
+    (s) => s.session.user?.attributes?.audit_support === true,
+  );
   const items = [
     { title: "Mi Cuenta", link: "/settings/account", icon: PersonOutline },
   ];
@@ -63,6 +67,12 @@ export default function SettingsMenu() {
       title: "Dispositivos",
       link: "/settings/devices",
       icon: DirectionsCarOutlined,
+    });
+  if (support && !isAdmin)
+    items.push({
+      title: "Auditoría",
+      link: "/settings/audit",
+      icon: HistoryOutlined,
     });
   return <SectionMenu items={items} />;
 }

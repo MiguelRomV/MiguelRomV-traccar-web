@@ -201,6 +201,10 @@ export function createBff({ pool, config, request = fetch }) {
         throw failure(503, "auth_check_failed");
       }
       if (!response.ok) {
+        await config.auditEvent?.(req, "auth.login.failed", {
+          result: "fallo",
+          error: "Credenciales rechazadas",
+        });
         res.status(response.status);
         const challenge = response.headers.get("www-authenticate");
         if (challenge) res.set("WWW-Authenticate", challenge);
@@ -210,7 +214,11 @@ export function createBff({ pool, config, request = fetch }) {
         cookie = sessionCookie(response.headers);
       if (!cookie || !Number.isSafeInteger(user?.id) || user.disabled)
         throw failure(503, "invalid_upstream_session");
-      if (config.tenantAccess) await config.tenantAccess.resolve(user);
+      if (config.tenantAccess)
+        req.tenantContext = await config.tenantAccess.resolve(user);
+      req.user = user;
+      req.auditSessionId = hash(cookie).slice(0, 32);
+      await config.auditEvent?.(req, "auth.login.success", { userId: user.id });
       const epoch = await epochFor(user.id);
       await bind(hash(cookie), user.id, epoch);
       const { maxAge: _maxAge, ...loginCookieOptions } = cookieOptions(config);
@@ -225,14 +233,21 @@ export function createBff({ pool, config, request = fetch }) {
     }
     const session = await userFromSession(req);
     if (!session) throw failure(401, "no_session");
-    if (config.tenantAccess) await config.tenantAccess.resolve(session.user);
+    req.user = session.user;
+    req.auditSessionId = session.key.slice(0, 32);
+    if (config.tenantAccess)
+      req.tenantContext = await config.tenantAccess.resolve(session.user);
     const epoch = await epochFor(session.user.id),
       grant = await grantFor(session.key, session.user.id);
     // Bootstrap pre-BFF sessions only before the user's first revocation.
     // An old or unknown session cannot mint the current epoch after revocation.
-    if (!grant && epoch === "0")
+    if (!grant && epoch === "0") {
+      await config.auditEvent?.(req, "auth.login.success", {
+        userId: session.user.id,
+        after: { method: "session_bootstrap" },
+      });
       await bind(session.key, session.user.id, epoch);
-    else if (String(grant?.epoch) !== epoch)
+    } else if (String(grant?.epoch) !== epoch)
       throw failure(401, "session_revoked");
     if (
       req.cookies.vigilateh_epoch != null &&
@@ -328,6 +343,7 @@ export function createBff({ pool, config, request = fetch }) {
         return res.json({ success: true, epoch, sockets_closed: closed });
       }
       if (req.path === "/api/session" && req.method === "DELETE") {
+        await config.auditEvent?.(req, "auth.logout", { userId: req.user.id });
         await pool.query("DELETE FROM tc_bff_sessions WHERE session_hash=$1", [
           req.bffKey,
         ]);
@@ -335,8 +351,35 @@ export function createBff({ pool, config, request = fetch }) {
         closeSockets(req.user.id);
         res.clearCookie("vigilateh_epoch", cookieOptions(config));
       }
+      if (
+        req.method === "GET" &&
+        req.path.startsWith("/api/reports/") &&
+        /csv|pdf|spreadsheet|excel|octet-stream/i.test(req.headers.accept || "")
+      )
+        await config.auditEvent?.(req, "data.export", {
+          entityType: "report",
+          entityId: req.path,
+          after: {
+            path: req.path,
+            contentType: req.headers.accept,
+            phase: "authorized_before_transfer",
+          },
+        });
       next();
     } catch (error) {
+      if (error.status === 403 && config.auditEvent) {
+        try {
+          await config.auditEvent(req, "auth.access.denied", {
+            result: "denegado",
+            error: "Solicitud rechazada por control de acceso",
+            after: { path: req.path, method: req.method },
+          });
+        } catch {
+          config.onServiceWarning?.(
+            "Denied request audit unavailable; request remains blocked.",
+          );
+        }
+      }
       sendError(res, error);
     }
   };

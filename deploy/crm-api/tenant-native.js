@@ -18,6 +18,8 @@ export function tenantNativeGuard({
         return next();
       const match = /^\/api\/(users|devices|groups)(?:\/(\d+))?$/.exec(path);
       const body = req.body || {};
+      if (match?.[1] === "users" && req.method === "DELETE")
+        throw failure(403, "use_user_soft_delete");
       if (
         match?.[1] === "devices" &&
         ["POST", "PUT"].includes(req.method) &&
@@ -68,9 +70,15 @@ export function tenantNativeGuard({
           "vigilatehGeofenceEdit",
           "vigilatehDeleted",
           "deleted",
+          "audit_support",
           "vigilatehSuspended",
           "vigilatehDisabledBeforeSuspension",
         ]) {
+          if (field === "audit_support") {
+            if ((updated[field] === true) !== (attrs[field] === true))
+              throw failure(403, "protected_user_attribute");
+            continue;
+          }
           if (!isDeepStrictEqual(updated[field], attrs[field]))
             throw failure(403, "protected_user_attribute");
         }

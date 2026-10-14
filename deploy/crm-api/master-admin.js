@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
 
 const id = (v) => {
@@ -15,45 +16,6 @@ export function registerMasterAdmin(
   app,
   { pool, access, authenticate, traccar, service, transaction, invalidateUser },
 ) {
-  const audit = async (req, res) => {
-    const superAdmin = req.tenantContext.isSuperAdmin;
-    const tid = superAdmin
-      ? req.query.tenantId
-        ? id(req.query.tenantId)
-        : null
-      : req.tenantContext.tenantId;
-    const actor = req.query.actorId ? id(req.query.actorId) : null;
-    const action = String(req.query.action || "");
-    const from = req.query.from || null,
-      to = req.query.to || null;
-    if (
-      action.length > 80 ||
-      [from, to].some(
-        (d) =>
-          d &&
-          (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isFinite(Date.parse(d))),
-      )
-    )
-      throw failure(400, "invalid_filter");
-    const offset = Number(req.query.offset || 0);
-    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000)
-      throw failure(400, "invalid_offset");
-    const rows = (
-      await pool.query(
-        `SELECT a.id,a.action,a.entity_type,a.entity_id,a.from_tenant,a.to_tenant,a.performed_at,a.performed_by,f.name AS from_name,t.name AS to_name,u.name AS performed_by_name,count(*) OVER()::int AS total FROM tc_audit_log a LEFT JOIN tc_tenants f ON f.id=a.from_tenant LEFT JOIN tc_tenants t ON t.id=a.to_tenant LEFT JOIN tc_users u ON u.id=a.performed_by WHERE ($1::int IS NULL OR a.from_tenant=$1 OR a.to_tenant=$1) AND ($2::int IS NULL OR a.performed_by=$2) AND ($3='' OR a.action=$3) AND ($4::date IS NULL OR a.performed_at >= $4::date) AND ($5::date IS NULL OR a.performed_at < $5::date+interval '1 day') ORDER BY a.performed_at DESC,a.id DESC LIMIT 100 OFFSET $6`,
-        [tid, actor, action, from, to, offset],
-      )
-    ).rows;
-    res.set("Cache-Control", "no-store").json({
-      items: rows.map(({ total, ...row }) => {
-        void total;
-        return row;
-      }),
-      total: rows[0]?.total || 0,
-    });
-  };
-  app.get("/api/super/audit", authenticate, access.requireSuperAdmin, audit);
-  app.get("/api/admin/audit", authenticate, access.requireTenantAdmin, audit);
   app.post(
     "/api/super/users/:id/reset-password",
     authenticate,
@@ -74,6 +36,15 @@ export function registerMasterAdmin(
           throw failure(400, "protected_user_cannot_reset");
         const password =
           "A7" + randomBytes(12).toString("base64url").slice(0, 10);
+        await writeAuditEvent(
+          conn,
+          requestAudit(req, "auth.password.reset", {
+            tenantId: member.tenantId,
+            userId: uid,
+            after: { force_password_change: true },
+            reason: req.body.reason || "Restablecimiento por administrador",
+          }),
+        );
         await traccar(
           "/api/users/" + uid,
           service(req),
@@ -86,10 +57,6 @@ export function registerMasterAdmin(
         await conn.query(
           "INSERT INTO tc_session_revocations(user_id,epoch,revoked_at) VALUES($1,1,NOW()) ON CONFLICT(user_id) DO UPDATE SET epoch=tc_session_revocations.epoch+1,revoked_at=NOW()",
           [uid],
-        );
-        await conn.query(
-          "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by) VALUES('password_reset','user',$1,$2,$2,$3)",
-          [uid, member.tenantId, req.user.id],
         );
         return { email: user.email, temporaryPassword: password };
       });
@@ -245,15 +212,31 @@ export function registerMasterAdmin(
         ).rowCount
       )
         throw failure(400, "target_tenant_unavailable");
-      const invoice = (
-        await pool.query(
-          "INSERT INTO tc_tenant_invoices(tenant_id,amount,description,due_date,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *",
-          [tid, amount, description, due, req.user.id],
-        )
-      ).rows[0];
-      await access.audit(req, "tenant_invoice_created", {
-        tenantId: tid,
-        invoiceId: invoice.id,
+      const invoice = await transaction(async (conn) => {
+        const created = (
+          await conn.query(
+            "INSERT INTO tc_tenant_invoices(tenant_id,amount,description,due_date,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *",
+            [tid, amount, description, due, req.user.id],
+          )
+        ).rows[0];
+        await access.audit(
+          req,
+          "tenant_invoice_created",
+          {
+            tenantId: tid,
+            invoiceId: created.id,
+            after: {
+              amount,
+              folio: req.body.folio || null,
+              description,
+              dueDate: due,
+            },
+            entityType: "invoice",
+            entityId: created.id,
+          },
+          conn,
+        );
+        return created;
       });
       res.status(201).json({ invoice });
     },
@@ -263,16 +246,31 @@ export function registerMasterAdmin(
     authenticate,
     access.requireSuperAdmin,
     async (req, res) => {
-      const row = (
-        await pool.query(
-          "UPDATE tc_tenant_invoices SET status='paid',paid_at=NOW() WHERE id=$1 AND status='pending' RETURNING id,tenant_id",
-          [id(req.params.id)],
-        )
-      ).rows[0];
-      if (!row) throw failure(404, "invoice_not_found");
-      await access.audit(req, "tenant_invoice_paid", {
-        tenantId: row.tenant_id,
-        invoiceId: row.id,
+      await transaction(async (conn) => {
+        const row = (
+          await conn.query(
+            "UPDATE tc_tenant_invoices SET status='paid',paid_at=NOW() WHERE id=$1 AND status='pending' RETURNING id,tenant_id,amount",
+            [id(req.params.id)],
+          )
+        ).rows[0];
+        if (!row) throw failure(404, "invoice_not_found");
+        await access.audit(
+          req,
+          "tenant_invoice_paid",
+          {
+            tenantId: row.tenant_id,
+            invoiceId: row.id,
+            entityType: "invoice",
+            entityId: row.id,
+            before: { status: "pending" },
+            after: {
+              status: "paid",
+              amount: row.amount,
+              folio: req.body.folio || null,
+            },
+          },
+          conn,
+        );
       });
       res.json({ ok: true });
     },

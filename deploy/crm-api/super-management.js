@@ -1,4 +1,5 @@
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
+import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 
 const id = (value) => {
   const n = Number(value);
@@ -38,13 +39,13 @@ export function registerSuperManagement(
     const result = await pool.query(
       `SELECT x.*,count(*) OVER()::int AS total FROM (
       SELECT u.id,u.name,u.email,u.phone,m.tenant_id,t.name AS tenant_name,t.owner_user_id=u.id AS is_owner,
+       (u.administrator AND m.user_id IS NULL AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true') AS is_internal,
        CASE WHEN COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin'='true' THEN 'SUPER_ADMIN' ELSE COALESCE(m.role,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'tenant_role',CASE WHEN u.administrator THEN 'ADMIN' ELSE 'VIEWER' END) END AS role,
        CASE WHEN u.disabled OR t.status<>'active' THEN 'suspended' WHEN COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'force_password_change'='true' THEN 'pending' ELSE 'active' END AS state,
        (SELECT max(created_at) FROM tc_login_audit WHERE user_id=u.id AND success) AS last_login
       FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id LEFT JOIN tc_tenants t ON t.id=m.tenant_id
       WHERE NOT COALESCE((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'vigilatehDeleted')::boolean,false)
        AND NOT COALESCE((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'deleted')::boolean,false)
-       AND (m.user_id IS NOT NULL OR NOT u.administrator OR COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin'='true')
     ) x WHERE (name ILIKE $1 OR email ILIKE $1) AND ($2::int IS NULL OR tenant_id=$2) AND ($3='' OR role=$3) AND ($4='' OR state=$4) ORDER BY name,id LIMIT 20 OFFSET $5`,
       ["%" + search + "%", tenant, role, state, offset],
     );
@@ -67,7 +68,7 @@ export function registerSuperManagement(
         await conn.query("SELECT pg_advisory_xact_lock(74004,$1)", [uid]);
         const row = (
           await conn.query(
-            "SELECT u.id,u.attributes,m.tenant_id,EXISTS(SELECT 1 FROM tc_tenants WHERE owner_user_id=u.id) AS is_owner FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id WHERE u.id=$1",
+            "SELECT u.id,u.attributes,u.administrator,m.tenant_id,EXISTS(SELECT 1 FROM tc_tenants WHERE owner_user_id=u.id) AS is_owner FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id WHERE u.id=$1",
             [uid],
           )
         ).rows[0];
@@ -75,6 +76,7 @@ export function registerSuperManagement(
         if (
           uid === req.user.id ||
           row.is_owner ||
+          (row.administrator && !row.tenant_id) ||
           parseAttributes(row.attributes).is_super_admin === true
         )
           throw failure(400, "protected_user_cannot_delete");
@@ -131,9 +133,14 @@ export function registerSuperManagement(
           "INSERT INTO tc_session_revocations(user_id,epoch,revoked_at) VALUES($1,1,NOW()) ON CONFLICT(user_id) DO UPDATE SET epoch=tc_session_revocations.epoch+1,revoked_at=NOW()",
           [uid],
         );
-        await conn.query(
-          "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES('user.delete','user',$1,$2,$2,$3,$4)",
-          [uid, row.tenant_id, req.user.id, { devicesPreserved: true }],
+        await writeAuditEvent(
+          conn,
+          requestAudit(req, "user.delete", {
+            tenantId: row.tenant_id,
+            userId: uid,
+            before: { disabled: original.disabled },
+            after: { deleted: true, disabled: true, devicesPreserved: true },
+          }),
         );
       });
       undo.length = 0;
@@ -426,19 +433,17 @@ export function registerSuperManagement(
           updated.push(device);
         }
         affected.add(target.owner_user_id);
-        await conn.query(
-          "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$5,$6,$7)",
-          [
-            "move_" + type,
-            type,
+        await writeAuditEvent(
+          conn,
+          requestAudit(req, type + ".move", {
+            entityType: type,
             entityId,
-            sourceId,
-            targetId,
-            req.user.id,
-            {
-              deviceIds,
-            },
-          ],
+            tenantId: targetId,
+            fromTenantId: sourceId,
+            toTenantId: targetId,
+            before: { tenantId: sourceId },
+            after: { tenantId: targetId, deviceIds },
+          }),
         );
         for (const row of (
           await conn.query(

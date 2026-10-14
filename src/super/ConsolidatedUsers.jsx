@@ -16,6 +16,7 @@ import Modal from "../common/components/v2/Modal";
 import { useToast } from "../common/components/v2/Toast";
 import { api } from "../settings/v2/api";
 import TenantMoveModal from "./TenantMoveModal";
+import AuditHistoryLink from "./AuditHistoryLink";
 const roles = {
     SUPER_ADMIN: "Súper Admin",
     ADMIN: "Admin",
@@ -201,21 +202,30 @@ export default function ConsolidatedUsers({ tenants }) {
             render: (u) => (
               <Stack direction="row" sx={{ flexWrap: "wrap", minWidth: 200 }}>
                 <Button onClick={() => open("detail", u)}>Ver detalle</Button>
-                <Button onClick={() => open("edit", u)}>Editar</Button>
                 <Button
-                  disabled={u.is_owner || u.role === "SUPER_ADMIN"}
+                  disabled={u.is_internal}
+                  onClick={() => open("edit", u)}
+                >
+                  Editar
+                </Button>
+                <Button
+                  disabled={
+                    u.is_internal || u.is_owner || u.role === "SUPER_ADMIN"
+                  }
                   onClick={() => open("move", u)}
                 >
                   Mover
                 </Button>
                 <Button
-                  disabled={u.is_owner || u.role === "SUPER_ADMIN"}
+                  disabled={
+                    u.is_internal || u.is_owner || u.role === "SUPER_ADMIN"
+                  }
                   onClick={() => open("disable", u)}
                 >
                   {u.state === "suspended" ? "Reactivar" : "Deshabilitar"}
                 </Button>
                 <Button
-                  disabled={u.role === "SUPER_ADMIN"}
+                  disabled={u.is_internal || u.role === "SUPER_ADMIN"}
                   onClick={() => open("reset", u)}
                 >
                   Resetear contraseña
@@ -231,7 +241,9 @@ export default function ConsolidatedUsers({ tenants }) {
                     <IconButton
                       color="error"
                       aria-label={`Eliminar ${u.name}`}
-                      disabled={u.is_owner || u.role === "SUPER_ADMIN"}
+                      disabled={
+                        u.is_internal || u.is_owner || u.role === "SUPER_ADMIN"
+                      }
                       onClick={() => open("delete", u)}
                     >
                       <DeleteOutline />
@@ -258,6 +270,7 @@ export default function ConsolidatedUsers({ tenants }) {
             detail: "Detalle del usuario",
             disable: "Cambiar acceso",
             reset: "Resetear contraseña",
+            delete: "Eliminar usuario",
           }[action?.type] || ""
         }
         actions={
@@ -321,6 +334,7 @@ export default function ConsolidatedUsers({ tenants }) {
             </>
           ) : action?.type === "detail" ? (
             <>
+              <AuditHistoryLink type="user" id={action.user.id} />
               {["name", "email", "tenant_name"].map((k) => (
                 <Typography key={k}>{action.user[k]}</Typography>
               ))}

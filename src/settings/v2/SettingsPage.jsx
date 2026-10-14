@@ -4,7 +4,7 @@ import SectionLayout from "../../common/components/v2/SectionLayout";
 import PageHeader from "../../common/components/v2/PageHeader";
 import SettingsMenu from "../components/SettingsMenu";
 import ConsolidatedUsers from "../../super/ConsolidatedUsers";
-import AuditTable from "../../super/AuditTable";
+import AuditTable from "../../super/AuditEvents";
 import CompanyPage from "./CompanyPage";
 import CompanyBilling from "../../super/CompanyBilling";
 import { api } from "./api";

@@ -1,14 +1,231 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt, randomUUID, createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import process from "node:process";
 import { Pool } from "pg";
 import { createApp } from "./api.js";
 import { parseAttributes } from "./tenant.js";
+import { writeAuditEvent } from "./audit-writer.js";
+import { verifyChain } from "./audit-routes.js";
 
 const enabled = Boolean(
   process.env.TEST_TENANT_DATABASE_URL && process.env.TEST_TENANT_ADMIN_URL,
+);
+test(
+  "Audit v2: concurrent chain, append-only RLS, masked export and preflight failure blocks mutation",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture(),
+      access = f.app.locals.tenantAccess,
+      ctx = await access.resolve(f.superTenant.owner);
+    try {
+      await access.run(ctx, () =>
+        Promise.all(
+          Array.from({ length: 15 }, (_, i) =>
+            writeAuditEvent(access.pool, {
+              action: "user.edit",
+              actor_id: f.superTenant.owner.id,
+              actor_name: "QA",
+              actor_role: "SUPER_ADMIN",
+              actor_type: "usuario",
+              tenant_id: f.a.id,
+              entity_type: "user",
+              entity_id: String(f.a.client.id),
+              after: {
+                email: "client@example.invalid",
+                phone: "+525550100100",
+                password: "DO-NOT-STORE",
+                i,
+              },
+            }),
+          ),
+        ),
+      );
+      const integrity = await access.run(ctx, () => verifyChain(access.pool));
+      assert.equal(integrity.broken, 0);
+      assert.equal(
+        (
+          await f.call(
+            f.superTenant.owner.id,
+            `/api/admin/users/${f.a.client.id}`,
+            "PUT",
+            {
+              name: "QA scoped edit",
+              email: f.a.client.email,
+              phone: f.a.client.phone,
+            },
+          )
+        ).status,
+        200,
+      );
+      const principalView = await access.run(
+        { tenantId: f.superTenant.id, isSuperAdmin: false },
+        () =>
+          access.pool.query(
+            "SELECT id FROM tc_audit_events WHERE entity_id=$1 AND action IN('audit.intent','user.edit')",
+            [String(f.a.client.id)],
+          ),
+      );
+      assert.equal(principalView.rowCount, 0);
+      const zoned = await access.pool.connect(ctx);
+      try {
+        await zoned.query("BEGIN");
+        await zoned.query("SET LOCAL TIME ZONE 'America/Mexico_City'");
+        await writeAuditEvent(zoned, {
+          action: "user.edit",
+          actor_id: f.superTenant.owner.id,
+          actor_name: "QA",
+          actor_role: "SUPER_ADMIN",
+          actor_type: "usuario",
+          tenant_id: f.a.id,
+          entity_type: "user",
+          entity_id: String(f.a.client.id),
+          after: { email: "client@example.invalid" },
+        });
+        await zoned.query("COMMIT");
+      } finally {
+        zoned.release();
+      }
+      assert.equal(
+        (await access.run(ctx, () => verifyChain(access.pool))).broken,
+        0,
+      );
+      const list = await (
+        await f.call(f.a.owner.id, "/api/admin/audit?limit=25")
+      ).json();
+      assert(list.items.length > 0);
+      assert(list.items.every((e) => e.tenant_id === f.a.id));
+      assert(
+        list.items.every((e) => !JSON.stringify(e).includes("DO-NOT-STORE")),
+      );
+      const row = list.items.find((e) => e.action === "user.edit");
+      assert(row.after.email.includes("***"));
+      assert.equal(
+        (await f.call(f.a.client.id, "/api/admin/audit")).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.client.id, "/api/users/" + f.a.client.id, "PUT", {
+            ...f.a.client,
+            attributes: { ...f.a.client.attributes, audit_support: true },
+          })
+        ).status,
+        403,
+      );
+      const financeId = await access.run(ctx, () =>
+        writeAuditEvent(access.pool, {
+          action: "invoice.create",
+          actor_id: f.superTenant.owner.id,
+          actor_name: "QA",
+          actor_role: "SUPER_ADMIN",
+          actor_type: "usuario",
+          tenant_id: f.a.id,
+          entity_type: "invoice",
+          entity_id: "qa",
+          after: { amount: 100, folio: "QA" },
+        }),
+      );
+      await f.db.query(
+        "UPDATE tc_users SET attributes=(COALESCE(NULLIF(attributes,''),'{}')::jsonb||'{\"audit_support\":true}'::jsonb)::text WHERE id=$1",
+        [f.a.client.id],
+      );
+      const supportList = await (
+        await f.call(f.a.client.id, "/api/admin/audit")
+      ).json();
+      assert(supportList.items.every((e) => e.category !== "finanzas"));
+      assert.equal(
+        (await f.call(f.a.client.id, "/api/admin/audit/" + financeId)).status,
+        404,
+      );
+      const supportExport = await (
+        await f.call(f.a.client.id, "/api/admin/audit/export", "POST", {
+          format: "csv",
+          filters: { category: "finanzas" },
+        })
+      ).json();
+      assert.equal(supportExport.items.length, 0);
+      assert.equal(
+        (await f.call(f.b.owner.id, "/api/admin/audit/" + row.id)).status,
+        404,
+      );
+      const exported = await (
+        await f.call(f.a.owner.id, "/api/admin/audit/export", "POST", {
+          format: "csv",
+          filters: { action: "user.edit" },
+        })
+      ).json();
+      assert(exported.csv.includes("reportId"));
+      assert(exported.items.every((e) => e.action === "user.edit"));
+      assert.equal(exported.meta.sha256.length, 64);
+      assert(exported.csv.startsWith('"# '));
+      assert.equal(
+        createHash("sha256")
+          .update(exported.csv.slice(exported.csv.indexOf("\r\n") + 2))
+          .digest("hex"),
+        exported.meta.sha256,
+      );
+      await access.run(ctx, async () => {
+        await assert.rejects(
+          access.pool.query(
+            "UPDATE tc_audit_events SET actor_name='tamper' WHERE id=$1",
+            [row.id],
+          ),
+        );
+        await assert.rejects(
+          access.pool.query("DELETE FROM tc_audit_events WHERE id=$1", [
+            row.id,
+          ]),
+        );
+        await assert.rejects(access.pool.query("TRUNCATE tc_audit_events"));
+      });
+      await f.db.query(
+        "UPDATE tc_audit_events SET actor_name='operator corruption simulation' WHERE id=$1",
+        [row.id],
+      );
+      assert(
+        (await access.run(ctx, () => verifyChain(access.pool))).broken > 0,
+      );
+      await f.db.query(
+        "UPDATE tc_audit_events SET actor_name='QA' WHERE id=$1",
+        [row.id],
+      );
+      assert.equal(
+        (await access.run(ctx, () => verifyChain(access.pool))).broken,
+        0,
+      );
+      await f.db.query(
+        `CREATE OR REPLACE FUNCTION qa_audit_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.actor_id=${f.superTenant.owner.id} THEN RAISE EXCEPTION 'qa_audit_failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER qa_audit_fault BEFORE INSERT ON tc_audit_events FOR EACH ROW EXECUTE FUNCTION qa_audit_fault()`,
+      );
+      const count = f.writes.length;
+      assert.equal(
+        (
+          await f.call(
+            f.superTenant.owner.id,
+            `/api/super/users/${f.a.client.id}`,
+            "DELETE",
+            { confirmation: "ELIMINAR" },
+          )
+        ).status,
+        503,
+      );
+      assert.equal(f.writes.length, count);
+      assert.equal(
+        (
+          await f.db.query("SELECT disabled FROM tc_users WHERE id=$1", [
+            f.a.client.id,
+          ])
+        ).rows[0].disabled,
+        false,
+      );
+    } finally {
+      await f.db.query(
+        "DROP TRIGGER IF EXISTS qa_audit_fault ON tc_audit_events; DROP FUNCTION IF EXISTS qa_audit_fault()",
+      );
+      await f.close();
+    }
+  },
 );
 test(
   "Global devices includes other tenants and orphan GPS without map session permissions",
@@ -63,7 +280,16 @@ test(
     try {
       const uid = f.superTenant.owner.id,
         target = f.a.client.id;
-      const list = await (await f.call(uid, "/api/super/users")).json();
+      assert.equal(
+        (await f.call(uid, `/api/users/${target}`, "DELETE")).status,
+        403,
+      );
+      const list = await (
+        await f.call(
+          uid,
+          "/api/super/users?search=" + encodeURIComponent(f.marker),
+        )
+      ).json();
       assert(list.items.some((u) => u.id === f.a.client.id));
       assert(list.items.some((u) => u.id === f.b.client.id));
       assert.equal(
@@ -152,7 +378,13 @@ async function fixture() {
     max: 15,
   });
   const marker = "tenant-http-qa-" + randomUUID();
-  let serial = randomInt(50000, 90000);
+  await db.query(
+    "CREATE SEQUENCE IF NOT EXISTS qa_fixture_blocks START 150000",
+  );
+  let serial =
+    Number(
+      (await db.query("SELECT nextval('qa_fixture_blocks') AS id")).rows[0].id,
+    ) * 200;
   const nextId = () => ++serial;
   const created = {
     users: new Set(),
@@ -446,16 +678,26 @@ async function fixture() {
     const uids = [...created.users],
       dids = [...created.devices],
       gids = [...created.groups];
+    const cleanup = await db.connect();
+    await cleanup.query("SET session_replication_role=replica");
     try {
       for (const row of (
-        await db.query(
+        await cleanup.query(
           "SELECT id FROM tc_tenants WHERE name LIKE $1 OR owner_user_id=ANY($2::int[])",
           [marker + "%", uids],
         )
       ).rows)
         created.tenants.add(row.id);
       const tids = [...created.tenants];
-      await db.query(
+      await cleanup.query(
+        "DELETE FROM tc_tenant_members WHERE user_id=ANY($1::int[]) OR tenant_id=ANY($2::int[])",
+        [uids, tids],
+      );
+      await cleanup.query(
+        "DELETE FROM tc_audit_events WHERE tenant_id=ANY($1::int[]) OR source_tenant_id=ANY($1::int[]) OR target_tenant_id=ANY($1::int[]) OR actor_id=ANY($2::int[])",
+        [tids, uids],
+      );
+      await cleanup.query(
         "DELETE FROM tc_audit_log WHERE from_tenant=ANY($1::int[]) OR to_tenant=ANY($1::int[])",
         [tids],
       );
@@ -469,29 +711,41 @@ async function fixture() {
         "tc_mirror_tokens",
         "tc_tenant_audit",
       ])
-        await db.query(`DELETE FROM ${table} WHERE tenant_id=ANY($1::int[])`, [
-          tids,
-        ]);
-      await db.query("DELETE FROM tc_tenants WHERE id=ANY($1::int[])", [tids]);
-      await db.query(
+        await cleanup.query(
+          `DELETE FROM ${table} WHERE tenant_id=ANY($1::int[])`,
+          [tids],
+        );
+      await cleanup.query("DELETE FROM tc_tenants WHERE id=ANY($1::int[])", [
+        tids,
+      ]);
+      await cleanup.query(
         "DELETE FROM tc_user_user WHERE userid=ANY($1::int[]) OR manageduserid=ANY($1::int[])",
         [uids],
       );
-      await db.query(
+      await cleanup.query(
         "DELETE FROM tc_user_device WHERE userid=ANY($1::int[]) OR deviceid=ANY($2::int[])",
         [uids, dids],
       );
-      await db.query(
+      await cleanup.query(
         "DELETE FROM tc_user_group WHERE userid=ANY($1::int[]) OR groupid=ANY($2::int[])",
         [uids, gids],
       );
-      await db.query("DELETE FROM tc_devices WHERE id=ANY($1::int[])", [dids]);
-      await db.query("DELETE FROM tc_groups WHERE id=ANY($1::int[])", [gids]);
-      await db.query("DELETE FROM tc_users WHERE id=ANY($1::int[])", [uids]);
-      await db.query("DELETE FROM tc_billing_plans WHERE id=ANY($1::int[])", [
-        [...created.plans],
+      await cleanup.query("DELETE FROM tc_devices WHERE id=ANY($1::int[])", [
+        dids,
       ]);
+      await cleanup.query("DELETE FROM tc_groups WHERE id=ANY($1::int[])", [
+        gids,
+      ]);
+      await cleanup.query("DELETE FROM tc_users WHERE id=ANY($1::int[])", [
+        uids,
+      ]);
+      await cleanup.query(
+        "DELETE FROM tc_billing_plans WHERE id=ANY($1::int[])",
+        [[...created.plans]],
+      );
     } finally {
+      await cleanup.query("SET session_replication_role=origin");
+      cleanup.release();
       await Promise.all([raw.end(), db.end()]);
     }
   };
@@ -1421,10 +1675,10 @@ test(
       assert(
         audit.items.some(
           (x) =>
-            x.action === "move_device" &&
-            x.entity_id === a.device.id &&
-            x.from_tenant === a.id &&
-            x.to_tenant === b.id,
+            x.action === "device.move" &&
+            x.entity_id === String(a.device.id) &&
+            x.source_tenant_id === a.id &&
+            x.target_tenant_id === b.id,
         ),
       );
       assert.equal((await move()).status, 400);
@@ -1438,9 +1692,10 @@ test(
       );
       assert.equal(
         (
-          await f.raw.query("SELECT 1 FROM tc_audit_log WHERE entity_id=$1", [
-            a.device.id,
-          ])
+          await f.raw.query(
+            "SELECT 1 FROM tc_audit_events WHERE entity_id=$1",
+            [a.device.id],
+          )
         ).rowCount,
         0,
       );
@@ -1500,7 +1755,7 @@ test(
       assert.equal(
         (
           await f.db.query(
-            "SELECT 1 FROM tc_audit_log WHERE action='move_user' AND entity_id=$1",
+            "SELECT 1 FROM tc_audit_events WHERE action='user.move' AND entity_id=$1",
             [a.client.id],
           )
         ).rowCount,
@@ -1557,7 +1812,7 @@ test(
       assert.equal((await response.json()).fromTenantId, null);
       const audit = (
         await f.db.query(
-          "SELECT from_tenant,to_tenant FROM tc_audit_log WHERE entity_id=$1 AND action='move_device'",
+          "SELECT source_tenant_id AS from_tenant,target_tenant_id AS to_tenant FROM tc_audit_events WHERE entity_id=$1 AND action='device.move' AND result='exito' ORDER BY event_number DESC",
           [f.a.device.id],
         )
       ).rows[0];
@@ -1686,16 +1941,18 @@ test(
       ).json();
       assert(own.items.length);
       assert(
-        own.items.every((i) => i.from_tenant === a.id || i.to_tenant === a.id),
+        own.items.every(
+          (i) => i.source_tenant_id === a.id || i.target_tenant_id === a.id,
+        ),
       );
       const filtered = await (
         await f.call(
           superId,
-          `/api/super/audit?tenantId=${a.id}&action=password_reset`,
+          `/api/super/audit?tenantId=${a.id}&action=auth.password.reset&result=exito`,
         )
       ).json();
       assert.equal(filtered.items.length, 1);
-      assert.equal(filtered.items[0].entity_id, a.client.id);
+      assert.equal(filtered.items[0].entity_id, String(a.client.id));
       assert.equal(
         (
           await f.call(

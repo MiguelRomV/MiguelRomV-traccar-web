@@ -94,6 +94,9 @@ const App = () => {
     !isAdmin &&
     !["/", "/settings/account", "/help"].includes(pathname) &&
     !(
+      user.attributes?.audit_support === true && pathname === "/settings/audit"
+    ) &&
+    !(
       user.attributes?.tenant_role === "MANAGER" &&
       pathname === "/settings/devices"
     ) &&

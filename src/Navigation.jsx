@@ -72,6 +72,13 @@ const AdminRoute = ({ children }) => {
   const { isAdmin } = useCurrentRole();
   return isAdmin ? children : <Navigate to="/" replace />;
 };
+const AuditRoute = ({ children }) => {
+  const { isAdmin } = useCurrentRole();
+  const support = useSelector(
+    (s) => s.session.user?.attributes?.audit_support === true,
+  );
+  return isAdmin || support ? children : <Navigate to="/" replace />;
+};
 const LegacyVideoRedirect = () => {
   const location = useLocation();
   return (
@@ -244,6 +251,22 @@ const Navigation = () => {
 
           <Route path="settings">
             <Route
+              path="global-devices"
+              element={
+                <RoleRoute roles={[SUPER_ADMIN]}>
+                  <AppearanceDevicesPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="companies"
+              element={<Navigate to="/settings/tenants" replace />}
+            />
+            <Route
+              path="tenant/me"
+              element={<Navigate to="/settings/company" replace />}
+            />
+            <Route
               path="tenants"
               element={
                 <RoleRoute roles={[SUPER_ADMIN]}>
@@ -255,9 +278,13 @@ const Navigation = () => {
               path="billing"
               element={
                 <AdminRoute>
-                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                    <BillingPage />
-                  </SectionLayout>
+                  {user?.attributes?.is_super_admin ? (
+                    <SettingsPage section="billing" />
+                  ) : (
+                    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                      <BillingPage />
+                    </SectionLayout>
+                  )}
                 </AdminRoute>
               }
             />
@@ -310,9 +337,9 @@ const Navigation = () => {
             <Route
               path="audit"
               element={
-                <AdminRoute>
+                <AuditRoute>
                   <SettingsPage section="audit" />
-                </AdminRoute>
+                </AuditRoute>
               }
             />
             <Route

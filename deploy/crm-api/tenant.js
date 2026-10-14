@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 
 export const tenantFailure = (status, message) =>
   Object.assign(new Error(message), { status });
@@ -68,12 +69,14 @@ export function createTenantAccess(rawPool) {
     user.attributes = {
       ...user.attributes,
       ...attrs,
+      audit_support: attrs.audit_support === true,
       ...(row.tenant_id
         ? { tenant_id: row.tenant_id, tenant_role: row.role }
         : {}),
     };
     return {
       isSuperAdmin,
+      auditSupport: attrs.audit_support === true,
       passwordChangeRequired: attrs.force_password_change === true,
       tenantId: row.tenant_id,
       role: row.role,
@@ -186,33 +189,32 @@ export function createTenantAccess(rawPool) {
     );
     return users.filter((u) => ids.has(u.id));
   };
-  const audit = async (req, action, metadata = {}) => {
-    await scopedPool.query(
-      "INSERT INTO tc_tenant_audit(tenant_id,actor_user_id,action,metadata) VALUES($1,$2,$3,$4)",
-      [
-        metadata.tenantId || req.tenantContext?.tenantId || null,
-        req.user?.id || null,
-        action,
-        metadata,
-      ],
+  const audit = async (req, action, metadata = {}, conn = scopedPool) => {
+    const result = await writeAuditEvent(
+      conn,
+      requestAudit(req, action, {
+        before: req.auditBefore,
+        after: { ...metadata, changes: req.body },
+        ...metadata,
+      }),
     );
-    const tenant = metadata.tenantId || req.tenantContext?.tenantId || null;
-    const entityType = action.startsWith("device_")
-      ? "device"
-      : action.startsWith("tenant_")
-        ? "tenant"
-        : "user";
-    await scopedPool.query(
-      "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by,details) VALUES($1,$2,$3,$4,$4,$5,$6)",
-      [
-        action,
-        entityType,
-        metadata.deviceId || metadata.userId || tenant,
-        tenant,
-        req.user?.id || null,
-        metadata,
-      ],
-    );
+    if (
+      action === "user_edited" &&
+      req.body?.role &&
+      parseAttributes(req.auditBefore?.attributes).tenant_role !== req.body.role
+    )
+      await writeAuditEvent(
+        conn,
+        requestAudit(req, "user.role.change", {
+          ...metadata,
+          before: {
+            role:
+              parseAttributes(req.auditBefore?.attributes).tenant_role || null,
+          },
+          after: { role: req.body.role },
+        }),
+      );
+    return result;
   };
   return {
     current,

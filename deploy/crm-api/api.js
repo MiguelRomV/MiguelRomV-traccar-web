@@ -1,4 +1,7 @@
 import { createTenantAccess } from "./tenant.js";
+import { registerAuditRoutes } from "./audit-routes.js";
+import { writeAuditEvent, requestAudit } from "./audit-writer.js";
+import { auditHttp } from "./audit-http.js";
 import { registerDeviceManagementRoutes } from "./device-management.js";
 import { registerMasterAdmin } from "./master-admin.js";
 import { registerSuperManagement } from "./super-management.js";
@@ -79,6 +82,11 @@ export function createApp({ pool, config, request = fetch }) {
   }
   const app = express();
   app.locals.tenantAccess = tenantAccess;
+  if (tenantAccess)
+    config.auditEvent = (req, action, metadata = {}) =>
+      tenantAccess.run(req.tenantContext || { isSuperAdmin: true }, () =>
+        writeAuditEvent(pool, requestAudit(req, action, metadata)),
+      );
   const commandService = createCommandService({
     config,
     request,
@@ -284,6 +292,7 @@ export function createApp({ pool, config, request = fetch }) {
           .catch(next);
       });
     });
+    app.use(auditHttp({ pool, onWarning: config.onServiceWarning }));
     registerTenantRoutes(app, {
       pool,
       access: tenantAccess,
@@ -294,6 +303,7 @@ export function createApp({ pool, config, request = fetch }) {
       config,
       invalidateUser: bff?.invalidateUser,
     });
+    registerAuditRoutes(app, { pool, access: tenantAccess, authenticate });
     registerTenantWhatsappRoutes(app, {
       pool,
       config,
@@ -833,6 +843,13 @@ export function createApp({ pool, config, request = fetch }) {
     );
     if (!types.some((t) => t.type === type))
       throw failure(400, "Command not supported by device");
+    if (tenantAccess)
+      await tenantAccess.audit(req, "command.request", {
+        deviceId,
+        entityType: "device",
+        entityLabel: device.name,
+        after: { type, phase: "authorized_before_send" },
+      });
     const saved = await pool.query(
       "INSERT INTO tc_command_history(user_id,device_id,command_text,sent_by,method,status) VALUES($1,$2,$3,$4,$5,'pending') RETURNING id",
       [
@@ -858,12 +875,35 @@ export function createApp({ pool, config, request = fetch }) {
         "UPDATE tc_command_history SET status='sent' WHERE id=$1",
         [saved.rows[0].id],
       );
+      if (tenantAccess)
+        await tenantAccess.audit(
+          req,
+          {
+            engineStop: "command.engine.cut",
+            engineResume: "command.engine.restore",
+            deviceReboot: "command.reboot",
+          }[type] || "command.execute",
+          {
+            deviceId,
+            entityType: "device",
+            entityLabel: device.name,
+            after: { type, historyId: saved.rows[0].id, status: "sent" },
+          },
+        );
       res.json({ historyId: saved.rows[0].id, status: "sent" });
     } catch (e) {
       await pool.query(
         "UPDATE tc_command_history SET status='failed' WHERE id=$1",
         [saved.rows[0].id],
       );
+      if (tenantAccess)
+        await tenantAccess.audit(req, "command.execute", {
+          deviceId,
+          entityType: "device",
+          result: "fallo",
+          error: "No se confirmó el envío",
+          after: { type, historyId: saved.rows[0].id },
+        });
       throw e;
     }
   });
@@ -966,8 +1006,25 @@ export function createApp({ pool, config, request = fetch }) {
       req.path.startsWith("/api/") ? bff.proxy(req, res, next) : next(),
     );
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
-  app.use((error, _req, res, _next) => {
+  app.use(async (error, req, res, _next) => {
     void _next;
+    if (
+      tenantAccess &&
+      error.status === 403 &&
+      req.user &&
+      !req.auditRecorded
+    ) {
+      try {
+        await tenantAccess.audit(req, "auth.access.denied", {
+          result: "denegado",
+          after: { path: req.path, method: req.method },
+        });
+      } catch {
+        config.onServiceWarning?.(
+          "Denied request audit unavailable; request remains blocked.",
+        );
+      }
+    }
     return res
       .status(error.status || 500)
       .json({ error: error.status ? error.message : "Internal server error" });

@@ -5,9 +5,9 @@ const safeTenant = ({ evolution_api_key: _secret, ...tenant }) => {
   void _secret;
   return tenant;
 };
-const integer = (value, fallback) => {
+const integer = (value, fallback, max = 2147483647) => {
   const n = Number(value ?? fallback);
-  if (!Number.isSafeInteger(n) || n < 1 || n > 100000)
+  if (!Number.isSafeInteger(n) || n < 1 || n > max)
     throw failure(400, "Invalid quota/id");
   return n;
 };
@@ -95,8 +95,8 @@ export function registerTenantRoutes(
   app.post("/api/super/tenants", async (req, res) => {
     const company = name(req.body.name),
       ownerEmail = email(req.body.owner_email || req.body.email),
-      maxUsers = integer(req.body.max_users, 50),
-      maxDevices = integer(req.body.max_devices, 50);
+      maxUsers = integer(req.body.max_users, 50, 100000),
+      maxDevices = integer(req.body.max_devices, 50, 100000);
     const contactEmail = req.body.contact_email
         ? email(req.body.contact_email)
         : ownerEmail,
@@ -262,8 +262,8 @@ export function registerTenantRoutes(
   app.patch("/api/super/tenants/:id", async (req, res) => {
     const tid = integer(req.params.id),
       old = await read(tid);
-    const maxUsers = integer(req.body.max_users, old.max_users),
-      maxDevices = integer(req.body.max_devices, old.max_devices);
+    const maxUsers = integer(req.body.max_users, old.max_users, 100000),
+      maxDevices = integer(req.body.max_devices, old.max_devices, 100000);
     if (maxUsers < old.used_users || maxDevices < old.used_devices)
       throw failure(400, "quota_below_current_usage");
     const row = (
@@ -338,8 +338,13 @@ export function registerTenantRoutes(
         }
         invalidateUser?.(u.id);
       }
+      await access.audit(
+        req,
+        "tenant_" + status,
+        { tenantId: tid, before: { status: t.status }, after: { status } },
+        conn,
+      );
     });
-    await access.audit(req, "tenant_" + status, { tenantId: tid });
     res.json({ tenant: safeTenant(await read(tid)) });
   };
   app.post("/api/super/tenants/:id/suspend", (req, res) =>
