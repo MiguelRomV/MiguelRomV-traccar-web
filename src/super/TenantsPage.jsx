@@ -18,10 +18,13 @@ import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import SectionLayout from "../common/components/v2/SectionLayout";
 import SettingsMenu from "../settings/components/SettingsMenu";
-import PageHeader from "../common/components/v2/PageHeader";
+import ManagementPanel, {
+  ManagementHeader,
+} from "../common/components/v2/ManagementPanel";
 import Card from "../common/components/v2/Card";
 import DataTable from "../common/components/v2/DataTable";
 import Modal from "../common/components/v2/Modal";
+import AuditHistoryLink from "./AuditHistoryLink";
 import WizardStepper from "../common/components/v2/WizardStepper";
 import { useToast } from "../common/components/v2/Toast";
 import { api } from "../settings/v2/api";
@@ -209,8 +212,8 @@ export default function TenantsPage() {
     : "";
   return (
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-      <Box sx={{ p: { xs: 2, md: 4 } }}>
-        <PageHeader
+      <ManagementPanel>
+        <ManagementHeader
           title="Empresas"
           subtitle="Licencias, cuotas y operación de cada empresa."
           actions={
@@ -376,7 +379,7 @@ export default function TenantsPage() {
             },
           ]}
         />
-      </Box>
+      </ManagementPanel>
       <Modal
         open={Boolean(editor)}
         title={editor?.id ? "Editar empresa y cuotas" : "Nueva Empresa"}
@@ -541,6 +544,7 @@ export default function TenantsPage() {
         onClose={() => setDetail(null)}
         actions={
           <>
+            {tenant && <AuditHistoryLink type="tenant" id={tenant.id} />}
             <Button onClick={() => setDetail(null)}>Cerrar</Button>
             {tenant && tenant.status !== "cancelled" && (
               <Button

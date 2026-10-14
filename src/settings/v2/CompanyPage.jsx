@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 import Card from "../../common/components/v2/Card";
 import TenantWhatsappCard from "./TenantWhatsappCard";
+import AuditHistoryLink from "../../super/AuditHistoryLink";
 import { api } from "./api";
 import { useToast } from "../../common/components/v2/Toast";
 export default function CompanyPage() {
@@ -82,6 +83,7 @@ export default function CompanyPage() {
         </Stack>
       </Card>
       <TenantWhatsappCard />
+      {data && <AuditHistoryLink type="tenant" id={data.tenant.id} />}
     </Stack>
   );
 }

@@ -19,13 +19,16 @@ import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import Add from "@mui/icons-material/Add";
 import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
 import TenantMoveModal from "../../super/TenantMoveModal";
+import AuditHistoryLink from "../../super/AuditHistoryLink";
 import AssignClientModal from "./AssignClientModal";
 import { api } from "./api";
 import DeviceCreateModal from "./DeviceCreateModal";
 import { getUserRole } from "../../common/auth/roles";
 import SectionLayout from "../../common/components/v2/SectionLayout";
-import { colors, spacing, shadows } from "../../common/theme/v2/tokens";
-import PageHeader from "../../common/components/v2/PageHeader";
+import { colors, shadows } from "../../common/theme/v2/tokens";
+import ManagementPanel, {
+  ManagementHeader,
+} from "../../common/components/v2/ManagementPanel";
 import DataTable from "../../common/components/v2/DataTable";
 import SettingsMenu from "../components/SettingsMenu";
 import { useToast } from "../../common/components/v2/Toast";
@@ -218,10 +221,21 @@ export default function DevicesPage() {
       />
     );
   };
+  const latestPosition = (device) => {
+    const times = [
+      positions[device.id]?.fixTime,
+      metadata[device.id]?.last_position,
+    ]
+      .map((v) => (v ? Date.parse(v) : NaN))
+      .filter(Number.isFinite);
+    return times.length
+      ? new Date(Math.max(...times)).toLocaleString("es-MX")
+      : "Sin posición";
+  };
   return (
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-      <Box sx={{ p: { xs: 2, md: spacing.section / 8 } }}>
-        <PageHeader
+      <ManagementPanel>
+        <ManagementHeader
           title={superAdmin ? "Dispositivos Globales" : "Dispositivos"}
           subtitle="Configura tipo, color y tamaño de cada vehículo"
           actions={
@@ -300,7 +314,10 @@ export default function DevicesPage() {
             {
               key: "assigned",
               label: "Cliente asignado",
-              render: (d) => metadata[d.id]?.assigned_clients || "Sin cliente",
+              render: (d) =>
+                metadata[d.id]?.assigned_clients ||
+                metadata[d.id]?.owner_name ||
+                "Sin cliente",
             },
             {
               key: "name",
@@ -350,12 +367,7 @@ export default function DevicesPage() {
             {
               key: "lastUpdate",
               label: "Última posición",
-              render: (d) =>
-                positions[d.id]?.fixTime || metadata[d.id]?.last_position
-                  ? new Date(
-                      positions[d.id]?.fixTime || metadata[d.id]?.last_position,
-                    ).toLocaleString()
-                  : "Sin posición",
+              render: latestPosition,
             },
             {
               key: "status",
@@ -386,6 +398,7 @@ export default function DevicesPage() {
                       Asignar cliente
                     </Button>
                   )}
+                  {canDelete && <AuditHistoryLink type="device" id={d.id} />}
                   {getUserRole(user) === "SUPER_ADMIN" && (
                     <Tooltip title="Mover a otra empresa">
                       <Button
@@ -432,7 +445,7 @@ export default function DevicesPage() {
             },
           ]}
         />
-      </Box>
+      </ManagementPanel>
       <AssignClientModal
         device={assigning}
         onClose={() => setAssigning(null)}

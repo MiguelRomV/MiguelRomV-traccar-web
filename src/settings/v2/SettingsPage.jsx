@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert, Box } from "@mui/material";
+import { Alert } from "@mui/material";
 import SectionLayout from "../../common/components/v2/SectionLayout";
-import PageHeader from "../../common/components/v2/PageHeader";
+import ManagementPanel, {
+  ManagementHeader,
+} from "../../common/components/v2/ManagementPanel";
 import SettingsMenu from "../components/SettingsMenu";
 import ConsolidatedUsers from "../../super/ConsolidatedUsers";
 import AuditTable from "../../super/AuditEvents";
@@ -27,8 +29,8 @@ export default function SettingsPage({ section }) {
   }, [section]);
   return (
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-      <Box sx={{ p: { xs: 2, md: 4 } }}>
-        <PageHeader
+      <ManagementPanel>
+        <ManagementHeader
           title={
             {
               users: "Usuarios Globales",
@@ -49,7 +51,7 @@ export default function SettingsPage({ section }) {
         ) : (
           <CompanyBilling />
         )}
-      </Box>
+      </ManagementPanel>
     </SectionLayout>
   );
 }
