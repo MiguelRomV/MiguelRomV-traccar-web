@@ -1,3 +1,21 @@
+# Actualización — Cinco mejoras y Auditoría v2 (2026-10-14)
+
+**Deploy técnico completado. Web/sidecar publicados, migración 016 aplicada, smoke verde y cadena 10 eventos / 0 roturas.** Sin push.
+
+| Bloque | Estado |
+| --- | --- |
+| 1 — Dispositivos Globales | OK técnico: todos los tenants, filtros, metadata y Mover. |
+| 2 — Usuarios Globales | OK técnico: listado global y baja lógica protegida. |
+| 3 — Auditoría | PARCIAL: modelo/hash/catálogo/UI/export OK; jobs activos, entrega de alertas pendiente. |
+| 4 — Diseño Geocercas | OK técnico: seis paneles, comparativas 1440/375/414. |
+| 5 — GPS | PARCIAL: catálogo instalado completo; falta validar OCI y hardware. |
+
+Lint/build verdes; 51 pruebas backend y 19 de integración aprobadas. Conservados 3 GPS, membresías, teléfonos, push/Firebase y APK 1.0.3. WhatsApp principal sigue close; SMTP y Nova no configurados. Validación autenticada con Miguel pendiente; el QA visual local usa fixtures y la comprobación pública real cubre login/asset/runtime.
+
+Backup fresco y rollback: `E:/VigilaTeh-backups/deploy-audit-global-20261014-162920`. Detalle por subbloque, endpoints, evidencia, commits y acciones de pendientes: [AUDIT-GLOBAL-20261014.md](docs/AUDIT-GLOBAL-20261014.md). Catálogo: [GPS-SUPPORTED-DEVICES.md](docs/GPS-SUPPORTED-DEVICES.md).
+
+---
+
 # Actualización — Reorganización maestra y APK 1.0.3 (2026-10-14)
 
 **Deploy técnico completado. Web, sidecar y APK 1.0.3 publicados; smoke 200/200/401/200/200.**
