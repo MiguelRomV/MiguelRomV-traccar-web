@@ -1681,3 +1681,44 @@ test(
     }
   },
 );
+
+test(
+  "Concurrent user move and password reset keep native attributes and membership aligned",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const uid = f.a.client.id,
+        superId = f.superTenant.owner.id;
+      const responses = await Promise.all([
+        f.call(superId, `/api/super/users/${uid}/reset-password`, "POST", {}),
+        f.call(superId, `/api/super/users/${uid}/move-tenant`, "POST", {
+          targetTenantId: f.b.id,
+        }),
+      ]);
+      assert.deepEqual(
+        responses.map((r) => r.status),
+        [200, 200],
+      );
+      const user = (
+        await f.db.query("SELECT attributes FROM tc_users WHERE id=$1", [uid])
+      ).rows[0];
+      assert.equal(parseAttributes(user.attributes).tenant_id, f.b.id);
+      assert.equal(
+        parseAttributes(user.attributes).force_password_change,
+        true,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT tenant_id FROM tc_tenant_members WHERE user_id=$1",
+            [uid],
+          )
+        ).rows[0].tenant_id,
+        f.b.id,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);

@@ -60,39 +60,41 @@ export function registerMasterAdmin(
     access.requireSuperAdmin,
     async (req, res) => {
       const uid = id(req.params.id);
-      const member = await access.member(req, uid);
-      const user = (await traccar("/api/users", service(req))).find(
-        (u) => u.id === uid,
-      );
-      if (
-        !user ||
-        uid === req.user.id ||
-        user.attributes?.is_super_admin === true
-      )
-        throw failure(400, "protected_user_cannot_reset");
-      const password =
-        "A7" + randomBytes(12).toString("base64url").slice(0, 10);
-      await traccar(
-        "/api/users/" + uid,
-        service(req),
-        json("PUT", {
-          ...user,
-          password,
-          attributes: { ...user.attributes, force_password_change: true },
-        }),
-      );
-      await pool.query(
-        "INSERT INTO tc_session_revocations(user_id,epoch,revoked_at) VALUES($1,1,NOW()) ON CONFLICT(user_id) DO UPDATE SET epoch=tc_session_revocations.epoch+1,revoked_at=NOW()",
-        [uid],
-      );
-      invalidateUser?.(uid);
-      await access.audit(req, "password_reset", {
-        userId: uid,
-        tenantId: member.tenantId,
+      const result = await transaction(async (conn) => {
+        await conn.query("SELECT pg_advisory_xact_lock(74004,$1)", [uid]);
+        const member = await access.member(req, uid, conn);
+        const user = (await traccar("/api/users", service(req))).find(
+          (u) => u.id === uid,
+        );
+        if (
+          !user ||
+          uid === req.user.id ||
+          user.attributes?.is_super_admin === true
+        )
+          throw failure(400, "protected_user_cannot_reset");
+        const password =
+          "A7" + randomBytes(12).toString("base64url").slice(0, 10);
+        await traccar(
+          "/api/users/" + uid,
+          service(req),
+          json("PUT", {
+            ...user,
+            password,
+            attributes: { ...user.attributes, force_password_change: true },
+          }),
+        );
+        await conn.query(
+          "INSERT INTO tc_session_revocations(user_id,epoch,revoked_at) VALUES($1,1,NOW()) ON CONFLICT(user_id) DO UPDATE SET epoch=tc_session_revocations.epoch+1,revoked_at=NOW()",
+          [uid],
+        );
+        await conn.query(
+          "INSERT INTO tc_audit_log(action,entity_type,entity_id,from_tenant,to_tenant,performed_by) VALUES('password_reset','user',$1,$2,$2,$3)",
+          [uid, member.tenantId, req.user.id],
+        );
+        return { email: user.email, temporaryPassword: password };
       });
-      res
-        .set("Cache-Control", "no-store")
-        .json({ email: user.email, temporaryPassword: password });
+      invalidateUser?.(uid);
+      res.set("Cache-Control", "no-store").json(result);
     },
   );
   app.post(
