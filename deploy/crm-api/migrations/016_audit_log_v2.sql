@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS tc_audit_events (
 CREATE INDEX IF NOT EXISTS idx_audit_occurred ON tc_audit_events(occurred_at DESC,event_number DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_tenant ON tc_audit_events(tenant_id,occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_actor ON tc_audit_events(actor_id,occurred_at DESC);
-CREATE INDEX IF NOT EXISTS idx_audit_entity ON tc_audit_events(entity_type,entity_id,occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_v2_entity ON tc_audit_events(entity_type,entity_id,occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_action ON tc_audit_events(action,occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_severity ON tc_audit_events(severity,occurred_at DESC);
 ALTER TABLE tc_audit_events OWNER TO traccar;
