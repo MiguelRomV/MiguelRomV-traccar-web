@@ -1,6 +1,12 @@
 import { getUserRole } from "../../common/auth/roles";
 
 const errors = {
+  geofence_tenant_ambiguous:
+    "Esta geocerca se comparte entre empresas. Configura una copia por empresa.",
+  notify_config_rollback_failed:
+    "No se pudo restaurar toda la configuración. Revisa las notificaciones antes de reintentar.",
+  device_tenant_changed:
+    "Un vehículo cambió de empresa. Actualiza la lista antes de guardar.",
   same_tenant: "Elige una empresa diferente.",
   target_tenant_unavailable: "La empresa destino no está activa.",
   target_tenant_incomplete:

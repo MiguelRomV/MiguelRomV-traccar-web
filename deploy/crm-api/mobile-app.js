@@ -108,6 +108,8 @@ export function registerMobileAppRoutes(app, { pool, authenticate, config }) {
                 SELECT 1 FROM tc_user_notification un JOIN tc_notifications n ON n.id=un.notificationid
                 WHERE un.userid=ud.userid AND n.type=$2 AND n.calendarid IS NULL
                 AND 'firebase'=ANY(string_to_array(n.notificators,','))
+                AND (n.type NOT IN ('geofenceEnter','geofenceExit') OR ((n.attributes::jsonb->>'geofenceIds' IS NULL OR $4=ANY(string_to_array(n.attributes::jsonb->>'geofenceIds',',')))
+                  AND (n.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' OR NOT EXISTS(SELECT 1 FROM tc_notifications cfg WHERE cfg.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' AND cfg.attributes::jsonb->>'geofenceId'=$4))))
                 AND (n.always OR EXISTS (SELECT 1 FROM tc_device_notification dn WHERE dn.notificationid=n.id AND dn.deviceid=$1)
                   OR EXISTS (WITH RECURSIVE device_groups AS (
                     SELECT groupid AS id FROM tc_devices WHERE id=$1
@@ -119,6 +121,7 @@ export function registerMobileAppRoutes(app, { pool, authenticate, config }) {
               validId(deviceId),
               payload.rawType || payload.type || null,
               payload.alarm || "",
+              payload.geofenceId || "",
             ],
           )
         ).rows.map((row) => row.user_id)

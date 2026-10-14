@@ -203,11 +203,22 @@ export function createTenantWhatsappService({ pool, config, request = fetch }) {
     await remember(tenant.id, "close");
     return { disconnected: true, state: "close" };
   };
-  const sendWhatsApp = async (tenantId, phone, message) => {
+  const sendWhatsApp = async (
+    tenantId,
+    phone,
+    message,
+    { fallbackPrincipal = false } = {},
+  ) => {
     const recipient = normalizePhone(phone);
     if (typeof message !== "string" || !message.trim() || message.length > 4000)
       throw failure(400, "whatsapp_invalid_message");
-    const tenant = await load(tenantId);
+    let tenant = await load(tenantId);
+    if (fallbackPrincipal && !configured(tenant))
+      tenant = {
+        ...tenant,
+        evolution_instance: config.evolutionInstance,
+        evolution_api_key: config.evolutionApiKey,
+      };
     if (config.dryRun === true)
       return { sent: false, accepted: false, dryRun: true };
     await call(
@@ -344,6 +355,25 @@ export function registerTenantWhatsappRoutes(
       )
     ).rows[0];
     if (!user) throw failure(403, "Notification access denied");
+    if (["geofenceEnter", "geofenceExit"].includes(req.body.type)) {
+      const gid = tenantIdOf(req.body.geofenceId);
+      const managed = (
+        await pool.query(
+          "SELECT id FROM tc_notifications WHERE attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' AND attributes::jsonb->>'geofenceId'=$1 AND attributes::jsonb->>'tenant_id'=$2",
+          [String(gid), String(user.tenant_id)],
+        )
+      ).rows;
+      if (
+        managed.length &&
+        !(
+          await pool.query(
+            "SELECT 1 FROM tc_notifications n JOIN tc_device_notification dn ON dn.notificationid=n.id JOIN tc_user_notification un ON un.notificationid=n.id WHERE n.id=ANY($1::int[]) AND n.type=$2 AND dn.deviceid=$3 AND un.userid=$4",
+            [managed.map((n) => n.id), req.body.type, deviceId, userId],
+          )
+        ).rowCount
+      )
+        throw failure(403, "geofence_notification_not_enabled");
+    }
     const attrs = user.attributes || {};
     if (
       attrs.tenant_suspended === true ||
@@ -355,7 +385,11 @@ export function registerTenantWhatsappRoutes(
     )
       throw failure(403, "Notification not enabled");
     res.json(
-      await service.sendWhatsApp(user.tenant_id, user.phone, req.body.message),
+      await service.sendWhatsApp(user.tenant_id, user.phone, req.body.message, {
+        fallbackPrincipal: ["geofenceEnter", "geofenceExit"].includes(
+          req.body.type,
+        ),
+      }),
     );
   });
 }

@@ -145,6 +145,20 @@ function fixture() {
   };
 }
 
+test("Geofence fallback uses principal only when tenant has no configured instance", async () => {
+  const f = fixture();
+  await assert.rejects(
+    f.service.sendWhatsApp(4, "+525550100100", "No fallback"),
+  );
+  await f.service.sendWhatsApp(4, "+525550100100", "Geofence QA", {
+    fallbackPrincipal: true,
+  });
+  assert(f.calls.at(-1).url.endsWith("/message/sendText/vigilateh"));
+  await f.service.sendWhatsApp(2, "+525550100100", "Own instance", {
+    fallbackPrincipal: true,
+  });
+  assert(f.calls.at(-1).url.endsWith("/message/sendText/tenant-2-wa"));
+});
 test("Tenant WhatsApp sender isolates instance keys, preserves principal environment credentials, and fails closed", async () => {
   const f = fixture();
   await f.service.sendWhatsApp(1, "+525550100100", "Principal");

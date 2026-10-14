@@ -392,6 +392,8 @@ async function fixture() {
     devices: new Set(),
     tenants: new Set(),
     plans: new Set(),
+    notifications: new Set(),
+    geofences: new Set(),
   };
   const passwords = new Map();
   const writes = [];
@@ -598,6 +600,36 @@ async function fixture() {
       await db.query("DELETE FROM tc_devices WHERE id=$1", [did]);
       return new Response(null, { status: 204 });
     }
+    if (path === "/api/notifications" && method === "POST") {
+      assert(service);
+      const nid = nextId();
+      created.notifications.add(nid);
+      await db.query(
+        'INSERT INTO tc_notifications(id,type,"always",notificators,description,attributes) VALUES($1,$2,$3,$4,$5,$6)',
+        [
+          nid,
+          body.type,
+          body.always,
+          body.notificators,
+          body.description,
+          JSON.stringify(body.attributes),
+        ],
+      );
+      return Response.json({ ...body, id: nid }, { status: 201 });
+    }
+    if (/^\/api\/notifications\/\d+$/.test(path) && method === "DELETE") {
+      const nid = Number(path.split("/").pop());
+      await db.query(
+        "DELETE FROM tc_device_notification WHERE notificationid=$1",
+        [nid],
+      );
+      await db.query(
+        "DELETE FROM tc_user_notification WHERE notificationid=$1",
+        [nid],
+      );
+      await db.query("DELETE FROM tc_notifications WHERE id=$1", [nid]);
+      return new Response(null, { status: 204 });
+    }
     if (path === "/api/permissions") {
       if (
         body.deviceId &&
@@ -609,6 +641,32 @@ async function fixture() {
           { error: "Fixture permission failure" },
           { status: 500 },
         );
+      }
+      if (body.notificationId || body.geofenceId) {
+        const table = body.notificationId
+          ? body.deviceId
+            ? "tc_device_notification"
+            : "tc_user_notification"
+          : "tc_device_geofence";
+        const first = body.deviceId ? "deviceid" : "userid",
+          second = body.notificationId ? "notificationid" : "geofenceid";
+        if (method === "DELETE")
+          await db.query(
+            `DELETE FROM ${table} WHERE ${first}=$1 AND ${second}=$2`,
+            [
+              body.deviceId || body.userId,
+              body.notificationId || body.geofenceId,
+            ],
+          );
+        else
+          await db.query(
+            `INSERT INTO ${table}(${first},${second}) VALUES($1,$2) ON CONFLICT DO NOTHING`,
+            [
+              body.deviceId || body.userId,
+              body.notificationId || body.geofenceId,
+            ],
+          );
+        return new Response(null, { status: 204 });
       }
       const [table, column, value] = body.deviceId
         ? ["tc_user_device", "deviceid", body.deviceId]
@@ -681,6 +739,31 @@ async function fixture() {
     const cleanup = await db.connect();
     await cleanup.query("SET session_replication_role=replica");
     try {
+      const nids = [...created.notifications],
+        geoids = [...created.geofences];
+      await cleanup.query(
+        "DELETE FROM tc_user_notification WHERE notificationid=ANY($1::int[]) OR userid=ANY($2::int[])",
+        [nids, uids],
+      );
+      await cleanup.query(
+        "DELETE FROM tc_device_notification WHERE notificationid=ANY($1::int[]) OR deviceid=ANY($2::int[])",
+        [nids, dids],
+      );
+      await cleanup.query(
+        "DELETE FROM tc_device_geofence WHERE geofenceid=ANY($1::int[]) OR deviceid=ANY($2::int[])",
+        [geoids, dids],
+      );
+      await cleanup.query(
+        "DELETE FROM tc_user_geofence WHERE geofenceid=ANY($1::int[]) OR userid=ANY($2::int[])",
+        [geoids, uids],
+      );
+      await cleanup.query(
+        "DELETE FROM tc_notifications WHERE id=ANY($1::int[])",
+        [nids],
+      );
+      await cleanup.query("DELETE FROM tc_geofences WHERE id=ANY($1::int[])", [
+        geoids,
+      ]);
       for (const row of (
         await cleanup.query(
           "SELECT id FROM tc_tenants WHERE name LIKE $1 OR owner_user_id=ANY($2::int[])",
@@ -860,6 +943,135 @@ async function fixture() {
     throw error;
   }
 }
+
+test(
+  "Geofence notifications: scope, native geofence filter, device/direction permissions and compensation",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const gid = (
+        await f.db.query(
+          "INSERT INTO tc_geofences(name,area,attributes) VALUES($1,'CIRCLE (18.4 -97.4, 100)',$2) RETURNING id",
+          [f.marker, JSON.stringify({ tenant_id: f.a.id })],
+        )
+      ).rows[0].id;
+      f.created.geofences.add(gid);
+      await f.db.query(
+        "INSERT INTO tc_user_geofence(userid,geofenceid) VALUES($1,$2)",
+        [f.a.owner.id, gid],
+      );
+      const endpoint = `/api/geofences/${gid}/notify-config`,
+        payload = {
+          devices: [{ deviceId: f.a.device.id, onEnter: true, onExit: false }],
+        };
+      assert.equal(
+        (await f.call(f.a.client.id, endpoint, "POST", payload)).status,
+        403,
+      );
+      assert.equal(
+        (await f.call(f.b.owner.id, endpoint, "POST", payload)).status,
+        404,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, endpoint, "POST", {
+            devices: [{ deviceId: f.b.device.id, onEnter: true, onExit: true }],
+          })
+        ).status,
+        400,
+      );
+      const saved = await f.call(f.a.owner.id, endpoint, "POST", payload);
+      assert.equal(saved.status, 200, await saved.clone().text());
+      const body = await saved.json();
+      assert.equal(body.notificationIds.length, 2);
+      const native = (
+        await f.db.query(
+          "SELECT type,attributes FROM tc_notifications WHERE id=ANY($1::int[]) ORDER BY type",
+          [body.notificationIds],
+        )
+      ).rows;
+      assert(
+        native.every(
+          (n) => JSON.parse(n.attributes).geofenceIds === String(gid),
+        ),
+      );
+      const links = (
+        await f.db.query(
+          "SELECT n.type,d.deviceid FROM tc_notifications n JOIN tc_device_notification d ON d.notificationid=n.id WHERE n.id=ANY($1::int[])",
+          [body.notificationIds],
+        )
+      ).rows;
+      assert.deepEqual(links, [
+        { type: "geofenceEnter", deviceid: f.a.device.id },
+      ]);
+      await f.db.query(
+        "UPDATE tc_users SET attributes=(attributes::jsonb||$2::jsonb)::text WHERE id=$1",
+        [
+          f.a.client.id,
+          JSON.stringify({
+            whatsappEnabled: true,
+            whatsappExpiresAt: "2099-01-01T00:00:00Z",
+            whatsappEvents: ["geofenceEnter", "geofenceExit"],
+            whatsappDevices: [f.a.device.id],
+          }),
+        ],
+      );
+      const workflow = JSON.parse(
+        await fs.readFile(
+          new URL("../n8n/whatsapp-workflow.json", import.meta.url),
+          "utf8",
+        ),
+      );
+      const recipientQuery = workflow.nodes.find(
+        (n) => n.name === "Get Recipients",
+      ).parameters.query;
+      assert(
+        (
+          await f.db.query(recipientQuery, [
+            f.a.device.id,
+            "geofenceEnter",
+            String(gid),
+          ])
+        ).rows.some((u) => u.id === f.a.client.id),
+      );
+      assert(
+        !(
+          await f.db.query(recipientQuery, [
+            f.a.device.id,
+            "geofenceExit",
+            String(gid),
+          ])
+        ).rows.some((u) => u.id === f.a.client.id),
+      );
+      f.control.failNextDevicePermission = true;
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, endpoint, "POST", {
+            devices: [
+              { deviceId: f.a.device.id, onEnter: false, onExit: true },
+            ],
+          })
+        ).status,
+        502,
+      );
+      assert.deepEqual(
+        (await (await f.call(f.a.owner.id, endpoint)).json()).devices,
+        payload.devices,
+      );
+      assert.equal(
+        (await f.call(f.a.owner.id, endpoint, "POST", { devices: [] })).status,
+        200,
+      );
+      assert.deepEqual(
+        (await (await f.call(f.a.owner.id, endpoint)).json()).devices,
+        [],
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
 
 test(
   "Real PostgreSQL and HTTP: multi-tenant isolation, quotas, suspension, manual onboarding and native escalation",

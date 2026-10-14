@@ -17,18 +17,24 @@
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "traccar"
     },
     {
       "parameters": {
-        "jsCode": "// Parse Event — VigilaTeh WhatsApp notifications\n// Input: webhook Traccar {event, device, position}\n// Output: {rawType, normalizedType, deviceId, deviceName, eventTime, label}\n\nconst raw = $input.first().json;\nlet data = raw;\nfor (let i = 0; i < 10; i++) {\n  if (Array.isArray(data)) data = data[0];\n  else if (data && typeof data === \"object\" && data.body != null) data = data.body;\n  else break;\n}\ndata ||= {};   // webhook envuelve en .body; fallback por si viene directo\n\nconst event    = data.event    || {};\nconst device   = data.device   || {};\nconst position = data.position || {};\n\nconst rawType = event.type;\nconst eventTime = event.eventTime || position.fixTime || new Date().toISOString();\n\n// ---------- normalizeEventType ----------\nfunction normalizeEventType(rawType, event) {\n  // Ignición\n  if (rawType === 'ignitionOn')  return 'ignitionOn';\n  if (rawType === 'ignitionOff') return 'ignitionOff';\n\n  // commandResult → cut off / restore\n  if (rawType === 'commandResult') {\n    const result = String(event?.attributes?.result || '').toLowerCase();\n    if (/already|not |fail|error|invalid|denied/.test(result)) return 'commandResult';\n    if (result.includes('cut off')) return 'engineCutSent';\n    if (result.includes('restore')) return 'engineCutRestored';\n    return 'commandResult';\n  }\n\n  // Estado de conexión\n  if (rawType === 'deviceOnline')  return 'deviceOnline';\n  if (rawType === 'deviceOffline') return 'deviceOffline';\n  if (rawType === 'deviceUnknown') return 'deviceUnknown';\n\n  // Other configured Traccar alerts must reach the push branch.\n  if (['alarm','geofenceEnter','geofenceExit','deviceOverspeed','deviceMoving','deviceStopped','maintenance','deviceFuelDrop','deviceFuelIncrease','driverChanged'].includes(rawType)) return rawType;\n  return null;\n}\n\nconst normalizedType = normalizeEventType(rawType, event);\n\n// ---------- Labels por evento ----------\nconst LABELS = {\n  commandResult: 'ℹ️ Resultado del comando',\n  ignitionOn:        '🟢 Ignición encendida',\n  ignitionOff:       '🔴 Ignición apagada',\n  engineCutSent:     '🛑 Paro de motor activado',\n  engineCutRestored: '✅ Motor restablecido',\n  deviceOnline:      '🟢 Equipo reconectado',\n  deviceOffline:     '🔴 Equipo desconectado',\n  deviceUnknown:     '⚠️ Equipo sin señal',\n  alarm: '⚠️ Alarma del vehículo', geofenceEnter: '📍 Entrada a geocerca', geofenceExit: '📍 Salida de geocerca',\n  deviceOverspeed: '⚠️ Exceso de velocidad', deviceMoving: '🚗 Vehículo en movimiento', deviceStopped: '🅿️ Vehículo detenido',\n  maintenance: '🔧 Mantenimiento', deviceFuelDrop: '⚠️ Descenso de combustible', deviceFuelIncrease: '⛽ Carga de combustible', driverChanged: '👤 Cambio de conductor',\n};\n\nconst label = normalizedType ? (LABELS[normalizedType] || null) : null;\n\nreturn [{\n  json: {\n    rawType,\n    eventId: Number(event.id) || null,\n    alarm: event.attributes?.alarm || \"\",\n    normalizedType,\n    deviceId:   Number(event.deviceId ?? device.id ?? position.deviceId),\n    deviceName: device.name || 'Vehículo',\n    eventTime,\n    label,\n  }\n}];"
+        "jsCode": "// Parse Event — VigilaTeh WhatsApp notifications\n// Input: webhook Traccar {event, device, position}\n// Output: {rawType, normalizedType, deviceId, deviceName, eventTime, label}\n\nconst raw = $input.first().json;\nlet data = raw;\nfor (let i = 0; i < 10; i++) {\n  if (Array.isArray(data)) data = data[0];\n  else if (data && typeof data === \"object\" && data.body != null) data = data.body;\n  else break;\n}\ndata ||= {};   // webhook envuelve en .body; fallback por si viene directo\n\nconst event    = data.event    || {};\nconst device   = data.device   || {};\nconst position = data.position || {};\n\nconst rawType = event.type;\nconst eventTime = event.eventTime || position.fixTime || new Date().toISOString();\n\n// ---------- normalizeEventType ----------\nfunction normalizeEventType(rawType, event) {\n  // Ignición\n  if (rawType === 'ignitionOn')  return 'ignitionOn';\n  if (rawType === 'ignitionOff') return 'ignitionOff';\n\n  // commandResult → cut off / restore\n  if (rawType === 'commandResult') {\n    const result = String(event?.attributes?.result || '').toLowerCase();\n    if (/already|not |fail|error|invalid|denied/.test(result)) return 'commandResult';\n    if (result.includes('cut off')) return 'engineCutSent';\n    if (result.includes('restore')) return 'engineCutRestored';\n    return 'commandResult';\n  }\n\n  // Estado de conexión\n  if (rawType === 'deviceOnline')  return 'deviceOnline';\n  if (rawType === 'deviceOffline') return 'deviceOffline';\n  if (rawType === 'deviceUnknown') return 'deviceUnknown';\n\n  // Other configured Traccar alerts must reach the push branch.\n  if (['alarm','geofenceEnter','geofenceExit','deviceOverspeed','deviceMoving','deviceStopped','maintenance','deviceFuelDrop','deviceFuelIncrease','driverChanged'].includes(rawType)) return rawType;\n  return null;\n}\n\nconst normalizedType = normalizeEventType(rawType, event);\n\n// ---------- Labels por evento ----------\nconst LABELS = {\n  commandResult: 'ℹ️ Resultado del comando',\n  ignitionOn:        '🟢 Ignición encendida',\n  ignitionOff:       '🔴 Ignición apagada',\n  engineCutSent:     '🛑 Paro de motor activado',\n  engineCutRestored: '✅ Motor restablecido',\n  deviceOnline:      '🟢 Equipo reconectado',\n  deviceOffline:     '🔴 Equipo desconectado',\n  deviceUnknown:     '⚠️ Equipo sin señal',\n  alarm: '⚠️ Alarma del vehículo', geofenceEnter: '📍 Entrada a geocerca', geofenceExit: '📍 Salida de geocerca',\n  deviceOverspeed: '⚠️ Exceso de velocidad', deviceMoving: '🚗 Vehículo en movimiento', deviceStopped: '🅿️ Vehículo detenido',\n  maintenance: '🔧 Mantenimiento', deviceFuelDrop: '⚠️ Descenso de combustible', deviceFuelIncrease: '⛽ Carga de combustible', driverChanged: '👤 Cambio de conductor',\n};\n\nconst label = normalizedType ? (LABELS[normalizedType] || null) : null;\n\nreturn [{\n  json: {\n    rawType,\n    eventId: Number(event.id) || null,\n    geofenceId: Number(event.geofenceId || data.geofence?.id) || null,\n    alarm: event.attributes?.alarm || \"\",\n    normalizedType,\n    deviceId:   Number(event.deviceId ?? device.id ?? position.deviceId),\n    deviceName: device.name || 'Vehículo',\n    eventTime,\n    label,\n  }\n}];"
       },
       "id": "e4431ee3-4ffc-4f7f-a86c-e14d14a42d21",
       "name": "Parse Event",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [224, 0]
+      "position": [
+        224,
+        0
+      ]
     },
     {
       "parameters": {
@@ -59,21 +65,27 @@
       "name": "Supported Event?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [448, 0]
+      "position": [
+        448,
+        0
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT u.id,u.name,u.phone,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb AS attrs\nFROM tc_users u\nJOIN tc_tenant_members m ON m.user_id=u.id\nJOIN tc_tenants t ON t.id=m.tenant_id AND t.status='active'\nWHERE NOT COALESCE(u.disabled,false)\n  AND EXISTS (\n    SELECT 1 FROM tc_user_device ud JOIN tc_devices d ON d.id=ud.deviceid\n    WHERE ud.userid=u.id AND ud.deviceid=$1::integer\n      AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text\n  )\n  AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappEnabled'='true'\n  AND CASE WHEN pg_input_is_valid(COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt','timestamptz')\n      THEN (COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt')::timestamptz>NOW() ELSE false END\n  AND u.phone IS NOT NULL AND u.phone<>'' AND $1::integer>0",
+        "query": "SELECT u.id,u.name,u.phone,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb AS attrs\nFROM tc_users u\nJOIN tc_tenant_members m ON m.user_id=u.id\nJOIN tc_tenants t ON t.id=m.tenant_id AND t.status='active'\nWHERE NOT COALESCE(u.disabled,false)\n  AND EXISTS (\n    SELECT 1 FROM tc_user_device ud JOIN tc_devices d ON d.id=ud.deviceid\n    WHERE ud.userid=u.id AND ud.deviceid=$1::integer\n      AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text\n  )\n  AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappEnabled'='true'\n  AND CASE WHEN pg_input_is_valid(COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt','timestamptz')\n      THEN (COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'whatsappExpiresAt')::timestamptz>NOW() ELSE false END\n  AND u.phone IS NOT NULL AND u.phone<>'' AND $1::integer>0\n AND ($2::text NOT IN ('geofenceEnter','geofenceExit') OR NOT EXISTS(\n  SELECT 1 FROM tc_notifications cfg WHERE cfg.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' AND cfg.attributes::jsonb->>'geofenceId'=$3::text\n ) OR EXISTS(\n  SELECT 1 FROM tc_notifications n JOIN tc_user_notification un ON un.notificationid=n.id JOIN tc_device_notification dn ON dn.notificationid=n.id\n  WHERE un.userid=u.id AND dn.deviceid=$1::int AND n.type=$2::text\n   AND n.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' AND n.attributes::jsonb->>'geofenceId'=$3::text\n ))",
         "options": {
-          "queryReplacement": "={{ $json.deviceId }}"
+          "queryReplacement": "={{ [$json.deviceId, $json.rawType, String($json.geofenceId || 0)] }}"
         }
       },
       "id": "b19fd87a-bb80-4a1b-a6f5-e782210994d7",
       "name": "Get Recipients",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
-      "position": [672, 0],
+      "position": [
+        672,
+        0
+      ],
       "credentials": {
         "postgres": {
           "id": "ohi5rP7QjP7wqddz",
@@ -85,13 +97,16 @@
     },
     {
       "parameters": {
-        "jsCode": "const eventData = $('Parse Event').first().json;\nconst array = (value) => {\n  if (typeof value === 'string') { try { value = JSON.parse(value); } catch { return []; } }\n  return Array.isArray(value) ? value : [];\n};\nconst messages = $input.all().flatMap(({ json: user }) => {\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') { try { attrs = JSON.parse(attrs); } catch { return []; } }\n  if (!array(attrs.whatsappEvents).includes(eventData.normalizedType)) return [];\n  if (!array(attrs.whatsappDevices).map(Number).includes(eventData.deviceId)) return [];\n  // Evolution requires country code and digits only; never change a destination silently.\n  let phone = String(user.phone || '').trim().replace(/[ ()+.-]/g, '');\n  if (/^\\d{10}$/.test(phone)) phone = '52' + phone;\n  if (!/^[1-9]\\d{7,14}$/.test(phone)) return [];\n  const timestamp = new Date(eventData.eventTime);\n  if (!Number.isFinite(timestamp.getTime())) return [];\n  const timeStr = timestamp.toLocaleString('es-MX', {\n    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric',\n    hour: '2-digit', minute: '2-digit'\n  });\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone, message, userId: user.id, deviceId: eventData.deviceId, normalizedType: eventData.normalizedType } }];\n});\n// Continue to push when there are no paid WhatsApp recipients.\nreturn messages.length ? messages : [{ json: { phone: \"\" } }];\n"
+        "jsCode": "const eventData = $('Parse Event').first().json;\nconst array = (value) => {\n  if (typeof value === 'string') { try { value = JSON.parse(value); } catch { return []; } }\n  return Array.isArray(value) ? value : [];\n};\nconst messages = $input.all().flatMap(({ json: user }) => {\n  let attrs = user.attrs || {};\n  if (typeof attrs === 'string') { try { attrs = JSON.parse(attrs); } catch { return []; } }\n  if (!array(attrs.whatsappEvents).includes(eventData.normalizedType)) return [];\n  if (!array(attrs.whatsappDevices).map(Number).includes(eventData.deviceId)) return [];\n  // Evolution requires country code and digits only; never change a destination silently.\n  let phone = String(user.phone || '').trim().replace(/[ ()+.-]/g, '');\n  if (/^\\d{10}$/.test(phone)) phone = '52' + phone;\n  if (!/^[1-9]\\d{7,14}$/.test(phone)) return [];\n  const timestamp = new Date(eventData.eventTime);\n  if (!Number.isFinite(timestamp.getTime())) return [];\n  const timeStr = timestamp.toLocaleString('es-MX', {\n    timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric',\n    hour: '2-digit', minute: '2-digit'\n  });\n  const message = `*VigilaTeh* 🚗\\n\\n${eventData.label}\\n\\n📱 ${eventData.deviceName}\\n🕐 ${timeStr}`;\n  return [{ json: { phone, message, userId: user.id, deviceId: eventData.deviceId, normalizedType: eventData.normalizedType, geofenceId:eventData.geofenceId } }];\n});\n// Continue to push when there are no paid WhatsApp recipients.\nreturn messages.length ? messages : [{ json: { phone: \"\" } }];\n"
       },
       "id": "f7b52fed-12e2-457a-9ae7-26c6e64ab893",
       "name": "Filter + Build Messages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [880, 0]
+      "position": [
+        880,
+        0
+      ]
     },
     {
       "parameters": {
@@ -122,7 +137,10 @@
       "name": "Has Recipients?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1104, 0]
+      "position": [
+        1104,
+        0
+      ]
     },
     {
       "parameters": {
@@ -132,7 +150,10 @@
       "name": "Loop Over Recipients",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
-      "position": [1328, 0]
+      "position": [
+        1328,
+        0
+      ]
     },
     {
       "parameters": {
@@ -153,7 +174,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, deviceId: $json.deviceId, type: $json.normalizedType, message: $json.message }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, deviceId: $json.deviceId, type: $json.normalizedType, message: $json.message, geofenceId:$json.geofenceId }) }}",
         "options": {
           "timeout": 15000
         }
@@ -162,7 +183,10 @@
       "name": "Send WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1552, 0],
+      "position": [
+        1552,
+        0
+      ],
       "onError": "continueRegularOutput"
     },
     {
@@ -180,7 +204,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ deviceId: $(\"Parse Event\").first().json.deviceId, title: \"VigilaTeh\", body: $(\"Parse Event\").first().json.deviceName + \": \" + $(\"Parse Event\").first().json.label, data: { alarm: $(\"Parse Event\").first().json.alarm, eventId: $(\"Parse Event\").first().json.eventId, rawType: $(\"Parse Event\").first().json.rawType, type: $(\"Parse Event\").first().json.normalizedType, eventTime: $(\"Parse Event\").first().json.eventTime } }) }}",
+        "jsonBody": "={{ JSON.stringify({ deviceId: $(\"Parse Event\").first().json.deviceId, title: \"VigilaTeh\", body: $(\"Parse Event\").first().json.deviceName + \": \" + $(\"Parse Event\").first().json.label, data: { geofenceId: $(\"Parse Event\").first().json.geofenceId, alarm: $(\"Parse Event\").first().json.alarm, eventId: $(\"Parse Event\").first().json.eventId, rawType: $(\"Parse Event\").first().json.rawType, type: $(\"Parse Event\").first().json.normalizedType, eventTime: $(\"Parse Event\").first().json.eventTime } }) }}",
         "options": {
           "timeout": 15000
         }
@@ -189,7 +213,10 @@
       "name": "Send App Push",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 0],
+      "position": [
+        1800,
+        0
+      ],
       "onError": "continueRegularOutput"
     }
   ],

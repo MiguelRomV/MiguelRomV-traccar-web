@@ -1,4 +1,9 @@
 export const auditActions = {
+  "geofence.notify.configure": {
+    label: "Notificaciones de geocerca configuradas",
+    category: "configuracion",
+    severity: "aviso",
+  },
   "auth.access.denied": {
     label: "Acceso denegado",
     category: "acceso",

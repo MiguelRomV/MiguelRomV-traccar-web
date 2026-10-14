@@ -1,4 +1,5 @@
 import { createTenantAccess } from "./tenant.js";
+import { registerGeofenceNotify } from "./geofence-notify.js";
 import { globalMapSnapshot, registerGlobalMap } from "./map-tenancy.js";
 import { registerAuditRoutes } from "./audit-routes.js";
 import { writeAuditEvent, requestAudit } from "./audit-writer.js";
@@ -301,6 +302,14 @@ export function createApp({ pool, config, request = fetch }) {
       authenticate,
       snapshot: config.globalMapSnapshot,
       traccar,
+    });
+    registerGeofenceNotify(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
+      config,
     });
     registerTenantRoutes(app, {
       pool,
