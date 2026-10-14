@@ -11,9 +11,6 @@ import useCurrentRole from "../auth/useCurrentRole";
 import { colors, shadows } from "../theme/v2/tokens";
 
 export const logout = async (user, dispatch, navigate) => {
-  for (const key of Object.keys(sessionStorage))
-    if (key.startsWith("mobileDevicePromptShownAt:"))
-      sessionStorage.removeItem(key);
   const notificationToken = window.localStorage.getItem("notificationToken");
   if (notificationToken && !user.readonly) {
     window.localStorage.removeItem("notificationToken");

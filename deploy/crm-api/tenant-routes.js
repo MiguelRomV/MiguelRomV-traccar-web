@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { sendMobileDeviceLifecyclePush } from "./mobile-app.js";
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
 
 const safeTenant = ({ evolution_api_key: _secret, ...tenant }) => {
@@ -214,6 +213,7 @@ export function registerTenantRoutes(
         invitationSent = false;
       }
     }
+    await access.audit(req, "tenant_created", { tenantId: result });
     await access.audit(req, "tenant_invited", {
       tenantId: result,
       invited_at: new Date().toISOString(),
@@ -405,33 +405,13 @@ export function registerTenantRoutes(
     const did = integer(req.params.id),
       device = await access.device(req, did),
       attrs = parseAttributes(device.attributes);
-    const recipients =
-      attrs.mobileDevice === true
-        ? (
-            await pool.query(
-              "SELECT user_id,unique_id FROM tc_app_device_registrations WHERE device_id=$1",
-              [did],
-            )
-          ).rows
-        : [];
     await traccar("/api/devices/" + did, service(req), { method: "DELETE" });
-    const pushed = await Promise.allSettled(
-      recipients.map((u) =>
-        sendMobileDeviceLifecyclePush(pool, config, {
-          userId: u.user_id,
-          type: "device_deleted",
-          deviceId: did,
-          androidId: u.unique_id.replace(/^android-/, ""),
-        }),
-      ),
-    );
     await access.audit(req, "device_deleted", {
       tenantId: Number(attrs.tenant_id) || req.tenantContext.tenantId,
       deviceId: did,
     });
     res.json({
       deleted: true,
-      pushDelivered: pushed.filter((p) => p.status === "fulfilled").length,
     });
   });
 }

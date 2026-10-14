@@ -19,6 +19,14 @@ export function tenantNativeGuard({
       const match = /^\/api\/(users|devices|groups)(?:\/(\d+))?$/.exec(path);
       const body = req.body || {};
       if (
+        match?.[1] === "devices" &&
+        ["POST", "PUT"].includes(req.method) &&
+        (body.attributes?.mobileDevice === true ||
+          body.attributes?.androidDevice === true ||
+          String(body.uniqueId || "").startsWith("android-"))
+      )
+        throw failure(400, "mobile_tracking_removed");
+      if (
         context.isSuperAdmin &&
         !(match?.[1] === "devices" && req.method === "POST")
       ) {
@@ -161,23 +169,9 @@ export function tenantNativeGuard({
           return res.status(201).json(created);
         }
         if (req.method === "PUT" && did) {
-          const original = await access.device(req, did);
+          await access.device(req, did);
           if (body.id !== undefined && Number(body.id) !== did)
             throw failure(400, "id_mismatch");
-          const attrs = parseAttributes(original.attributes);
-          if (
-            attrs.mobileDevice === true &&
-            body.uniqueId !== undefined &&
-            body.uniqueId !== attrs.androidUniqueId
-          ) {
-            const saved = (
-              await pool.query("SELECT uniqueid FROM tc_devices WHERE id=$1", [
-                did,
-              ])
-            ).rows[0];
-            if (body.uniqueId !== saved.uniqueid)
-              throw failure(403, "mobile_identity_immutable");
-          }
           if (body.groupId) {
             const g = (
               await pool.query("SELECT attributes FROM tc_groups WHERE id=$1", [
@@ -193,7 +187,6 @@ export function tenantNativeGuard({
           body.attributes = {
             ...body.attributes,
             tenant_id: context.tenantId,
-            ...(attrs.mobileDevice === true ? { mobileDevice: true } : {}),
           };
           body.groupId = body.groupId || context.tenant.root_group_id;
           return next();

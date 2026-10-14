@@ -26,11 +26,9 @@ import Modal from "../../common/components/v2/Modal";
 import DataTable from "../../common/components/v2/DataTable";
 import { useToast } from "../../common/components/v2/Toast";
 import { logout } from "../../common/components/SideNav";
+import { getUserRole } from "../../common/auth/roles";
 import { sessionActions } from "../../store";
 import PasswordStrength from "./PasswordStrength";
-import TenantWhatsappCard from "./TenantWhatsappCard";
-import TenantAccountCard from "./TenantAccountCard";
-import useCurrentRole from "../../common/auth/useCurrentRole";
 import { api, strongPassword, roleLabel } from "./api";
 function parseAgent(agent = "") {
   const os = /android/i.test(agent)
@@ -57,7 +55,6 @@ function parseAgent(agent = "") {
   };
 }
 export default function AccountPage() {
-  const { isAdmin } = useCurrentRole();
   const user = useSelector((s) => s.session.user),
     dispatch = useDispatch(),
     navigate = useNavigate(),
@@ -171,15 +168,12 @@ export default function AccountPage() {
       >
         <PageHeader
           title="Mi Cuenta"
-          subtitle="Gestiona tu sesión y seguridad"
           actions={
-            <Button
-              variant="outlined"
-              onClick={() => navigate("/mobile-device")}
-            >
-              Mi dispositivo móvil
-            </Button>
+            ["ADMIN", "SUPER_ADMIN"].includes(getUserRole(user)) && (
+              <Button onClick={() => navigate("/settings/video")}>Video</Button>
+            )
           }
+          subtitle="Gestiona tu sesión y seguridad"
         />
         {error && (
           <Alert severity="error" sx={{ mb: 3 }}>
@@ -242,12 +236,6 @@ export default function AccountPage() {
               </Button>
             </Stack>
           </Card>
-          {isAdmin && (
-            <>
-              <TenantAccountCard />
-              <TenantWhatsappCard />
-            </>
-          )}
           <Card>
             <SectionTitle
               title="Sesión actual"

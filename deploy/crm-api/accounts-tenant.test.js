@@ -149,6 +149,7 @@ async function fixture() {
     throw new Error("Unexpected native fixture URL");
   };
   const access = {
+    audit: async () => {},
     resolveTenantId: (req) => req.tenantContext.tenantId,
     member: async (req, uid) => {
       const member = members.get(uid);
@@ -251,7 +252,7 @@ async function fixture() {
   };
 }
 
-test("Tenant user list is scoped, includes mobile registration, and blocks other tenant edits before native access", async () => {
+test("Tenant user list is scoped, omits retired mobile registration, and blocks other tenant edits before native access", async () => {
   const f = await fixture();
   try {
     const result = await (
@@ -261,13 +262,9 @@ test("Tenant user list is scoped, includes mobile registration, and blocks other
       result.items.map((user) => user.id),
       [21, 22, 23],
     );
-    assert.deepEqual(result.items.find((user) => user.id === 22).mobileDevice, {
-      id: 201,
-      uniqueId: "android-0123456789abcdef",
-    });
     assert.equal(
-      result.items.find((user) => user.id === 21).mobileDevice,
-      null,
+      "mobileDevice" in result.items.find((user) => user.id === 22),
+      false,
     );
     f.calls.length = 0;
     assert.equal(

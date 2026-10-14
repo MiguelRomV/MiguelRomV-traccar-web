@@ -1,5 +1,4 @@
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
-import { sendMobileDeviceLifecyclePush } from "./mobile-app.js";
 
 const types = [
   "sedan",
@@ -42,10 +41,7 @@ const text = (value, max, required = false) => {
   return value.trim();
 };
 const unique = (value) => {
-  if (
-    typeof value !== "string" ||
-    !(/^[a-zA-Z0-9]{8,20}$/.test(value) || /^android-[a-f0-9]{16}$/.test(value))
-  )
+  if (typeof value !== "string" || !/^[a-zA-Z0-9]{8,20}$/.test(value))
     throw failure(400, "invalid_unique_id");
   return value;
 };
@@ -173,20 +169,31 @@ export function registerDeviceManagementRoutes(
     const devices = (
       await traccar("/api/devices?all=true", service(req))
     ).filter((d) => ids.has(d.id));
-    res.json({ items: devices, total: devices.length });
+    const metadata = (
+      await pool.query(
+        `SELECT d.id,t.name AS tenant_name,
+      COALESCE(string_agg(u.name, ', ' ORDER BY u.name) FILTER(WHERE u.id<>t.owner_user_id),'') AS assigned_clients,
+      p.fixtime AS last_position
+      FROM tc_devices d LEFT JOIN tc_tenants t ON t.id::text=COALESCE(COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id',COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenantId')
+      LEFT JOIN tc_user_device ud ON ud.deviceid=d.id LEFT JOIN tc_users u ON u.id=ud.userid
+      LEFT JOIN tc_positions p ON p.id=d.positionid WHERE d.id=ANY($1::int[]) GROUP BY d.id,t.id,p.fixtime`,
+        [[...ids]],
+      )
+    ).rows;
+    res.json({
+      items: devices.map((d) => ({
+        ...d,
+        metadata: metadata.find((m) => m.id === d.id) || {},
+      })),
+      total: devices.length,
+    });
   });
   app.post("/api/admin/devices", async (req, res) => {
     let created;
     const body = req.body || {};
-    const mobile = body.mobileDevice === true;
+    if (body.mobileDevice === true)
+      throw failure(400, "mobile_tracking_removed");
     const uid = unique(body.uniqueId);
-    if (
-      body.mobileDevice !== undefined &&
-      typeof body.mobileDevice !== "boolean"
-    )
-      throw failure(400, "invalid_device_fields");
-    if (mobile !== uid.startsWith("android-"))
-      throw failure(400, "invalid_mobile_unique_id");
     const category = body.category;
     const color =
       typeof body.color === "string" ? body.color.toUpperCase() : "";
@@ -224,10 +231,6 @@ export function registerDeviceManagementRoutes(
         await conn.query("SELECT pg_advisory_xact_lock(74001,hashtext($1))", [
           uid,
         ]);
-        if (mobile && target.assigned)
-          await conn.query("SELECT pg_advisory_xact_lock(74002,$1)", [
-            target.assigned,
-          ]);
         const tenant = (
           await conn.query("SELECT * FROM tc_tenants WHERE id=$1 FOR UPDATE", [
             target.tid,
@@ -254,17 +257,6 @@ export function registerDeviceManagementRoutes(
           ).rowCount
         )
           throw failure(409, "duplicate_unique_id");
-        if (
-          mobile &&
-          target.assigned &&
-          (
-            await conn.query(
-              "SELECT 1 FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id WHERE a.user_id=$1 AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'mobileDevice'='true'",
-              [target.assigned],
-            )
-          ).rowCount
-        )
-          throw failure(409, "user_mobile_device_already_registered");
         const groupId = body.groupId
           ? number(body.groupId)
           : tenant.root_group_id;
@@ -301,8 +293,6 @@ export function registerDeviceManagementRoutes(
               vehicleSize: iconSize,
               tenant_id: target.tid,
               tenantId: target.tid,
-              mobileDevice: mobile,
-              ...(mobile ? { androidDevice: true } : {}),
               notes,
               createdBy: req.user.id,
             },
@@ -316,25 +306,9 @@ export function registerDeviceManagementRoutes(
             service(req),
             json({ userId, deviceId: created.id }),
           );
-        if (mobile && target.assigned)
-          await conn.query(
-            "INSERT INTO tc_app_device_registrations(user_id,device_id,unique_id) VALUES($1,$2,$3)",
-            [target.assigned, created.id, uid],
-          );
         return created;
       });
       created = null; // Committed creation must survive a notification/audit failure.
-      if (mobile && target.assigned)
-        await sendMobileDeviceLifecyclePush(pool, config, {
-          userId: target.assigned,
-          type: "device_registered",
-          deviceId: device.id,
-          androidId: uid.slice(8),
-        }).catch(() =>
-          config.onServiceWarning?.(
-            "Mobile lifecycle notification unavailable; polling remains active.",
-          ),
-        );
       await access
         .audit(
           {

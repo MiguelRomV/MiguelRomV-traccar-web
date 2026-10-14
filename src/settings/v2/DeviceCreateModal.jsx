@@ -3,10 +3,7 @@ import {
   Alert,
   Box,
   Button,
-  FormControlLabel,
   MenuItem,
-  Radio,
-  RadioGroup,
   Slider,
   Stack,
   TextField,
@@ -29,7 +26,6 @@ const initial = {
   iconSize: 1,
   phone: "",
   model: "",
-  mobileDevice: false,
   assignedUserId: "",
   groupId: "",
   tenantId: "",
@@ -39,10 +35,6 @@ const messages = {
   duplicate_unique_id: "Ya existe un dispositivo con ese IMEI",
   invalid_unique_id:
     "El identificador debe tener entre 8 y 20 caracteres alfanuméricos.",
-  invalid_mobile_unique_id:
-    "Escribe un Android ID de 16 caracteres hexadecimales.",
-  user_mobile_device_already_registered:
-    "Este usuario ya tiene un celular registrado.",
   user_outside_manager_scope: "Solo puedes asignar usuarios que gestionas.",
   group_outside_tenant: "El grupo no pertenece a esta empresa.",
   tenant_access_denied: "No puedes asignar dispositivos de otra empresa.",
@@ -103,20 +95,12 @@ export default function DeviceCreateModal({
   }, [open]);
   const change = (field, value) =>
     setForm((current) => ({ ...current, [field]: value }));
-  const uniqueId = form.mobileDevice
-    ? `android-${form.uniqueId.replace(/^android-/i, "").toLowerCase()}`
-    : form.uniqueId.trim();
-  const validId = form.mobileDevice
-    ? /^android-[0-9a-f]{16}$/.test(uniqueId)
-    : /^[a-zA-Z0-9]{8,20}$/.test(uniqueId);
+  const uniqueId = form.uniqueId.trim();
+  const validId = /^[a-zA-Z0-9]{8,20}$/.test(uniqueId);
   const checkUnique = async () => {
     const generation = ++checkIdRef.current;
     if (!validId) {
-      setUniqueError(
-        form.mobileDevice
-          ? "Escribe los 16 caracteres del Android ID."
-          : "Usa entre 8 y 20 caracteres alfanuméricos.",
-      );
+      setUniqueError("Usa entre 8 y 20 caracteres alfanuméricos.");
       return false;
     }
     try {
@@ -208,36 +192,9 @@ export default function DeviceCreateModal({
           inputProps={{ maxLength: 60 }}
           disabled={busy}
         />
-        <RadioGroup
-          row
-          aria-label="Tipo de dispositivo"
-          value={form.mobileDevice ? "mobile" : "gps"}
-          onChange={(_, value) => {
-            checkIdRef.current += 1;
-            setUniqueError("");
-            setForm((current) => ({
-              ...current,
-              mobileDevice: value === "mobile",
-              uniqueId: "",
-            }));
-          }}
-        >
-          <FormControlLabel
-            value="gps"
-            control={<Radio disabled={busy} />}
-            label="GPS físico"
-          />
-          <FormControlLabel
-            value="mobile"
-            control={<Radio disabled={busy} />}
-            label="Celular rastreado"
-          />
-        </RadioGroup>
         <TextField
           required
-          label={
-            form.mobileDevice ? "Android ID del celular" : "IMEI / UniqueId"
-          }
+          label="IMEI / UniqueId"
           value={form.uniqueId}
           onChange={(e) => {
             checkIdRef.current += 1;
@@ -246,13 +203,8 @@ export default function DeviceCreateModal({
           }}
           onBlur={checkUnique}
           error={Boolean(uniqueError)}
-          helperText={
-            uniqueError ||
-            (form.mobileDevice
-              ? "16 caracteres. Se guardará con el prefijo android-."
-              : "8 a 20 caracteres alfanuméricos.")
-          }
-          inputProps={{ maxLength: form.mobileDevice ? 24 : 20 }}
+          helperText={uniqueError || "8 a 20 caracteres alfanuméricos."}
+          inputProps={{ maxLength: 20 }}
           disabled={busy}
         />
         {isSuperAdmin && (
@@ -383,12 +335,6 @@ export default function DeviceCreateModal({
             </MenuItem>
           ))}
         </TextField>
-        {form.mobileDevice && !form.assignedUserId && (
-          <Alert severity="info">
-            Sin usuario asignado se crea el dispositivo, pero no se activa el
-            rastreo del celular.
-          </Alert>
-        )}
         {groups.length > 0 && (
           <TextField
             select

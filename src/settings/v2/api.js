@@ -11,8 +11,6 @@ const errors = {
     "No se puede mover al propietario de una empresa ni al Súper Admin.",
   device_ownership_conflict:
     "Hay dispositivos con una asignación incompatible. Revisa sus permisos antes de mover.",
-  mobile_device_shared:
-    "Este usuario comparte un celular registrado a otra cuenta. Revisa la asignación antes de mover.",
   move_rollback_failed:
     "No se pudo completar la restauración del movimiento. Contacta al administrador antes de reintentar.",
   quota_users_exceeded: "Has alcanzado la cuota de usuarios de tu empresa.",

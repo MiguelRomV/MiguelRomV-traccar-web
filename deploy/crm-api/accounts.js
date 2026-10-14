@@ -196,6 +196,7 @@ export function registerAccountRoutes(
           : {}),
       }),
     );
+    await tenantAccess?.audit(req, "password_changed", { userId: req.user.id });
     res.json({ ok: true });
   });
   app.post("/api/account/revoke-other-sessions", (_req, res) =>
@@ -254,20 +255,6 @@ export function registerAccountRoutes(
         "SELECT userid AS user_id,count(*)::int AS count FROM tc_user_device GROUP BY userid",
       )
     ).rows;
-    const mobiles = config.multiTenantEnabled
-      ? (
-          await pool.query(
-            "SELECT a.user_id,d.id AS device_id,d.uniqueid FROM tc_app_device_registrations a JOIN tc_devices d ON d.id=a.device_id WHERE COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'mobileDevice'='true' AND a.user_id=ANY($1::int[])",
-            [users.map((user) => user.id)],
-          )
-        ).rows
-      : [];
-    const mobileDevices = new Map(
-      mobiles.map((mobile) => [
-        mobile.user_id,
-        { id: mobile.device_id, uniqueId: mobile.uniqueid },
-      ]),
-    );
     const today = new Date().toISOString().slice(0, 10),
       soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
     const list = users
@@ -277,11 +264,6 @@ export function registerAccountRoutes(
         totpKey: undefined,
         subscription: subs.find((s) => s.user_id === u.id),
         vehicleCount: counts.find((c) => c.user_id === u.id)?.count || 0,
-        ...(config.multiTenantEnabled
-          ? {
-              mobileDevice: mobileDevices.get(u.id) || null,
-            }
-          : {}),
       }))
       .filter(
         (u) =>
@@ -408,6 +390,7 @@ export function registerAccountRoutes(
       req.auth,
       json({ ...user, disabled: true }),
     );
+    await tenantAccess?.audit?.(req, "user_created", { userId: secured.id });
     res
       .status(201)
       .json({ ...secured, password: undefined, totpKey: undefined });
@@ -522,6 +505,11 @@ export function registerAccountRoutes(
         throw error;
       }
     } else updated = await update();
+    await tenantAccess?.audit?.(
+      req,
+      password ? "password_reset" : "user_edited",
+      { userId: uid, tenantId: scope?.tenantId },
+    );
     res.json({ ...updated, password: undefined, totpKey: undefined });
   });
   app.get("/api/admin/users/:id/permissions", async (req, res) => {
@@ -726,6 +714,11 @@ export function registerAccountRoutes(
       "UPDATE tc_billing_subscriptions SET suspended=$2,status=$3,updated_at=NOW() WHERE user_id=$1",
       [uid, disabled, disabled ? "suspended" : "active"],
     );
+    await tenantAccess?.audit?.(
+      req,
+      disabled ? "user_suspended" : "user_resumed",
+      { userId: uid, tenantId: (await userScope(req, uid))?.tenantId },
+    );
     res.json({ ok: true });
   });
   app.delete("/api/admin/users/:id", async (req, res) => {
@@ -748,6 +741,10 @@ export function registerAccountRoutes(
       "UPDATE tc_billing_subscriptions SET suspended=true,status='cancelled',updated_at=NOW() WHERE user_id=$1",
       [uid],
     );
+    await tenantAccess?.audit?.(req, "user_deleted", {
+      userId: uid,
+      tenantId: (await userScope(req, uid))?.tenantId,
+    });
     res.json({ ok: true });
   });
 }

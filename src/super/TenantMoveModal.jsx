@@ -18,7 +18,12 @@ export default function TenantMoveModal({
     [error, setError] = useState("");
   const dispatch = useDispatch(),
     toast = useToast();
-  const source = Number(entity?.tenant_id || entity?.attributes?.tenant_id);
+  const source =
+    Number(
+      entity?.tenant_id ||
+        entity?.attributes?.tenant_id ||
+        entity?.attributes?.tenantId,
+    ) || null;
   useEffect(() => {
     if (!entity) return undefined;
     let active = true;
@@ -91,7 +96,7 @@ export default function TenantMoveModal({
           value={
             tenants.find((t) => t.id === source)?.name ||
             entity?.tenant_name ||
-            "Consultando…"
+            (source ? "Consultando…" : "Sin empresa")
           }
           slotProps={{ input: { readOnly: true } }}
         />
@@ -116,12 +121,6 @@ export default function TenantMoveModal({
             ? "El usuario y sus dispositivos cambiarán de empresa. Los dispositivos compartidos dejarán de estar disponibles para los demás usuarios de origen. Sus enlaces espejo se revocarán."
             : "El dispositivo cambiará de dueño. Su historial se conserva. Los permisos y enlaces espejo anteriores se revocarán."}
         </Alert>
-        {kind === "device" && entity?.attributes?.mobileDevice === true && (
-          <Alert severity="info">
-            El celular perderá su asignación anterior y se detendrá el rastreo.
-            Debe registrarse para un usuario de la empresa destino.
-          </Alert>
-        )}
       </Stack>
     </Modal>
   );
