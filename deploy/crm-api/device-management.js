@@ -72,6 +72,40 @@ export function registerDeviceManagementRoutes(
     )
       throw failure(403, "user_outside_manager_scope");
   };
+  app.get(
+    "/api/super/devices",
+    authenticate,
+    access.requireSuperAdmin,
+    async (req, res) => {
+      const search = req.query.search || "",
+        tenant = req.query.tenantId ? number(req.query.tenantId) : null;
+      const state = req.query.state || "";
+      if (
+        typeof search !== "string" ||
+        search.length > 200 ||
+        !["", "online", "offline", "unknown"].includes(state)
+      )
+        throw failure(400, "invalid_filter");
+      const rows = (
+        await pool.query(
+          `SELECT d.id,d.name,d.uniqueid AS "uniqueId",d.category,d.groupid AS "groupId",
+      d.lastupdate AS "lastUpdate",COALESCE(NULLIF(d.attributes,''),'{}')::jsonb AS attributes,
+      CASE WHEN d.lastupdate IS NULL THEN 'unknown' WHEN d.lastupdate>NOW()-interval '5 minutes' THEN 'online' ELSE 'offline' END AS status,
+      json_build_object('tenant_name',t.name,'tenant_id',t.id,'assigned_clients',
+        COALESCE((SELECT string_agg(u.name, ', ' ORDER BY u.name) FROM tc_user_device ud JOIN tc_users u ON u.id=ud.userid
+          WHERE ud.deviceid=d.id AND NOT u.disabled AND NOT u.administrator AND (t.owner_user_id IS NULL OR u.id<>t.owner_user_id)),''),
+        'owner_name',(SELECT name FROM tc_users WHERE id=t.owner_user_id),'last_position',p.fixtime,
+        'latitude',p.latitude,'longitude',p.longitude) AS metadata
+      FROM tc_devices d LEFT JOIN tc_tenants t ON t.id::text=COALESCE(COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id',COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenantId')
+      LEFT JOIN tc_positions p ON p.id=d.positionid
+      WHERE (d.name ILIKE $1 OR d.uniqueid ILIKE $1) AND ($2::int IS NULL OR t.id=$2) ORDER BY d.name,d.id`,
+          ["%" + search + "%", tenant],
+        )
+      ).rows;
+      const items = rows.filter((d) => !state || d.status === state);
+      res.set("Cache-Control", "no-store").json({ items, total: items.length });
+    },
+  );
   const scope = async (req, body, conn = pool) => {
     const assigned = body.assignedUserId ? number(body.assignedUserId) : null;
     if (assigned) await managed(req, assigned, conn);

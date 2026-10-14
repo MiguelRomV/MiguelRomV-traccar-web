@@ -83,6 +83,9 @@ export default function DevicesPage() {
     getUserRole(user),
   );
   const [assigning, setAssigning] = useState(null),
+    [globalDevices, setGlobalDevices] = useState([]),
+    [globalLoading, setGlobalLoading] = useState(true),
+    [listError, setListError] = useState(""),
     [version, setVersion] = useState(0),
     [metadata, setMetadata] = useState({}),
     [search, setSearch] = useState(""),
@@ -92,19 +95,29 @@ export default function DevicesPage() {
   useEffect(() => {
     let active = true;
     if (canCreate)
-      api("/api/admin/devices")
+      api(superAdmin ? "/api/super/devices" : "/api/admin/devices")
         .then((v) => {
-          if (active)
+          if (active) {
+            setGlobalDevices(v.items);
+            setGlobalLoading(false);
+            setListError("");
             setMetadata(
               Object.fromEntries(v.items.map((d) => [d.id, d.metadata || {}])),
             );
+          }
         })
-        .catch(() => {});
+        .catch((e) => {
+          if (active) {
+            setListError(e.message);
+            setGlobalLoading(false);
+          }
+        });
     return () => {
       active = false;
     };
-  }, [canCreate, version]);
-  const rows = Object.values(devices).filter(
+  }, [canCreate, version, superAdmin]);
+  const availableDevices = superAdmin ? globalDevices : Object.values(devices);
+  const rows = availableDevices.filter(
     (d) =>
       (d.name + " " + d.uniqueId)
         .toLowerCase()
@@ -114,7 +127,7 @@ export default function DevicesPage() {
           company) &&
       (!stateFilter || d.status === stateFilter),
   );
-  const companies = Object.values(devices).reduce((all, d) => {
+  const companies = availableDevices.reduce((all, d) => {
     const tid = d.attributes?.tenant_id || d.attributes?.tenantId;
     if (tid) all[tid] = metadata[d.id]?.tenant_name || "Empresa #" + tid;
     return all;
@@ -145,6 +158,7 @@ export default function DevicesPage() {
       });
       dispatch(devicesActions.remove(deleting.id));
       dispatch(devicesActions.selectId(null));
+      setVersion((v) => v + 1);
       setDeleting(null);
       toast("Vehículo eliminado");
     } catch (e) {
@@ -186,6 +200,7 @@ export default function DevicesPage() {
       dispatch(devicesActions.update([await response.json()]));
       toast("Apariencia actualizada");
       setEditing(null);
+      setVersion((v) => v + 1);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -221,6 +236,11 @@ export default function DevicesPage() {
             )
           }
         />
+        {listError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {listError}
+          </Alert>
+        )}
         <Stack
           direction={{ xs: "column", md: "row" }}
           spacing={2}
@@ -262,7 +282,7 @@ export default function DevicesPage() {
         </Stack>
         <DataTable
           rows={rows}
-          loading={!loaded}
+          loading={superAdmin ? globalLoading : !loaded}
           onRowClick={canDelete ? open : undefined}
           rowSx={() => ({ cursor: "pointer" })}
           emptyTitle="Sin dispositivos"
@@ -368,15 +388,16 @@ export default function DevicesPage() {
                   )}
                   {getUserRole(user) === "SUPER_ADMIN" && (
                     <Tooltip title="Mover a otra empresa">
-                      <IconButton
+                      <Button
+                        startIcon={<LocalShippingOutlined />}
                         aria-label={`Mover ${d.name}`}
                         onClick={(event) => {
                           event.stopPropagation();
                           setMoving(d);
                         }}
                       >
-                        <LocalShippingOutlined />
-                      </IconButton>
+                        Mover
+                      </Button>
                     </Tooltip>
                   )}
                   {canDelete && (
