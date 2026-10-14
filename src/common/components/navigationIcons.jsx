@@ -38,9 +38,9 @@ export const navigationItems = [
 ];
 
 export const visibleNavigationItems = (role) =>
+  // Mapa, Replay, Notificaciones, Reportes, Comandos y Ajustes.
   navigationItems
     .filter((item) => {
-      if (item.value === "tenants") return role === SUPER_ADMIN;
       return (
         role === SUPER_ADMIN ||
         role === ADMIN ||
