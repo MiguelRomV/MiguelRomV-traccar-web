@@ -67,6 +67,7 @@ export function tenantNativeGuard({
           "vigilatehScopedCommands",
           "vigilatehGeofenceEdit",
           "vigilatehDeleted",
+          "deleted",
           "vigilatehSuspended",
           "vigilatehDisabledBeforeSuspension",
         ]) {

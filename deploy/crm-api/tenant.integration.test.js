@@ -10,6 +10,35 @@ import { parseAttributes } from "./tenant.js";
 const enabled = Boolean(
   process.env.TEST_TENANT_DATABASE_URL && process.env.TEST_TENANT_ADMIN_URL,
 );
+test(
+  "Global devices includes other tenants and orphan GPS without map session permissions",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const uid = f.superTenant.owner.id;
+      await f.db.query("DELETE FROM tc_tenant_members WHERE user_id=$1", [uid]);
+      const response = await f.call(uid, "/api/super/devices");
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert(data.items.some((d) => d.id === f.a.device.id));
+      assert(data.items.some((d) => d.id === f.b.device.id));
+      assert(
+        data.items.find((d) => d.id === f.a.device.id).metadata.tenant_name,
+      );
+      const filtered = await (
+        await f.call(uid, `/api/super/devices?tenantId=${f.b.id}`)
+      ).json();
+      assert(filtered.items.every((d) => d.attributes.tenant_id === f.b.id));
+      assert.equal(
+        (await f.call(f.a.owner.id, "/api/super/devices")).status,
+        403,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
 const userJson = (row) => ({
   id: row.id,
   name: row.name,
@@ -26,6 +55,83 @@ const userJson = (row) => ({
   expirationTime: row.expirationtime?.toISOString() || null,
   attributes: parseAttributes(row.attributes),
 });
+test(
+  "Global users spans tenants; soft delete revokes access without deleting GPS",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const uid = f.superTenant.owner.id,
+        target = f.a.client.id;
+      const list = await (await f.call(uid, "/api/super/users")).json();
+      assert(list.items.some((u) => u.id === f.a.client.id));
+      assert(list.items.some((u) => u.id === f.b.client.id));
+      assert.equal(
+        (
+          await f.call(f.b.owner.id, `/api/super/users/${target}`, "DELETE", {
+            confirmation: "ELIMINAR",
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (await f.call(uid, `/api/super/users/${target}`, "DELETE", {})).status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(uid, `/api/super/users/${f.a.owner.id}`, "DELETE", {
+            confirmation: "ELIMINAR",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(uid, `/api/super/users/${target}`, "DELETE", {
+            confirmation: "ELIMINAR",
+          })
+        ).status,
+        200,
+      );
+      const row = (
+        await f.db.query(
+          "SELECT disabled,attributes FROM tc_users WHERE id=$1",
+          [target],
+        )
+      ).rows[0];
+      assert.equal(row.disabled, true);
+      assert.equal(parseAttributes(row.attributes).deleted, true);
+      assert.equal(
+        (
+          await f.db.query("SELECT 1 FROM tc_tenant_members WHERE user_id=$1", [
+            target,
+          ])
+        ).rowCount,
+        0,
+      );
+      assert.equal(
+        (
+          await f.db.query("SELECT 1 FROM tc_devices WHERE id=$1", [
+            f.a.device.id,
+          ])
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await f.db.query("SELECT 1 FROM tc_user_device WHERE userid=$1", [
+            target,
+          ])
+        ).rowCount,
+        0,
+      );
+      assert.equal((await f.call(target, "/api/admin/devices")).status, 401);
+    } finally {
+      await f.close();
+    }
+  },
+);
 const deviceJson = (row) => ({
   id: row.id,
   name: row.name,

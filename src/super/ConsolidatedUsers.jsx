@@ -7,7 +7,10 @@ import {
   Stack,
   TextField,
   Typography,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
+import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import DataTable from "../common/components/v2/DataTable";
 import Modal from "../common/components/v2/Modal";
 import { useToast } from "../common/components/v2/Toast";
@@ -36,6 +39,7 @@ export default function ConsolidatedUsers({ tenants }) {
     [form, setForm] = useState({}),
     [busy, setBusy] = useState(false),
     [secret, setSecret] = useState(null);
+  const [confirmation, setConfirmation] = useState("");
   const toast = useToast();
   useEffect(() => {
     let active = true;
@@ -74,11 +78,18 @@ export default function ConsolidatedUsers({ tenants }) {
       role: user.role,
     });
     setError("");
+    setConfirmation("");
   };
   const save = async () => {
     setBusy(true);
     try {
-      if (action.type === "reset")
+      if (action.type === "delete")
+        await api(
+          `/api/super/users/${action.user.id}`,
+          { confirmation },
+          "DELETE",
+        );
+      else if (action.type === "reset")
         setSecret(
           await api(`/api/super/users/${action.user.id}/reset-password`, {}),
         );
@@ -209,6 +220,24 @@ export default function ConsolidatedUsers({ tenants }) {
                 >
                   Resetear contraseña
                 </Button>
+                <Tooltip
+                  title={
+                    u.is_owner
+                      ? "Transfiere primero la propiedad de la empresa"
+                      : "Eliminar usuario"
+                  }
+                >
+                  <span>
+                    <IconButton
+                      color="error"
+                      aria-label={`Eliminar ${u.name}`}
+                      disabled={u.is_owner || u.role === "SUPER_ADMIN"}
+                      onClick={() => open("delete", u)}
+                    >
+                      <DeleteOutline />
+                    </IconButton>
+                  </span>
+                </Tooltip>
               </Stack>
             ),
           },
@@ -241,6 +270,7 @@ export default function ConsolidatedUsers({ tenants }) {
                 variant="contained"
                 disabled={
                   busy ||
+                  (action?.type === "delete" && confirmation !== "ELIMINAR") ||
                   (action?.type === "edit" &&
                     (!form.name?.trim() ||
                       !/^\S+@\S+\.\S+$/.test(form.email || "") ||
@@ -297,6 +327,20 @@ export default function ConsolidatedUsers({ tenants }) {
               <Typography>
                 {roles[action.user.role]} · {states[action.user.state]}
               </Typography>
+            </>
+          ) : action?.type === "delete" ? (
+            <>
+              <Alert severity="warning">
+                ¿Eliminar permanentemente el usuario {action.user.name}? Se
+                borrarán sus accesos, pero sus dispositivos y datos permanecerán
+                asignados a la empresa. Escribe ELIMINAR para confirmar.
+              </Alert>
+              <TextField
+                label="Escribe ELIMINAR"
+                autoComplete="off"
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+              />
             </>
           ) : (
             <Alert severity="warning">
