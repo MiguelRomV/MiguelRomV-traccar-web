@@ -435,3 +435,7 @@ Smoke: web200/server200/billing401/app-version200/APK200 y APIs privadas401. Chr
 ## Panel Súper Admin y UX móvil — 2026-10-13
 
 Deploy técnico completado después de reconectar E:. Migración 013 aplicada (traccar, RLS forzado); web/sidecar publicados con los tres Compose. Backup fresco: `E:/VigilaTeh-backups/deploy-super-panel-20261013-114901`. Web: `/opt/traccar/web.bak-20261013-114901`; sidecar: `/opt/vigilateh-whatsapp/crm-api.bak-20261013-114901`; imagen: `vigilateh-crm-pre-super-panel:20261013-114901`. Smoke 200/200 y 401 sin sesión en rutas protegidas, 472 archivos SHA-256 correctos, permisos 755/644 y legibilidad OK. Tres dispositivos y todos los teléfonos conservados; Evolution open, Firebase y APK intactos. Sin mensajes ni movimientos reales. Rollback disponible en ROLLBACK-SUPER-PANEL.ps1 del backup; 013 aditiva permanece y RLS no se desactiva. Pendientes: validación autenticada de Miguel y futura APK para MainActivity. Véase SUPER-PANEL-20261013.md.
+
+## Reorganización maestra / APK 1.0.3 — preparación 2026-10-13
+
+Cambios locales y APK firmada listos. Deploy BLOQUEADO: E: no montada y clave SSH ausente. No hubo backup fresco ni writes de producción; 014/015 no aplicadas, no se borraron dispositivos reales, no se movió MOTO DT150, APK pública sin cambiar. Scripts preparados: master_deploy.py y master_post_verify.py en work. La limpieza 014 requiere inventario y backup fresco y se omite si está vacío. Código conserva RLS y FCM. Reporte: MASTER-SETTINGS-20261013.md.

@@ -1,3 +1,15 @@
+# Actualización — Reorganización maestra y APK 1.0.3 (2026-10-13)
+
+**Entrega local terminada y probada; deploy BLOQUEADO porque E: y su clave SSH están ausentes. Producción no modificada.**
+
+Implementados: traslado sin tenant de origen, retirada del tracking móvil, Ajustes Súper Admin/Admin, usuarios/dispositivos globales, cobros por empresa, auditoría con RLS y bottom sheet. APK 1.0.3 firmada en el Escritorio, solo WebView + FCM, sin permisos de ubicación.
+
+Lint/build verdes; 47 pruebas backend, 16 PostgreSQL y 4 Android. Chrome 1440/375/414 sin errores. Pendientes: backup e inventario real, migraciones/deploy y prueba de Miguel. No se borraron dispositivos reales ni se hizo push.
+
+Reporte por bloques, commits, capturas, APK y comandos para reanudar: [MASTER-SETTINGS-20261013.md](docs/MASTER-SETTINGS-20261013.md).
+
+---
+
 # Actualización — Panel Súper Admin y UX móvil (2026-10-13)
 
 **Deploy técnico completado. Web y sidecar publicados, migración 013 aplicada y smoke verde.**

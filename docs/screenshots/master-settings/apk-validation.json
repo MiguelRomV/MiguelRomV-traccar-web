@@ -1,0 +1,16 @@
+{
+  "versionCode": 3,
+  "versionName": "1.0.3",
+  "sha256": "45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2",
+  "bytes": 3254356,
+  "sameSigningCertificateAs102": true,
+  "certificateSha256": "aa3c55659137965d0865745eeca0010ccf08d960c03ed19b62e794ba35c15ed8",
+  "locationPermissions": false,
+  "foregroundServicePermissions": false,
+  "bootReceiver": false,
+  "firebaseMessagingServiceRetained": true,
+  "androidTests": 4,
+  "androidLint": "passed",
+  "releaseBuild": "passed",
+  "installedOnPhone": false
+}

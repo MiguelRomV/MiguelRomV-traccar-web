@@ -1,0 +1,44 @@
+[
+  {
+    "width": 1440,
+    "superMenu": 7,
+    "adminMenu": 6,
+    "globalUsers": true,
+    "companyWizard": true,
+    "reset": true,
+    "move": true,
+    "assign": true,
+    "invoice": true,
+    "scopedAudit": true,
+    "noTrackingRequests": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "superMenu": 7,
+    "adminMenu": 6,
+    "globalUsers": true,
+    "companyWizard": true,
+    "reset": true,
+    "move": true,
+    "assign": true,
+    "invoice": true,
+    "scopedAudit": true,
+    "noTrackingRequests": true,
+    "errors": []
+  },
+  {
+    "width": 414,
+    "superMenu": 7,
+    "adminMenu": 6,
+    "globalUsers": true,
+    "companyWizard": true,
+    "reset": true,
+    "move": true,
+    "assign": true,
+    "invoice": true,
+    "scopedAudit": true,
+    "noTrackingRequests": true,
+    "errors": []
+  }
+]
