@@ -1,0 +1,20 @@
+{
+  "devices": 3,
+  "expectedDevices": 3,
+  "rls": 11,
+  "phonesPreserved": true,
+  "physicalDeviceIdsPreserved": true,
+  "pushTokensPreserved": true,
+  "evolutionHttp": 200,
+  "evolutionState": "close",
+  "firebaseFile": true,
+  "whatsappPending": true,
+  "migrations": [
+    "014_remove_mobile_devices.sql",
+    "015_company_billing.sql"
+  ],
+  "invoiceOwner": "traccar",
+  "apkVersion": "1.0.3",
+  "apkSha": "45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2",
+  "mobileDevicesDeleted": 0
+}

@@ -1,12 +1,7 @@
 {
-  "http": {
-    "/": 200,
-    "/api/server": 200,
-    "/api/billing/kpis": 401,
-    "/api/super/tenants": 401,
-    "/api/app/version": 200,
-    "/apk/vigilateh-latest.apk": 200
-  },
-  "publishedApkVersion": "1.0.2",
-  "newDeliveryPublished": false
+  "/": 200,
+  "/api/server": 200,
+  "/api/super/tenants": 401,
+  "/api/app/version": 200,
+  "/apk/vigilateh-latest.apk": 200
 }

@@ -1,19 +1,19 @@
-# Reorganización maestra y retirada del rastreo móvil — 2026-10-13
+# Reorganización maestra y retirada del rastreo móvil
 
-**Entrega local implementada y probada. Deploy BLOQUEADO por clave SSH en E: ausente. Producción no modificada en esta corrida.**
+**Deploy técnico completado — 2026-10-14. Web, sidecar y APK 1.0.3 publicados.**
 
-Web: rama `feat/super-admin-multitenant`. Android: rama existente `feat/v1.0.2`, código de versión 3 y nombre 1.0.3. Sin push. No se tocó la demo, no se enviaron WhatsApp ni comandos, ni se movieron entidades reales.
+E: reconectada, tres rutas verificadas y SSH con CONECTADO/exit 0. Se trabajó desde PowerShell; Bash se usó exclusivamente dentro del servidor Linux. Sin push y sin cambios en la demo.
 
 ## Estado por bloque
 
 | Bloque | Estado | Resultado |
 | --- | --- | --- |
-| 1. Mover sin tenant de origen | OK local | Acepta tenant_id, tenantId o ausencia de ambos. Origen nulo queda nulo en auditoría. Conserva destino activo, cuotas, permisos, historial y rollback. El modal muestra Sin empresa y la lista conserva los clientes asignados de dispositivos legacy. |
-| 2. Eliminar rastreo de celulares | PARCIAL | Eliminado de web, código nativo y endpoints. Migración 014 preparada y probada aisladamente; listado y limpieza de producción pendientes por SSH. FCM para GPS se conserva. |
-| 3. Ajustes por rol | OK local | Súper Admin: Mi Cuenta, Empresas, Usuarios Globales, Dispositivos Globales, Cobros, WhatsApp, Auditoría. Admin: Mi Cuenta, Mi Empresa, Clientes, Dispositivos, Cobros y Auditoría de su empresa. |
-| 4. UI responsive | OK local | SettingsPage por sección/rol, componentes v2 y menú interno como bottom sheet. Chrome en 1440x1000, 375x667 y 414x896, sin errores de runtime ni scroll horizontal de página. Las tablas amplias tienen scroll interno. |
-| 5. APK 1.0.3 | PARCIAL | Release firmado generado y copiado al Escritorio. versionCode 3, mismo certificado que 1.0.2, sin permisos de ubicación/foreground ni BootReceiver. Publicación y prueba en teléfono pendientes. |
-| Deploy | BLOQUEADO | Solo C: y G: aparecen montados; no existe E:/Descargas/ssh-key-2026-09-01.key. SSH devuelve identidad ausente / Permission denied. No se ejecutaron migraciones ni writes remotos. |
+| Mover sin origen | OK publicado | Origen nulo admitido, cuotas/permisos/auditoría conservados. |
+| Retirada de rastreo móvil | OK publicado | Web/backend/Android sin tracking. Migración 014 aplicada y registrada; 0 móviles eliminados, conteo final cero. FCM y GPS físicos preservados. |
+| Ajustes por rol | OK publicado | Súper Admin: siete secciones; Admin: seis. Usuarios/dispositivos, cobros por empresa y auditoría. |
+| Responsive | OK publicado | Fixtures Chrome 1440/375/414 verificadas localmente. Login público post-deploy verificado en los tres anchos. Validación autenticada real pendiente. |
+| APK 1.0.3 | OK publicada | versionCode 3, firma compatible, WebView + FCM, sin permisos de ubicación/foreground/boot. Instalación en teléfono pendiente. |
+| Deploy | OK | Backups frescos, 014+015, tres Compose, permisos 755/644 y legibilidad, hashes web/APK y smoke válidos. |
 
 ## Detalle funcional
 
@@ -33,28 +33,32 @@ Web: rama `feat/super-admin-multitenant`. Android: rama existente `feat/v1.0.2`,
 - Backend: retirados registro de celular, device-status y tracking-config; el alta de dispositivos rechaza mobileDevice/android- incluso por el endpoint nativo. Se conservan /api/app/register-push, unregister-push, send-push y version.
 - Migración 014 selecciona exclusivamente attributes.mobileDevice=true, registra su eliminación en auditoría, revoca enlaces espejo y elimina sus relaciones FK antes del dispositivo. Conserva tokens FCM y GPS físicos.
 
-### Listado y borrado de móviles en producción
 
-**Listado no obtenido por falta de acceso SSH. No se eliminó ningún dispositivo en producción. No se interpreta la falta de listado como cero móviles existentes.**
+## Migraciones e integridad
 
-Al reanudar, el script imprime y guarda el listado real de id/nombre/uniqueId. Hace backup fresco DB/web/sidecar antes de publicar; ejecuta 014 únicamente si el listado tiene elementos, comprobando que no cambió después del backup. Si está vacío, 014 se omite. No se reconstruyó ni restauró ninguna base de producción.
+- Inventario exacto anterior a 014: `[]`. Guardado en mobile-devices-before.json del backup.
+- 014 aplicada incluso con inventario vacío por instrucción de reanudación. Eliminados: 0. Conteo final de mobileDevice=true: 0. No fue necesario reiniciar Traccar al no haber borrados.
+- 015_company_billing.sql aplicada y registrada: persistencia de cobros por empresa, propietario traccar y RLS forzado. Once tablas de aplicación con RLS habilitado/forzado.
+- Dispositivos conservados: 3 de 3 esperados contra dump fresco, IDs contrastados. Teléfonos y tokens FCM previos sin cambios. Firebase montado.
+- Comprobación adicional WhatsApp: Evolution responde HTTP 200 pero instancia vigilateh en estado `close`. La primera comprobación que exigía open falló; se documenta como pendiente P1, sin presentarla como exitosa. El contenedor Evolution lleva tres semanas activo y no se reinició ni modificó; no se dispone de una lectura inmediatamente anterior al deploy para atribuir la desconexión. No se intentó reconectar ni enviar mensajes. Las guardas de publicación, salud, permisos, DB y APK sí pasaron.
+- No se enviaron WhatsApp ni comandos reales, no se movió MOTO DT150 ni otra entidad para probar.
 
-## Verificación
+## Backups y publicación
 
-- Lint global y build verdes: 436 archivos UTF-8 sin errores. Después de los ajustes backend finales también se pasó lint de sus archivos.
-- Backend: 47 OK, 9 omitidas por requerir configuración de integración, cero fallos. Integración ejecutada por separado.
-- PostgreSQL real aislado + HTTP: 16 OK, incluyendo origen nulo, permisos/cuotas, compensación, RLS, asignación entre clientes, factura/licencia, reset+epoch, concurrencia reset/traslado y limpieza móvil sin borrar GPS ni tokens FCM.
-- Android: clean, testDebugUnitTest, lintDebug y assembleRelease OK; 4 tests de origen, versión y push. aapt y apksigner confirman versión, permisos y firma compatibles.
-- Chrome con fixtures ficticias en los tres tamaños: menús 7/6, usuarios, wizard de empresas, reset, mover, asignar, factura y auditoría. No se emitió ninguna petición de tracking desde la web.
-- Producción pública anterior: web/server 200, billing/tenants 401 sin sesión, versión/APK 200; login y recursos en 1440/375/414 sin errores, sin credenciales ni mutaciones. No acredita publicación de estos cambios.
+- Backup fresco privado: `E:/VigilaTeh-backups/deploy-master-settings-20261014-001005`.
+- DB: traccar.dump (PGDMP), pg_restore --list válido, SHA-256 contrastado con servidor. web-pre.tar.gz, crm-pre.tar.gz y repo.bundle no vacíos; bundle verificado.
+- Web anterior: `/opt/traccar/web.bak-20261014-001005`.
+- Sidecar anterior: `/opt/vigilateh-whatsapp/crm-api.bak-20261014-001005`.
+- Imagen anterior: `vigilateh-crm-pre-master-settings:20261014-001005`.
+- Web nueva: 473 archivos con manifiesto SHA-256 idéntico al build. rsync --no-perms --no-owner --no-group, owner preservado, directorios 755, archivos 644 y index legible por traccar.
+- Sidecar reconstruido y levantado únicamente con docker-compose.yml, docker-compose.override.yml y docker-compose.android.yml; health 200 dentro del límite de 90 segundos.
+- APK: https://vigilateh.duckdns.org/apk/vigilateh-latest.apk — versionCode 3, versionName 1.0.3. SHA-256 público `45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2` idéntico al archivo del Escritorio. Certificado igual a 1.0.2.
 
-## APK
+## Smoke y pruebas
 
-Archivo: `C:/Users/Miguel/Desktop/vigilateh-v1.0.3.apk`.
+Smoke final: `/` 200, `/api/server` 200, `/api/super/tenants` 401, `/api/app/version` 200, `/apk/vigilateh-latest.apk` 200. Rutas protegidas de usuarios/auditoría/billing y POST move-tenant sin sesión: 401.
 
-SHA-256: `45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2`.
-
-Tamaño: 3,254,356 bytes. Android mínimo 26, target 34. Certificado SHA-256 igual a 1.0.2. app-version.json local actualizado; producción mantiene su versión anterior. Una APK ya instalada solo pierde el código nativo de tracking al instalar la actualización, no al recargar la web.
+Lint y build repetidos antes de este deploy: verdes, 436 archivos UTF-8 sin errores. Pruebas de implementación anteriores: 47 backend OK, 9 omitidas; 16 PostgreSQL real aislado OK; Android clean/test/lint/release OK con 4 tests. Chrome local usa fixtures ficticias, sin validar telemetría/WebSocket reales. Chrome público post-deploy verifica login/recursos en 1440, 375 y 414, sin credenciales ni mutaciones. No acredita operaciones autenticadas reales.
 
 ## Endpoints
 
@@ -70,7 +74,8 @@ Nuevos:
 
 Actualizados: GET /api/super/users con filtro state; GET /api/super/audit con filtros/paginación; listado de dispositivos con empresa/cliente/última posición; movimiento admite origen nulo. register-push/send-push/version se conservan.
 
-## Commits
+
+## Commits de implementación
 
 - c4fe2603: fix origen sin tenant.
 - efb8d84b: retirar rastreo de web/backend/DB.
@@ -83,30 +88,19 @@ Actualizados: GET /api/super/users con filtro state; GET /api/super/audit con fi
 - 0902eb0a: reset y traslado serializados.
 - Android 6f6b82b: retirar tracking; 35f9253: APK 1.0.3.
 
+
+## Rollback disponible
+
+`ROLLBACK-MASTER-SETTINGS.ps1` en el backup fresco restaura web, código/imagen del sidecar con los tres Compose y symlink APK anterior. Sintaxis Bash/PowerShell validada sin ejecutar la restauración. Los esquemas aditivos permanecen con RLS. No se restaura automáticamente toda la DB para evitar sobrescribir posiciones nuevas; el dump fresco permite recuperación dirigida. En esta corrida 014 no eliminó filas y no se necesitó rollback.
+
+Scripts de ejecución y estado archivados en el backup: master_deploy.py, master_post_verify.py y master-deploy-state.json. SHA256SUMS y repo-final.bundle corresponden al cierre documental.
+
 ## Pendientes
 
-| Prioridad | Falta | Por qué | Acción exacta |
+| Prioridad | Falta | Motivo | Acción exacta |
 | --- | --- | --- | --- |
-| P1 | Backup, inventario móvil y deploy | E: no montada, clave SSH ausente | Reconectar E: y verificar Test-Path E:/Descargas/ssh-key-2026-09-01.key. Después: ssh -o ClearAllForwardings=yes -o BatchMode=yes vigilateh-oracle "echo ok". Ejecutar prepare/deploy del script preparado. |
-| P1 | Aplicar limpieza 014 y esquema 015 | No se tocó producción sin backup/acceso | prepare imprime inventario y guarda DB; deploy aplica 015 y solo ejecuta 014 si hay móviles. Si hay borrados, recarga Traccar para limpiar su caché, con guarda de readiness y binding local. |
-| P1 | Publicar APK 1.0.3 | Sin SSH | El mismo deploy instala /opt/vigilateh-apk/vigilateh-v1.0.3.apk, cambia el symlink y comprueba hash público y metadata. |
-| P2 | Prueba real de Miguel | Operaciones reales reservadas a su checklist | Tras publicar: crear empresa de prueba, ver usuarios globales, mover un usuario/dispositivo de prueba, comprobar auditoría, entrar como Admin e instalar APK 1.0.3. No se movió MOTO DT150 automáticamente. |
+| P1 | WhatsApp principal desconectado | connectionState devuelve close, HTTP 200 | Miguel: Ajustes → WhatsApp, revisar estado y reconectar mediante QR si corresponde. Después confirmar estado open. No se envió prueba ni se reinició Evolution. |
+| P2 | Validación autenticada real | No se operaron entidades reales para QA | Miguel: entrar como Súper Admin y Admin, revisar Ajustes, crear empresa/usuarios/dispositivo de prueba, traslado, asignación, cobros y auditoría. No mover MOTO DT150 como prueba. |
+| P2 | Instalar APK 1.0.3 y comprobar push | Requiere teléfono de Miguel | Descargar APK publicada, instalar actualización sobre 1.0.2, abrir sesión y comprobar alerta GPS habitual. La APK antigua conserva su código nativo hasta actualizarse. |
 
-## Despliegue preparado, NO ejecutado
-
-Scripts en `C:/Users/Miguel/Documents/Codex/2026-10-08/hol/work/`:
-
-1. `python -X utf8 master_deploy.py prepare`: SSH, inventario real, APK/hash, espacio >=5 GB, backup fresco DB/web/sidecar, PGDMP/pg_restore y SHA-256 local/remoto, imagen anterior y staging. Guarda en E:/VigilaTeh-backups/deploy-master-settings-<fecha>.
-2. `python -X utf8 master_deploy.py deploy`: 015, sidecar con los TRES Compose, frontend con rsync sin permisos de staging, owner/755/644/legibilidad y hashes, APK, limpieza móvil condicional y smoke 200/200/401/200/200. Rollback de web/sidecar/symlink si falla.
-3. `python -X utf8 master_post_verify.py`: GPS/teléfonos/tokens contra dump fresco, 11 tablas RLS, Evolution, Firebase y APK/hash.
-4. `python -X utf8 master_deploy.py rollback`: restaura web, imagen/código y symlink previos. Esquemas aditivos pueden permanecer. Un borrado móvil intencional de 014 no se revierte restaurando automáticamente toda la DB, para no sobreescribir posiciones nuevas: requiere recuperación desde el dump fresco si se decide restaurar esos datos.
-
-Los scripts compilan en Python; aún no se validaron contra el servidor en esta entrega por SSH. No existe un backup fresco de producción de esta fase, ni se necesitó ejecutar rollback.
-
-## Evidencia
-
-39 capturas locales en docs/screenshots/master-settings, más login público de producción. qa.json usa datos ficticios y no acredita operaciones autenticadas reales. APK validation y production-smoke separan local de publicado.
-
-Se conservaron todos los documentos/capturas untracked anteriores. No hay cambios pendientes de código tras los commits; los únicos pendientes funcionales dependen de acceso a producción e instalación de la APK.
-
-Paquete privado de entrega local (NO es backup de producción): `C:/Users/Miguel/VigilaTeh-backups/delivery-master-settings-20261013-212909`. Incluye build, APK, runtime sin .env/credenciales, scripts, logs, bundles Git verificados y SHA256SUMS.
+Se preservaron los documentos y capturas untracked anteriores. El paquete local delivery-master-settings-20261013-212909 conserva la entrega previa al deploy como evidencia histórica; el backup fresco de producción es el de E: indicado arriba.

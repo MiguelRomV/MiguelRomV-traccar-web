@@ -1,12 +1,14 @@
-# Actualización — Reorganización maestra y APK 1.0.3 (2026-10-13)
+# Actualización — Reorganización maestra y APK 1.0.3 (2026-10-14)
 
-**Entrega local terminada y probada; deploy BLOQUEADO porque E: y su clave SSH están ausentes. Producción no modificada.**
+**Deploy técnico completado. Web, sidecar y APK 1.0.3 publicados; smoke 200/200/401/200/200.**
 
-Implementados: traslado sin tenant de origen, retirada del tracking móvil, Ajustes Súper Admin/Admin, usuarios/dispositivos globales, cobros por empresa, auditoría con RLS y bottom sheet. APK 1.0.3 firmada en el Escritorio, solo WebView + FCM, sin permisos de ubicación.
+E: y SSH desbloqueados. Migraciones 014 y 015 aplicadas: 0 dispositivos móviles eliminados, conteo final cero. Conservados 3 GPS físicos, todos los teléfonos y tokens FCM previos. Once tablas RLS y Firebase montado. WhatsApp principal responde, pero su instancia está close: pendiente P1; no se reinició ni modificó Evolution.
 
-Lint/build verdes; 47 pruebas backend, 16 PostgreSQL y 4 Android. Chrome 1440/375/414 sin errores. Pendientes: backup e inventario real, migraciones/deploy y prueba de Miguel. No se borraron dispositivos reales ni se hizo push.
+Publicados: traslado sin origen, Ajustes por rol, usuarios/dispositivos globales, cobros por empresa, auditoría y retirada de tracking móvil. APK versionCode 3 / 1.0.3, firma compatible, solo WebView + FCM.
 
-Reporte por bloques, commits, capturas, APK y comandos para reanudar: [MASTER-SETTINGS-20261013.md](docs/MASTER-SETTINGS-20261013.md).
+Lint/build verdes antes de publicar; hashes web/APK y permisos 755/644/legibilidad verificados. Backup fresco y rollback: `E:/VigilaTeh-backups/deploy-master-settings-20261014-001005`. Sin push, sin tocar demo, sin mensajes/comandos ni traslados reales de prueba.
+
+Pendientes: P1 reconectar WhatsApp principal; P2 validación autenticada de Miguel e instalación de APK/prueba push en teléfono. Endpoints, commits, rutas, evidencia y acciones: [MASTER-SETTINGS-20261013.md](docs/MASTER-SETTINGS-20261013.md).
 
 ---
 
