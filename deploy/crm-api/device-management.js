@@ -172,7 +172,7 @@ export function registerDeviceManagementRoutes(
     const metadata = (
       await pool.query(
         `SELECT d.id,t.name AS tenant_name,
-      COALESCE(string_agg(u.name, ', ' ORDER BY u.name) FILTER(WHERE u.id<>t.owner_user_id),'') AS assigned_clients,
+      COALESCE(string_agg(u.name, ', ' ORDER BY u.name) FILTER(WHERE NOT u.administrator AND (t.owner_user_id IS NULL OR u.id<>t.owner_user_id)),'') AS assigned_clients,
       p.fixtime AS last_position
       FROM tc_devices d LEFT JOIN tc_tenants t ON t.id::text=COALESCE(COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id',COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenantId')
       LEFT JOIN tc_user_device ud ON ud.deviceid=d.id LEFT JOIN tc_users u ON u.id=ud.userid

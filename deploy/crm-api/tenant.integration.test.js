@@ -1422,6 +1422,14 @@ test(
       await f.db.query("UPDATE tc_devices SET attributes='{}' WHERE id=$1", [
         f.a.device.id,
       ]);
+      const listed = await (
+        await f.call(f.superTenant.owner.id, "/api/admin/devices")
+      ).json();
+      assert(
+        listed.items
+          .find((d) => d.id === f.a.device.id)
+          .metadata.assigned_clients.includes(f.a.client.name),
+      );
       assert.equal(
         (
           await f.call(
