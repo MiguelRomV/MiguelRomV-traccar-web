@@ -70,9 +70,10 @@ const present = (req, row) => {
 export const integritySql =
   "e.hash=encode(digest(e.payload::text,'sha256'),'hex') AND e.payload=jsonb_set(to_jsonb(e)-'hash'-'payload','{occurred_at}',to_jsonb(e.occurred_at AT TIME ZONE 'UTC'))";
 export async function verifyChain(db) {
+  const invalid = `prev_hash<>expected OR NOT (${integritySql.replace("-'payload'", "-'payload'-'expected'")})`;
   const row = (
     await db.query(
-      `WITH chain AS (SELECT e.*,lag(hash,1,'GENESIS') OVER(ORDER BY event_number) AS expected FROM tc_audit_events e) SELECT count(*)::int AS total,count(*) FILTER(WHERE prev_hash<>expected OR NOT (${integritySql.replace("-'payload'", "-'payload'-'expected'")}))::int AS broken FROM chain e`,
+      `WITH chain AS (SELECT e.*,lag(hash,1,'GENESIS') OVER(ORDER BY event_number) AS expected FROM tc_audit_events e) SELECT count(*)::int AS total,count(*) FILTER(WHERE ${invalid})::int AS broken,md5(COALESCE(string_agg(id::text,',' ORDER BY event_number) FILTER(WHERE ${invalid}),'')) AS broken_signature FROM chain e`,
     )
   ).rows[0];
   return row;

@@ -12,6 +12,25 @@ export function detectAuditAlerts(events, now = new Date()) {
     alerts = [];
   const groups = new Map();
   for (const e of recent) {
+    const immediate = {
+      "device.move": "Movimiento de dispositivo",
+      "user.delete": "Eliminación de usuario",
+      "tenant.create": "Creación de empresa",
+      "audit.chain.broken": "Rotura de cadena",
+      "audit.integrity.failed": "Rotura de cadena",
+    };
+    if (
+      immediate[e.action] &&
+      (e.result === "exito" || e.action.startsWith("audit.")) &&
+      e.after?.rule !== "chain_integrity"
+    )
+      alerts.push({
+        key: "event:" + e.id,
+        rule: e.action,
+        label: immediate[e.action],
+        eventId: e.id,
+        actorId: e.actor_id,
+      });
     const key = e.actor_id || e.ip || "anonymous";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(e);
@@ -112,7 +131,7 @@ export async function monitorAudit(
     const alerts = verifyOnly ? [] : detectAuditAlerts(events);
     if (integrity.broken && !verifyOnly)
       alerts.push({
-        key: "chain:" + integrity.total + ":" + integrity.broken,
+        key: "chain:" + integrity.broken_signature,
         rule: "chain_integrity",
         ...integrity,
       });
@@ -140,7 +159,7 @@ export async function monitorAudit(
         await writeAuditEvent(conn, {
           action:
             alert.rule === "chain_integrity"
-              ? "audit.integrity.failed"
+              ? "audit.chain.broken"
               : "audit.alert",
           actor_type: "sistema",
           after: alert,
@@ -184,7 +203,7 @@ export async function monitorAudit(
                 client,
                 message:
                   "VigilaTeh · Alerta crítica de auditoría: " +
-                  alert.details.rule +
+                  (alert.details.label || alert.details.rule) +
                   ". Consulta Ajustes → Auditoría.",
               });
             }

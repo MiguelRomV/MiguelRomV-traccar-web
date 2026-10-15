@@ -8,6 +8,7 @@ import { createApp } from "./api.js";
 import { parseAttributes } from "./tenant.js";
 import { writeAuditEvent } from "./audit-writer.js";
 import { verifyChain } from "./audit-routes.js";
+import { monitorAudit } from "./audit-verify.js";
 
 const enabled = Boolean(
   process.env.TEST_TENANT_DATABASE_URL && process.env.TEST_TENANT_ADMIN_URL,
@@ -943,6 +944,83 @@ async function fixture() {
     throw error;
   }
 }
+
+test(
+  "Audit critical alerts: four simulated events persist and dispatch to Super recipients locally",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture(),
+      ids = [],
+      messages = [];
+    try {
+      const access = f.app.locals.tenantAccess;
+      for (const action of [
+        "device.move",
+        "user.delete",
+        "tenant.create",
+        "audit.chain.broken",
+      ])
+        ids.push(
+          await access.run({ isSuperAdmin: true }, () =>
+            writeAuditEvent(access.pool, {
+              action,
+              tenant_id: f.a.id,
+              actor_id: f.superTenant.owner.id,
+              actor_name: "Super QA local",
+              actor_role: "SUPER_ADMIN",
+              actor_type: "usuario",
+              result: action.startsWith("audit.") ? "fallo" : "exito",
+              reason: "Simulación local sin cambios reales",
+              after: { simulated: true },
+            }),
+          ),
+        );
+      await monitorAudit(f.raw, {
+        env: {},
+        notify: async (message) => {
+          messages.push(message.message);
+        },
+      });
+      const queued = (
+        await f.db.query(
+          "SELECT details FROM tc_audit_alert_dispatch WHERE details->>'eventId'=ANY($1::text[])",
+          [ids],
+        )
+      ).rows;
+      assert.equal(queued.length, 4);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE action='audit.alert' AND after->>'eventId'=ANY($1::text[])",
+            [ids],
+          )
+        ).rowCount,
+        4,
+      );
+      for (const label of [
+        "Movimiento de dispositivo",
+        "Eliminación de usuario",
+        "Creación de empresa",
+        "Rotura de cadena",
+      ])
+        assert(
+          messages.some((m) => m.includes(label)),
+          label,
+        );
+    } finally {
+      // Isolated fixture only: remove our auxiliary system records before normal tenant cleanup.
+      await f.db.query(
+        "DELETE FROM tc_audit_alert_dispatch WHERE details->>'eventId'=ANY($1::text[])",
+        [ids],
+      );
+      await f.db.query(
+        "DELETE FROM tc_audit_events WHERE action='audit.alert' AND after->>'eventId'=ANY($1::text[])",
+        [ids],
+      );
+      await f.close();
+    }
+  },
+);
 
 test(
   "Geofence notifications: scope, native geofence filter, device/direction permissions and compensation",

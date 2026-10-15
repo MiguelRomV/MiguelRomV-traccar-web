@@ -1,4 +1,9 @@
 export const auditActions = {
+  "audit.chain.broken": {
+    label: "Rotura de cadena de auditoría",
+    category: "auditoria",
+    severity: "critico",
+  },
   "geofence.notify.configure": {
     label: "Notificaciones de geocerca configuradas",
     category: "configuracion",
