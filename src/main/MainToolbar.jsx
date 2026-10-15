@@ -109,7 +109,7 @@ const MainToolbar = ({
   const navigate = useNavigate();
   const t = useTranslation();
   const deviceReadonly = useDeviceReadonly();
-  const { isAdmin } = useCurrentRole();
+  const { isAdmin, role } = useCurrentRole();
   const groups = useSelector((state) => state.groups.items);
   const devices = useSelector((state) => state.devices.items);
   const positions = useSelector((state) => state.session.positions);
@@ -147,7 +147,7 @@ const MainToolbar = ({
           label="GPS"
           onClick={() => navigate("/")}
         />
-        {isAdmin && (
+        {(isAdmin || role === "MANAGER") && (
           <Tab
             icon={<NotificationsNoneIcon fontSize="small" />}
             iconPosition="start"
@@ -155,7 +155,7 @@ const MainToolbar = ({
             onClick={() => navigate("/reports/events")}
           />
         )}
-        {isAdmin && (
+        {(isAdmin || role === "MANAGER") && (
           <Tab
             icon={<PlaceOutlinedIcon fontSize="small" />}
             iconPosition="start"
@@ -163,7 +163,7 @@ const MainToolbar = ({
             onClick={() => navigate("/geofences")}
           />
         )}
-        {isAdmin && (
+        {(isAdmin || role === "MANAGER") && (
           <Tab
             icon={<NavigationIcon name="replay" size={20} />}
             iconPosition="start"

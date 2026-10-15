@@ -16,7 +16,7 @@ export function registerManagerScope(app, { pool, access, traccar }) {
         read = ["GET", "HEAD", "OPTIONS"].includes(req.method);
       if (
         !read &&
-        !/^\/api\/(account(?:\/|$)|users\/\d+$|commands\/(send|history)(?:\/|$)|mirror(?:\/|$)|geofences(?:\/|$)|georoutes(?:\/|$)|notification-preferences$|reports\/export-audit$|app\/(register-push|unregister-push)$|session$)/.test(
+        !/^\/api\/(manager\/devices\/\d+$|account(?:\/|$)|users\/\d+$|commands\/(send|history)(?:\/|$)|mirror(?:\/|$)|geofences(?:\/|$)|georoutes(?:\/|$)|notification-preferences$|reports\/export-audit$|app\/(register-push|unregister-push)$|session$)/.test(
           p,
         )
       )

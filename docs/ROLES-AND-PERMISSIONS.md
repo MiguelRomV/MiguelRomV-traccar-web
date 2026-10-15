@@ -17,7 +17,7 @@ Backend: deploy/crm-api/tenant.js consulta DB en cada resolución. Solo attribut
 | Usuarios | Globales y sin membresía; crear/editar/trasladar/reset/baja lógica protegida | Crear/editar/deshabilitar clientes de su empresa; asignación y permisos | No gestión de usuarios por sidecar | No |
 | Eliminar usuarios | Soft delete con ELIMINAR; no actor propio, Súper Admin, owner ni cuenta interna | No endpoint global de baja; deshabilitación y funciones de cuenta según protección | No | No |
 | Crear dispositivos | Empresa activa dentro de cuota | Su empresa dentro de cuota | No, UI y API bloqueadas | No |
-| Editar apariencia/dispositivo | Modal completo global, IMEI inmutable | Modal completo en su empresa según flags | No, incluidos apariencia y atributos | No |
+| Editar apariencia/dispositivo | Modal completo global, IMEI inmutable | Modal completo en su empresa según flags | Solo nombre, tipo, tamaño, color y notas de sus GPS asignados, por PATCH /api/manager/devices/:id; campos extra 400 | No |
 | Eliminar dispositivo | Endpoint administrativo; elimina GPS con confirmación y auditoría | Su empresa por endpoint administrativo | No | No |
 | Mover dispositivo/usuario entre empresas | Sí, con cuota, permisos y auditoría | No | No | No |
 | Geocercas nativas: leer | Alcance administrativo | Permisos nativos | Solo vinculadas a sus dispositivos asignados en su empresa | Permisos nativos existentes |
@@ -65,3 +65,7 @@ Las cuotas se serializan con bloqueo sobre la fila tenant. Usuarios cuentan memb
 ## Cambios de autorización del 15 de octubre
 
 manager-scope.js aplica las restricciones de rol a las API, incluidos los endpoints nativos. tenant.js vuelve a comprobar asignación directa o por grupo y empresa. manager-geofences.js protege geocercas compartidas; georoutes.js limita por created_by y permisos actuales. Los canales WhatsApp/push resuelven permisos directos o por grupos vigentes, siempre dentro de la empresa. Las 17 tablas de aplicación conservan RLS forzado; no se agrega una migración de esquema en esta entrega.
+
+## Edición limitada del Manager — 15 de octubre
+
+El Manager usa el modal específico desde el mapa; conserva GPS/Eventos/Geocercas/Repetición de ruta. IMEI, modelo, chip/teléfono, grupo, cliente, borrado y movimientos permanecen bloqueados. La whitelist de cinco campos se valida en backend, con auditoría y compensación. PUT/POST/DELETE nativos de devices siguen denegados.

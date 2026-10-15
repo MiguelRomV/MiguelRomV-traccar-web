@@ -2962,3 +2962,96 @@ test(
     }
   },
 );
+
+test(
+  "Manager limited editor: assigned-only presentation, strict extras, audit and native writes blocked",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture(),
+      uid = f.a.client.id,
+      path = "/api/manager/devices/" + f.a.device.id;
+    try {
+      await f.db.query(
+        "UPDATE tc_tenant_members SET role='MANAGER' WHERE user_id=$1",
+        [uid],
+      );
+      await f.db.query(
+        "INSERT INTO tc_user_device(userid,deviceid) VALUES($1,$2) ON CONFLICT DO NOTHING",
+        [uid, f.a.device.id],
+      );
+      const original = (
+        await f.db.query(
+          "SELECT uniqueid,model,phone,groupid,attributes FROM tc_devices WHERE id=$1",
+          [f.a.device.id],
+        )
+      ).rows[0];
+      for (const field of [
+        "uniqueId",
+        "model",
+        "phone",
+        "groupId",
+        "assignedClientId",
+        "tenant_id",
+        "attributes",
+      ]) {
+        const response = await f.call(uid, path, "PATCH", {
+          name: "QA",
+          [field]: "forbidden",
+        });
+        assert.equal(response.status, 400, await response.clone().text());
+      }
+      assert.equal(
+        (
+          await f.call(uid, "/api/manager/devices/" + f.b.device.id, "PATCH", {
+            name: "Not owned",
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await f.call(f.a.owner.id, path, "PATCH", { name: "Wrong endpoint" }))
+          .status,
+        403,
+      );
+      const response = await f.call(uid, path, "PATCH", {
+        name: "Manager limited QA",
+        vehicleType: "pickup",
+        vehicleSize: 1.5,
+        vehicleColor: "#E53935",
+        notes: "Only these fields",
+      });
+      assert.equal(response.status, 200, await response.clone().text());
+      const after = (
+        await f.db.query(
+          "SELECT name,uniqueid,model,phone,groupid,attributes FROM tc_devices WHERE id=$1",
+          [f.a.device.id],
+        )
+      ).rows[0];
+      for (const key of ["uniqueid", "model", "phone", "groupid"])
+        assert.equal(after[key], original[key]);
+      assert.equal(after.name, "Manager limited QA");
+      const attrs = JSON.parse(after.attributes);
+      assert.equal(attrs.tenant_id, JSON.parse(original.attributes).tenant_id);
+      assert.equal(attrs.vehicleSize, 1.5);
+      for (const method of ["POST", "PUT", "DELETE"])
+        assert.equal(
+          (
+            await f.call(uid, "/api/devices/" + f.a.device.id, method, {
+              name: "Bypass",
+            })
+          ).status,
+          403,
+        );
+      assert(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE actor_id=$1 AND action='device.edit' AND entity_id=$2",
+            [uid, String(f.a.device.id)],
+          )
+        ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);

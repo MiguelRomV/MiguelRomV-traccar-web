@@ -271,3 +271,5 @@ export function registerDeviceEditor(
     },
   );
 }
+
+export { types as vehicleEditorTypes, colors as vehicleEditorColors };

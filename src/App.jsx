@@ -1,3 +1,4 @@
+import ManagerVehicleModal from "./settings/v2/ManagerVehicleModal";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useMediaQuery, useTheme } from "@mui/material";
@@ -111,6 +112,7 @@ const App = () => {
       <SocketController />
       <MirrorShareModal />
       <HelpWidget />
+      <ManagerVehicleModal />
       <CachingController />
       <UpdateController />
       <MotionController />

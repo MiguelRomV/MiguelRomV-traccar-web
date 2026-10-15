@@ -1,3 +1,5 @@
+import useCurrentRole from "../auth/useCurrentRole";
+import { openManagerVehicleEditor } from "../../settings/v2/ManagerVehicleModal";
 import ModalCommandConfirmation from "../../commands/components/ModalCommandConfirmation";
 import DeviceTenantBadge from "../../main/DeviceTenantBadge";
 import {
@@ -280,6 +282,7 @@ const StatusCard = ({
 
   const readonly = useRestriction("readonly");
   const deviceReadonly = useDeviceReadonly();
+  const isManager = useCurrentRole().role === "MANAGER";
   const speedUnit = useAttributePreference("speedUnit", "kmh");
   const navigationAppLink = useAttributePreference("navigationAppLink");
   const navigationAppTitle = useAttributePreference("navigationAppTitle");
@@ -624,8 +627,17 @@ const StatusCard = ({
             <Tooltip title={t("sharedEdit")}>
               <IconButton
                 size="small"
-                onClick={() => navigate(`/settings/device/${deviceId}`)}
-                disabled={disableActions || deviceReadonly}
+                onClick={() =>
+                  isManager
+                    ? openManagerVehicleEditor(deviceId)
+                    : navigate(`/settings/device/${deviceId}`)
+                }
+                disabled={
+                  disableActions ||
+                  (isManager
+                    ? user.readonly || user.deviceReadonly
+                    : deviceReadonly)
+                }
               >
                 <EditIcon fontSize="small" />
               </IconButton>
