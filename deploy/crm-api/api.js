@@ -1,3 +1,4 @@
+import { nativeDeviceRequest } from "./device-scope.js";
 import { createTenantAccess } from "./tenant.js";
 import { registerGeoroutes } from "./georoutes.js";
 import { registerGeofenceNotify } from "./geofence-notify.js";
@@ -151,9 +152,15 @@ export function createApp({ pool, config, request = fetch }) {
     return cookie ? { Cookie: cookie.trim() } : {};
   };
   const traccar = async (route, headers, options = {}) => {
-    const response = await request(config.traccarUrl + route, {
+    const native = nativeDeviceRequest(
+      route,
+      headers,
+      tenantAccess?.current(),
+      config.serviceToken,
+    );
+    const response = await request(config.traccarUrl + native.route, {
       ...options,
-      headers: { ...headers, ...options.headers },
+      headers: { ...native.headers, ...options.headers },
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok)

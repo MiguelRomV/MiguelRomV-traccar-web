@@ -93,6 +93,11 @@ export async function bffFixture(configOverrides = {}) {
         ? reply(200, user)
         : reply(401, { error: "no_session" });
     }
+    if (pathname === "/api/events/900")
+      return reply(200, {
+        privileged: req.headers.authorization === "Bearer qa-service",
+        cookieForwarded: Boolean(req.headers.cookie),
+      });
     if (pathname === "/api/devices")
       return reply(200, [{ id: 7, name: "Vehículo BFF QA" }]);
     if (pathname === "/api/server") return reply(200, { attributes: {} });

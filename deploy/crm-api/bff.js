@@ -1,3 +1,4 @@
+import { nativeDeviceRequest } from "./device-scope.js";
 import { createHash } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { publicMirrorPath } from "./mirror.js";
@@ -392,6 +393,17 @@ export function createBff({ pool, config, request = fetch }) {
     proxyTimeout: 3600000,
     on: {
       proxyReq: (proxyReq, req, res) => {
+        const native = nativeDeviceRequest(
+          req.originalUrl,
+          req.auth,
+          req.tenantContext,
+          config.serviceToken,
+        );
+        if (native.headers !== req.auth) {
+          proxyReq.removeHeader("Cookie");
+          proxyReq.setHeader("Authorization", native.headers.Authorization);
+          proxyReq.path = native.route;
+        }
         if (req.body !== undefined) fixRequestBody(proxyReq, req, res);
       },
       proxyRes: (upstream, req, res) => {

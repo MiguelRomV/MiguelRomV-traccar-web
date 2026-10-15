@@ -349,3 +349,32 @@ test("BFF exposes only public app version; session gates remain on mobile endpoi
     await f.close();
   }
 });
+
+test("Super native event proxy elevates after role resolution; regular roles retain their session", async () => {
+  let isSuperAdmin = true;
+  const f = await bffFixture({
+    serviceToken: "qa-service",
+    tenantAccess: { resolve: async () => ({ isSuperAdmin }) },
+  });
+  try {
+    const cookie = await f.login();
+    let res = await fetch(f.url + "/api/events/900", {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      privileged: true,
+      cookieForwarded: false,
+    });
+    isSuperAdmin = false;
+    res = await fetch(f.url + "/api/events/900", {
+      headers: { Cookie: cookie },
+    });
+    assert.deepEqual(await res.json(), {
+      privileged: false,
+      cookieForwarded: true,
+    });
+  } finally {
+    await f.close();
+  }
+});
