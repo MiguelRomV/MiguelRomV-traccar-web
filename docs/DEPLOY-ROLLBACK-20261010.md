@@ -448,3 +448,14 @@ Deploy técnico completado al reconectar E:. Backup fresco `E:/VigilaTeh-backups
 ## Cinco mejoras y Auditoría v2 — 2026-10-14T16:37:29-06:00
 
 Web/sidecar publicados, 016 registrada, seis índices de consulta, hash verificado 10 eventos/0 roturas. Corrección idx_audit_v2_entity evita colisión con 013. Backup fresco: `E:/VigilaTeh-backups/deploy-audit-global-20261014-162920`; web anterior `/opt/traccar/web.bak-20261014-162920`, sidecar `/opt/vigilateh-whatsapp/crm-api.bak-20261014-162920`. `ROLLBACK-AUDIT-GLOBAL.ps1` en ese directorio restaura servicios/archivos/timers, sin restauración automática de DB. Tres Compose; permisos 755/644/readable, SHA web/runtime, smoke público protegido 200/401 en verde. 3 GPS, teléfonos, membresías y tokens push preservados. WhatsApp close, SMTP/Nova ausentes: entrega de alertas pendiente. Sin push ni comandos/mensajes físicos de prueba. Reporte: docs/AUDIT-GLOBAL-20261014.md.
+
+
+## Georutas, mapa global, roles, geocercas y auditoría — 2026-10-14
+
+Deploy técnico completado; commits por bloque, sin push. Backup fresco E:/VigilaTeh-backups/deploy-georoutes-20261014-185322; PGDMP/listado y SHA-256 local/remoto, web/CRM, bundle, imagen y unidades systemd. Export/SQLite n8n privados bajo n8n-geofence, publicación verificada; cron cobro sigue inactivo.
+
+017 aplicada/registrada; cinco tablas nuevas owner traccar con RLS FORCE (17 en total). Solo crm-api recreado con tres Compose. Web 478 archivos SHA idénticos, 755/644 y legible por traccar; runtime 52 archivos idénticos. Timers audit-verify, audit-alerts, georoutes activos; primer job Georutas éxito, exit 0. Cadena 86 eventos / 0 roturas.
+
+Backups de aplicación: /opt/traccar/web.bak-20261014-185322 y /opt/vigilateh-whatsapp/crm-api.bak-20261014-185322; imagen vigilateh-crm-pre-georoutes:20261014-185322. ROLLBACK-GEOROUTES.ps1 restaura aplicación/unidades/workflow previo; deja 017 aditiva y no revierte posiciones nuevas. Rollback preparado/sintaxis verificada, no ejecutado porque guardas pasaron.
+
+Smoke web/server/health 200, protegidos 401, app/version/APK 200. Se preservan GPS, membresías, teléfonos, FCM/Firebase y APK 1.0.3. WhatsApp open. Cuatro alertas de prueba aceptadas por proveedor, recepción pendiente de Miguel (…3478); no se repiten. Sin movimientos/rutas ficticias ni comandos de motor en producción. Validación Android/geocercas/georutas real pendiente. Detalle: GEOROUTES-20261014.md y REPORT.md.

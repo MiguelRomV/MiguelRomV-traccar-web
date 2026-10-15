@@ -1,3 +1,26 @@
+# Actualización — Mapa global, geocercas y Georutas (2026-10-14)
+
+**Deploy técnico completado. Migración 017 aplicada, web/sidecar/n8n publicados y smoke verde. Sin push.**
+
+| Bloque | Estado |
+| --- | --- |
+| 1 — Mapa global | OK: snapshot en vivo de todos los tenants, grupos y badge con detalle. |
+| 2 — Roles/permisos | OK: [ROLES-AND-PERMISSIONS.md](docs/ROLES-AND-PERMISSIONS.md), actualizado al código final. |
+| 3 — Geocercas | OK técnico: entrada/salida por vehículo, permisos nativos, n8n y push filtrados. Cruce real pendiente. |
+| 4 — Auditoría WhatsApp | PARCIAL: cuatro reglas y pruebas locales OK; cuatro mensajes aceptados por Evolution. Falta confirmar recepción en …3478. |
+| 5 — Georutas | OK técnico: modelo/backend/wizard/waypoints/estados/alertas simulados; recorrido real pendiente. |
+| 6 — Deploy/cierre | OK: backup fresco, 017, RLS, timers, integridad y smoke. |
+
+Lint/build verdes; 60 pruebas backend y 23 de integración aprobadas, sin fallos. Chrome 1440/375/414 con fixtures locales verifica wizard/mapa/geocercas; login público de producción también sin errores. Preservados 3 GPS, membresías, teléfonos, tokens push, Firebase y APK 1.0.3. 478 archivos web y 52 runtime verificados por hash, 17 tablas con RLS forzado, primera corrida del job OK; auditoría 86 eventos / 0 roturas.
+
+WhatsApp principal **open** en esta revisión (close de secciones anteriores es histórico). Cron de cobro inactivo. TomTom Search devolvió 403; Georutas funciona con fallback Photon o coordenadas. OSRM real 200. No se generaron movimientos/GPS/rutas ficticias en producción.
+
+Backups y rollback: `E:/VigilaTeh-backups/deploy-georoutes-20261014-185322/ROLLBACK-GEOROUTES.ps1`. Reporte completo, endpoints, limitaciones y acciones P1/P2: [GEOROUTES-20261014.md](docs/GEOROUTES-20261014.md). Evidencia: [georoutes-deploy-validation-20261014.json](docs/georoutes-deploy-validation-20261014.json).
+
+**Pendientes de Miguel:** confirmar cuatro alertas en WhatsApp; probar cruce de geocerca y recorrido de georuta/push Android; verificar vista Súper Admin con sesión real. No reenviar pruebas ni cambiar teléfonos por suposición.
+
+---
+
 # Actualización — Cinco mejoras y Auditoría v2 (2026-10-14)
 
 **Deploy técnico completado. Web/sidecar publicados, migración 016 aplicada, smoke verde y cadena 10 eventos / 0 roturas.** Sin push.

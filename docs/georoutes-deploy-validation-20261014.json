@@ -1,0 +1,90 @@
+{
+  "phase": "complete",
+  "backup": "E:\\VigilaTeh-backups\\deploy-georoutes-20261014-185322",
+  "webBackup": "/opt/traccar/web.bak-20261014-185322",
+  "crmBackup": "/opt/vigilateh-whatsapp/crm-api.bak-20261014-185322",
+  "oldImageTag": "vigilateh-crm-pre-georoutes:20261014-185322",
+  "webFilesSha256Verified": 478,
+  "smoke": {
+    "/": 200,
+    "/api/server": 200,
+    "/api/super/devices": 401,
+    "/api/super/users": 401,
+    "/api/super/audit": 401,
+    "/api/super/audit/options": 401,
+    "/api/billing/kpis": 401,
+    "/api/georoutes": 401,
+    "/api/app/version": 200,
+    "/apk/vigilateh-latest.apk": 200
+  },
+  "postValidation": {
+    "devices": 3,
+    "expectedDevices": 3,
+    "rls": 17,
+    "phonesPreserved": true,
+    "physicalDeviceIdsPreserved": true,
+    "pushTokensPreserved": true,
+    "evolutionHttp": 200,
+    "evolutionState": "open",
+    "firebaseFile": true,
+    "smtpConfigured": false,
+    "novaConfigured": false,
+    "evolutionConfigured": true,
+    "whatsappPending": false,
+    "migrations": [
+      "014_remove_mobile_devices.sql",
+      "015_company_billing.sql",
+      "016_audit_log_v2.sql",
+      "017_georoutes.sql"
+    ],
+    "invoiceOwner": "traccar",
+    "apkVersion": "1.0.3",
+    "apkSha": "45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2"
+  },
+  "runtimeValidation": {
+    "map": {
+      "devices": 3,
+      "positions": 3,
+      "companyMetadata": true,
+      "owners": true
+    },
+    "runtimeFilesMatch": 52,
+    "db": {
+      "georouteOwners": 5,
+      "routes": 0,
+      "events": 0,
+      "runs": 0
+    },
+    "timers": {
+      "vigilateh-georoutes.timer": "active",
+      "vigilateh-audit-verify.timer": "active",
+      "vigilateh-audit-alerts.timer": "active"
+    },
+    "firstJob": {
+      "Result": "success",
+      "ExecMainStartTimestamp": "Thu 2026-10-15 00:58:03 GMT",
+      "ExecMainStatus": "0",
+      "ActiveState": "inactive"
+    },
+    "chain": {
+      "total": 86,
+      "broken": 0,
+      "broken_signature": "d41d8cd98f00b204e9800998ecf8427e",
+      "alerts": 0
+    },
+    "extraSmoke": {
+      "/api/health": 200,
+      "/api/devices": 401,
+      "/api/geofences/1/notify-config": 401,
+      "/api/georoutes/1": 401
+    }
+  },
+  "n8n": {
+    "result": "published_verified",
+    "billingCronActive": false,
+    "credentialsPreserved": true,
+    "unrelatedWorkflowsPreserved": true,
+    "messagesSentByDeployment": false
+  },
+  "productionBusinessTestMutations": false
+}
