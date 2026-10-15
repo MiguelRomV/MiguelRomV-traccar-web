@@ -538,3 +538,7 @@ Backup fresco: `E:/VigilaTeh-backups/deploy-design-retry-20261015-135005/`. Roll
 **Pendientes:** validar Auditoría/Georutas/Manager/Ayuda con sesión real; decidir timers; confirmar recordatorios reales en el próximo evento sin simular; definir vencimiento de Romero si corresponde y editar respuestas/contactos de ayuda.
 
 Las secciones siguientes son históricas; el rollback del intento previo ya fue superado por este deploy.
+
+## Cierre final — 2026-10-15
+
+R1–R5 publicados. Backup verificado `E:/VigilaTeh-backups/deploy-final-20261015-174003/`. Web `/opt/traccar/web.bak-20261015-174003`; CRM `/opt/vigilateh-whatsapp/crm-api.bak-20261015-174003`; imagen previa y unidades en backup privado. 020 aditiva retenida si rollback; 018/019 intactas. Smoke 200/200/200/401; devices/tenants/copy 401, PID Traccar idéntico. Dry-run 0 recordatorios/0 suspendibles; timers activos (MX 16/10 00:00 suspensión, 08:00 recordatorios). Sin mensajes de prueba. Detalle: [cierre](FINAL-ADJUSTMENTS-20261015.md).

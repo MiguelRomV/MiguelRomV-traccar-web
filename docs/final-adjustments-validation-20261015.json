@@ -1,0 +1,137 @@
+{
+  "deployedAt": "2026-10-15T23:44:04.998198+00:00",
+  "status": {
+    "R1": "OK",
+    "R2": "OK",
+    "R3": "OK",
+    "R4": "OK",
+    "R5": "OK"
+  },
+  "backup": "E:/VigilaTeh-backups/deploy-final-20261015-174003",
+  "webBackup": "/opt/traccar/web.bak-20261015-174003",
+  "crmBackup": "/opt/vigilateh-whatsapp/crm-api.bak-20261015-174003",
+  "smoke": {
+    "/": 200,
+    "/api/server": 200,
+    "/api/billing/kpis": 401,
+    "/api/devices": 401,
+    "/api/help/content": 200,
+    "/api/super/help/categories": 401,
+    "/api/me": 401,
+    "/api/me/reminders": 401,
+    "/api/manager/devices/263": 401,
+    "/api/app/version": 200,
+    "/api/super/tenants": 401,
+    "POST /api/georoutes/1/copy": 401
+  },
+  "webFilesSha256Verified": 476,
+  "firebaseFile": true,
+  "dryRun": {
+    "dryRun": true,
+    "today": "2026-10-15",
+    "eligibleUsers": 1,
+    "reminderCount": 0,
+    "suspendibleCount": 0,
+    "reminders": [],
+    "suspendible": [],
+    "writes": 0,
+    "messages": 0,
+    "pushes": 0
+  },
+  "eligibleUsers": [
+    {
+      "userId": 17,
+      "name": "Ana Morales",
+      "dueDate": "2026-11-14T17:59:59"
+    }
+  ],
+  "timers": "enabled_active",
+  "nextMexico": {
+    "suspension": "2026-10-16 00:00:00 America/Mexico_City",
+    "reminders": "2026-10-16 08:00:00 America/Mexico_City",
+    "delivery": "cada minuto"
+  },
+  "sameTraccarPid": true,
+  "workflowsUnchanged": true,
+  "legacyBillingInactive": true,
+  "help": {
+    "cacheControl": "no-cache",
+    "conditionalStatus": 304,
+    "publicCategories": 1,
+    "publicQuestions": 1,
+    "pendingHidden": true
+  },
+  "search": {
+    "query": "San Diego",
+    "count": 8,
+    "providers": [
+      {
+        "provider": "TomTom",
+        "status": "not_configured"
+      },
+      {
+        "provider": "Photon",
+        "status": 200
+      }
+    ],
+    "results": [
+      {
+        "label": "San Diego Chalma, 75859, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "San Diego Texmelucan, 75520, Ciudad SerdÃƒÂ¡n, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "Camino Viejo a San Diego, 75700, TehuacÃƒÂ¡n, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "Calle San Diego, 75855, Santiago MiahuatlÃƒÂ¡n, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "IGLESIA DE SAN DIEGO DE ALCALA CHALMA, Calle 3 Oriente, 75859, San Diego Chalma, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "CURATO DE LA IGLESIA DE SAN DIEGO DE ALCALA SAN DIEGO CHALMA (CASA DEL PARROCO), Calle 3 Oriente, 75859, San Diego Chalma, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "Calle San Juan Diego, 75910, Ciudad de Ajalpan, Puebla",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      },
+      {
+        "label": "Avenida San Diego, Acultzingo, Veracruz",
+        "provider": "Photon Ã‚Â· OpenStreetMap"
+      }
+    ]
+  },
+  "serviceDeliveryRows": 0,
+  "tests": {
+    "lint": "pass, 452 archivos UTF-8, 0 errores",
+    "build": "pass",
+    "unit": {
+      "passed": 78,
+      "failed": 0,
+      "skipped": 1
+    },
+    "integration": {
+      "passed": 33,
+      "failed": 0
+    },
+    "uiWidths": [
+      1440,
+      375
+    ],
+    "uiData": "fixtures locales; validación con sesión de Miguel pendiente"
+  },
+  "pending": [
+    "Validar Auditoría/Georutas/Ayuda/modales con sesión real de Miguel",
+    "Completar/revisar las 34 respuestas de ayuda",
+    "Confirmar primer recordatorio real cuando corresponda, sin simular",
+    "TomTom opcional: configurar TOMTOM_API_KEY en backend; Photon funciona actualmente"
+  ]
+}

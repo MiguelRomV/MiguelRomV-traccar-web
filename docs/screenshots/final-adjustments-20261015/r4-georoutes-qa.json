@@ -1,0 +1,28 @@
+[
+  {
+    "width": 1440,
+    "newGeorouteLabelsVisible": true,
+    "backendSearch": true,
+    "addressResolved": true,
+    "geofenceEndpoint": true,
+    "geofenceWaypoint": true,
+    "inactiveCopy": true,
+    "clientSelection": true,
+    "headersNoOverlap": true,
+    "emptyHistory": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "newGeorouteLabelsVisible": true,
+    "backendSearch": true,
+    "addressResolved": true,
+    "geofenceEndpoint": true,
+    "geofenceWaypoint": true,
+    "inactiveCopy": true,
+    "clientSelection": true,
+    "headersNoOverlap": true,
+    "emptyHistory": true,
+    "errors": []
+  }
+]

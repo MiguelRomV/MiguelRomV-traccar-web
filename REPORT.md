@@ -1,3 +1,17 @@
+## Cierre final — 2026-10-15
+- R1 OK: exclusiones de Súper Admin, propietarios, servicio 15 y vencimientos NULL; dry-run: 0 recordatorios / 0 suspendibles.
+- Tres timers activos. Próximos MX: suspensión 16/10 00:00; recordatorios 16/10 08:00; entrega cada minuto.
+- R2 OK: ayuda revalida al abrir, ETag/304 y no-cache; pendientes y categorías vacías ocultos.
+- R3 OK: KPIs/filtros consistentes, fechas MX inclusivas, exportación y paginación conservan filtros.
+- R4 OK: búsqueda, geocercas, copia inactiva sin vehículos, permisos/RLS y layout sin encimados.
+- R5 OK: ajuste global de modales; comprobado a 1440/375 px.
+- Smoke: web/server/ayuda 200; billing/devices/tenants/copy sin sesión 401. PID Traccar intacto.
+- Lint/build verdes; 78 unitarias y 33 integraciones pasan; 1 prueba unitaria omitida por entorno.
+- Backup: E:/VigilaTeh-backups/deploy-final-20261015-174003/ (DB/web/CRM, SHA-256 y bundle verificados).
+- Pendiente Miguel: validar Auditoría, Georutas, Ayuda y modales con su sesión; completar las 34 respuestas.
+- Pendiente: confirmar el primer recordatorio real cuando corresponda. No se enviaron pruebas.
+- Detalle: [FINAL-ADJUSTMENTS-20261015.md](docs/FINAL-ADJUSTMENTS-20261015.md).
+
 # Deploy diseño + recordatorios + ayuda — reintento OK (2026-10-15)
 
 **Web, sidecar y nuevo workflow publicados. Timers nuevos instalados y apagados.** Sin push, sin APK y sin mensajes/pushes/comandos de prueba.
