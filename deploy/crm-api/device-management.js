@@ -1,3 +1,4 @@
+import { registerDeviceEditor } from "./device-editor.js";
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
 
 const types = [
@@ -141,7 +142,7 @@ export function registerDeviceManagementRoutes(
   app.get("/api/admin/devices/options", async (req, res) => {
     const users = (
       await pool.query(
-        "SELECT u.id,u.name,u.email,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE t.status='active' AND NOT u.disabled AND NOT COALESCE((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'vigilatehDeleted')::boolean,false) ORDER BY u.name",
+        "SELECT u.id,u.name,u.email,m.tenant_id,m.role FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE t.status='active' AND NOT u.disabled AND NOT COALESCE((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'vigilatehDeleted')::boolean,false) ORDER BY u.name",
       )
     ).rows;
     const available = [];
@@ -378,5 +379,13 @@ export function registerDeviceManagementRoutes(
         return res.status(409).json({ error: "duplicate_unique_id" });
       throw error;
     }
+  });
+  registerDeviceEditor(app, {
+    pool,
+    access,
+    authenticate,
+    traccar,
+    service,
+    transaction,
   });
 }

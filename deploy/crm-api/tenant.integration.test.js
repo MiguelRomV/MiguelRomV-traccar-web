@@ -364,6 +364,8 @@ const deviceJson = (row) => ({
   id: row.id,
   name: row.name,
   uniqueId: row.uniqueid,
+  model: row.model,
+  phone: row.phone,
   groupId: row.groupid,
   disabled: row.disabled,
   status: row.status || "online",
@@ -599,13 +601,15 @@ async function fixture() {
     if (/^\/api\/devices\/\d+$/.test(path) && method === "PUT") {
       const did = Number(path.split("/").pop());
       await db.query(
-        "UPDATE tc_devices SET name=$2,uniqueid=$3,groupid=$4,attributes=$5 WHERE id=$1",
+        "UPDATE tc_devices SET name=$2,uniqueid=$3,groupid=$4,attributes=$5,phone=$6,model=$7 WHERE id=$1",
         [
           did,
           body.name,
           body.uniqueId,
           body.groupId,
           JSON.stringify(body.attributes),
+          body.phone,
+          body.model,
         ],
       );
       return Response.json(
@@ -2634,6 +2638,81 @@ test(
           )
         ).rows[0].tenant_id,
         f.b.id,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Device editor: full fields, immutable IMEI, tenant scope and audit",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const path = "/api/admin/devices/" + f.a.device.id;
+      assert.equal((await f.call(f.b.owner.id, path)).status, 404);
+      assert.equal((await f.call(f.superTenant.owner.id, path)).status, 200);
+      const updated = await f.call(f.a.owner.id, path, "PATCH", {
+        name: "Edited QA",
+        phone: "5550100100",
+        model: "VL110C",
+        notes: "QA only",
+        vehicleType: "pickup",
+        vehicleColor: "#43A047",
+        vehicleSize: 1.5,
+        groupId: f.a.group.id,
+        assignedClientId: f.a.client.id,
+      });
+      assert.equal(updated.status, 200, await updated.clone().text());
+      const device = (await updated.json()).device;
+      assert.equal(device.name, "Edited QA");
+      assert.equal(device.model, "VL110C");
+      assert.equal(device.phone, "5550100100");
+      assert.equal(device.attributes.vehicleSize, 1.5);
+      assert.equal(device.attributes.tenant_id, f.a.id);
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path, "PATCH", {
+            uniqueId: "999999999999",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (await f.call(f.a.owner.id, path, "PATCH", { groupId: f.b.group.id }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path, "PATCH", {
+            assignedClientId: f.b.client.id,
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await f.call(f.a.owner.id, path, "PATCH", { notes: "x".repeat(501) }))
+          .status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path, "PATCH", {
+            attributes: { tenant_id: f.b.id },
+          })
+        ).status,
+        400,
+      );
+      assert(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE action='device.edit' AND entity_id=$1",
+            [String(f.a.device.id)],
+          )
+        ).rowCount > 0,
       );
     } finally {
       await f.close();

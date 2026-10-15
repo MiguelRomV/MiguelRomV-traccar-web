@@ -13,7 +13,6 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import Check from "@mui/icons-material/Check";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
 import Add from "@mui/icons-material/Add";
@@ -148,7 +147,17 @@ export default function DevicesPage() {
     [color, setColor] = useState(vehicleColors[0]),
     [size, setSize] = useState(1),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [editForm, setEditForm] = useState({
+      name: "",
+      uniqueId: "",
+      model: "",
+      phone: "",
+      groupId: 0,
+      assignedClientId: "",
+      notes: "",
+    }),
+    [editOptions, setEditOptions] = useState({ users: [], groups: [] });
   const [deleting, setDeleting] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const remove = async () => {
@@ -170,38 +179,60 @@ export default function DevicesPage() {
       setBusy(false);
     }
   };
-  const open = (device) => {
-    const value = appearance(device);
-    setType(value.type);
-    setColor(value.color);
-    setSize(value.size);
+  const open = async (device) => {
     setEditing(device);
+    setBusy(true);
     setError("");
+    try {
+      const [current, opts] = await Promise.all([
+        api(`/api/admin/devices/${device.id}`),
+        api("/api/admin/devices/options"),
+      ]);
+      const latest = current.device,
+        value = appearance(latest),
+        tid = current.tid;
+      setType(value.type);
+      setColor(value.color);
+      setSize(value.size);
+      setEditForm({
+        name: latest.name,
+        uniqueId: latest.uniqueId,
+        model: latest.model || "",
+        phone: latest.phone || "",
+        groupId: latest.groupId || 0,
+        assignedClientId: current.assignedClientId || "",
+        notes: latest.attributes?.notes || "",
+      });
+      setEditOptions({
+        users: opts.users.filter(
+          (u) => u.tenant_id === tid && ["MANAGER", "VIEWER"].includes(u.role),
+        ),
+        groups: opts.groups.filter((g) => g.tenant_id === tid),
+      });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
   const save = async () => {
     setBusy(true);
     setError("");
     try {
-      const list = await (
-        await fetchOrThrow(`/api/devices?id=${editing.id}`)
-      ).json();
-      const latest = list.find((d) => d.id === editing.id);
-      if (!latest) throw new Error("El dispositivo ya no está disponible");
-      const response = await fetchOrThrow(`/api/devices/${editing.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...latest,
-          attributes: {
-            ...latest.attributes,
-            vehicleType: type,
-            vehicleColor: color,
-            vehicleSize: size,
-          },
-        }),
-      });
-      dispatch(devicesActions.update([await response.json()]));
-      toast("Apariencia actualizada");
+      const result = await api(
+        `/api/admin/devices/${editing.id}`,
+        {
+          ...editForm,
+          assignedClientId: editForm.assignedClientId || null,
+          groupId: Number(editForm.groupId),
+          vehicleType: type,
+          vehicleColor: color,
+          vehicleSize: size,
+        },
+        "PATCH",
+      );
+      dispatch(devicesActions.update([result.device]));
+      toast("Vehículo actualizado");
       setEditing(null);
       setVersion((v) => v + 1);
     } catch (e) {
@@ -421,7 +452,7 @@ export default function DevicesPage() {
                         open(d);
                       }}
                     >
-                      Editar apariencia
+                      Editar vehículo
                     </Button>
                   )}
                   {canDelete && (
@@ -519,14 +550,18 @@ export default function DevicesPage() {
       <Modal
         open={Boolean(editing)}
         onClose={() => !busy && setEditing(null)}
-        title={`Editar apariencia · ${editing?.name || ""}`}
+        title={`Editar vehículo · ${editing?.name || ""}`}
         size="md"
         actions={
           <>
             <Button disabled={busy} onClick={() => setEditing(null)}>
               Cancelar
             </Button>
-            <Button variant="contained" disabled={busy} onClick={save}>
+            <Button
+              variant="contained"
+              disabled={busy || !editForm.name.trim()}
+              onClick={save}
+            >
               {busy ? "Guardando…" : "Guardar"}
             </Button>
           </>
@@ -537,61 +572,85 @@ export default function DevicesPage() {
             {error}
           </Alert>
         )}
-        <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-          Tipo de vehículo
-        </Typography>
-        <Box
-          role="radiogroup"
-          aria-label="Tipo de vehículo"
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-            gap: 1,
-          }}
-        >
-          {vehicleTypes.map((value) => (
-            <Box
-              key={value}
-              component="button"
-              role="radio"
-              aria-checked={type === value}
-              aria-label={vehicleLabels[value]}
-              disabled={busy}
-              onClick={() => setType(value)}
-              sx={{
-                position: "relative",
-                cursor: "pointer",
-                border: "2px solid",
-                borderColor: type === value ? "primary.main" : "divider",
-                bgcolor: type === value ? colors.selected : "background.paper",
-                borderRadius: 2,
-                p: 1,
-                fontFamily: "inherit",
-              }}
-            >
-              {type === value && (
-                <Check
-                  sx={{
-                    position: "absolute",
-                    right: 4,
-                    top: 4,
-                    fontSize: 16,
-                    color: "primary.main",
-                  }}
-                />
-              )}
-              <Box
-                component="img"
-                src={vehicleDataUrl(value, color)}
-                alt=""
-                sx={{ width: 56, height: 56 }}
-              />
-              <Typography variant="caption" display="block">
-                {vehicleLabels[value]}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
+        <Stack gap={2} sx={{ mt: 2 }}>
+          <Typography variant="subtitle2">1 · Información básica</Typography>
+          <TextField
+            required
+            label="Nombre del vehículo"
+            value={editForm.name}
+            disabled={busy}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+          />
+          <TextField
+            label="IMEI / UniqueId"
+            value={editForm.uniqueId}
+            slotProps={{ input: { readOnly: true } }}
+            helperText="Identificador registrado en Traccar; no se puede cambiar aquí."
+          />
+          <TextField
+            label="Modelo del GPS"
+            value={editForm.model}
+            disabled={busy}
+            onChange={(e) =>
+              setEditForm({ ...editForm, model: e.target.value })
+            }
+          />
+          <TextField
+            label="Teléfono / chip del GPS"
+            value={editForm.phone}
+            disabled={busy}
+            onChange={(e) =>
+              setEditForm({ ...editForm, phone: e.target.value })
+            }
+          />
+          <Typography variant="subtitle2">2 · Clasificación</Typography>
+          <TextField
+            select
+            label="Tipo de vehículo"
+            value={type}
+            disabled={busy}
+            onChange={(e) => setType(e.target.value)}
+          >
+            {vehicleTypes.map((t) => (
+              <MenuItem key={t} value={t}>
+                {vehicleLabels[t]}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Grupo"
+            value={editForm.groupId}
+            disabled={busy}
+            onChange={(e) =>
+              setEditForm({ ...editForm, groupId: e.target.value })
+            }
+          >
+            <MenuItem value={0}>Sin grupo</MenuItem>
+            {editOptions.groups.map((g) => (
+              <MenuItem key={g.id} value={g.id}>
+                {g.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Cliente asignado"
+            value={editForm.assignedClientId}
+            disabled={busy}
+            onChange={(e) =>
+              setEditForm({ ...editForm, assignedClientId: e.target.value })
+            }
+          >
+            <MenuItem value="">Sin asignar</MenuItem>
+            {editOptions.users.map((u) => (
+              <MenuItem key={u.id} value={u.id}>
+                {u.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Typography variant="subtitle2">3 · Apariencia</Typography>
+        </Stack>
         <Typography component="h3" variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
           Color
         </Typography>
@@ -625,7 +684,7 @@ export default function DevicesPage() {
           ))}
         </Stack>
         <Typography component="h3" variant="subtitle2" sx={{ mt: 2 }}>
-          3 · Vista previa
+          Vista previa
         </Typography>
         <Box
           sx={{
@@ -643,7 +702,7 @@ export default function DevicesPage() {
               component="img"
               alt="Tamaño normal"
               src={vehicleDataUrl(type, color)}
-              sx={{ width: 120, height: 120 }}
+              sx={{ width: { xs: 84, sm: 120 }, height: { xs: 84, sm: 120 } }}
             />
             <Typography variant="caption" sx={{ display: "block" }}>
               Normal · 1.0×
@@ -654,7 +713,10 @@ export default function DevicesPage() {
               component="img"
               alt={`Vista previa: ${vehicleLabels[type]}`}
               src={vehicleDataUrl(type, color)}
-              sx={{ width: 120 * size, height: 120 * size }}
+              sx={{
+                width: { xs: 84 * size, sm: 120 * size },
+                height: { xs: 84 * size, sm: 120 * size },
+              }}
             />
             <Typography variant="caption" sx={{ display: "block" }}>
               {sizeLabel(size)}
@@ -667,7 +729,7 @@ export default function DevicesPage() {
           variant="subtitle2"
           sx={{ mt: 2 }}
         >
-          4 · Tamaño del icono en el mapa
+          Tamaño del icono en el mapa
         </Typography>
         <Typography sx={{ mt: 1 }}>Tamaño: {sizeLabel(size)}</Typography>
         <Box sx={{ px: 3, pt: 1, pb: 2 }}>
@@ -689,6 +751,20 @@ export default function DevicesPage() {
             onChange={(_, value) => setSize(vehicleSizes[value])}
           />
         </Box>
+        <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+          4 · Notas
+        </Typography>
+        <TextField
+          fullWidth
+          multiline
+          minRows={3}
+          label="Notas"
+          value={editForm.notes}
+          disabled={busy}
+          onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+          slotProps={{ htmlInput: { maxLength: 500 } }}
+          helperText={`${editForm.notes.length}/500`}
+        />
       </Modal>
     </SectionLayout>
   );
