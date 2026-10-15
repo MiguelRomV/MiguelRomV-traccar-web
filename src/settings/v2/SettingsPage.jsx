@@ -28,7 +28,11 @@ export default function SettingsPage({ section }) {
     };
   }, [section]);
   return (
-    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+    <SectionLayout
+      title="Ajustes"
+      menu={<SettingsMenu />}
+      compactNavigation={section === "audit"}
+    >
       <ManagementPanel>
         {section !== "audit" && (
           <ManagementHeader

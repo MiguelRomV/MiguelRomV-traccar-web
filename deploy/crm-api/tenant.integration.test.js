@@ -2398,6 +2398,10 @@ test(
           `/api/super/audit?tenantId=${a.id}&action=auth.password.reset&result=exito`,
         )
       ).json();
+      assert.equal(filtered.kpis.integrity.algorithm, "SHA-256");
+      assert.equal(filtered.kpis.integrity.scope, "global_chain");
+      assert.equal(filtered.kpis.integrity.broken, 0);
+      assert(filtered.kpis.integrity.total > 0);
       assert.equal(filtered.items.length, 1);
       assert.equal(filtered.items[0].entity_id, String(a.client.id));
       assert.equal(

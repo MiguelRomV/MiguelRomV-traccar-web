@@ -3,7 +3,12 @@ import { Box, Drawer, IconButton, Typography } from "@mui/material";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import { colors } from "../../theme/v2/tokens";
 
-export default function SectionLayout({ title, menu, children }) {
+export default function SectionLayout({
+  title,
+  menu,
+  children,
+  compactNavigation = false,
+}) {
   const [open, setOpen] = useState(false);
   const navigation = (
     <>
@@ -32,7 +37,7 @@ export default function SectionLayout({ title, menu, children }) {
           bgcolor: colors.surface,
           borderRight: `1px solid ${colors.border}`,
           overflowY: "auto",
-          display: { xs: "none", md: "block" },
+          display: { xs: "none", md: compactNavigation ? "none" : "block" },
           "@media print": { display: "none" },
         }}
       >

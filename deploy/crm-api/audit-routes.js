@@ -209,13 +209,29 @@ export function registerAuditRoutes(app, { pool, access, authenticate }) {
       const kpis = (
         await pool.query(
           `SELECT count(*) FILTER(WHERE (e.occurred_at AT TIME ZONE 'America/Mexico_City')::date=(NOW() AT TIME ZONE 'America/Mexico_City')::date)::int AS today,
-    count(*) FILTER(WHERE e.occurred_at>=date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City'-interval '1 day' AND e.occurred_at<NOW()-interval '1 day')::int AS previous,
+    count(*) FILTER(WHERE e.occurred_at>=date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City'-interval '1 day' AND e.occurred_at<date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City')::int AS previous,
     count(*) FILTER(WHERE category='flota' AND e.occurred_at>=date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City')::int AS fleet,
     count(*) FILTER(WHERE severity='critico')::int AS critical,count(*) FILTER(WHERE result<>'exito')::int AS failed,count(*) FILTER(WHERE action IN('tenant.suspend','user.disable'))::int AS suspensions
     FROM tc_audit_events e ${scope.where}`,
           scope.values,
         )
       ).rows[0];
+      kpis.integrity = req.tenantContext.isSuperAdmin
+        ? {
+            ...(await verifyChain(pool)),
+            scope: "global_chain",
+            algorithm: "SHA-256",
+          }
+        : {
+            ...(
+              await pool.query(
+                `SELECT count(*)::int AS total,count(*) FILTER(WHERE NOT (${integritySql}))::int AS broken FROM tc_audit_events e ${scope.where}`,
+                scope.values,
+              )
+            ).rows[0],
+            scope: "visible_records",
+            algorithm: "SHA-256",
+          };
       await writeAuditEvent(
         pool,
         requestAudit(req, "audit.read", {

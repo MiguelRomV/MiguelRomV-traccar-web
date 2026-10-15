@@ -17,6 +17,7 @@ import {
   Typography,
   Collapse,
   Drawer,
+  Paper,
   useMediaQuery,
 } from "@mui/material";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
@@ -293,12 +294,26 @@ export default function AuditEvents() {
     <Stack
       spacing={2}
       sx={{
+        bgcolor: "#F4F6F9",
+        p: { xs: 1.5, md: 2 },
+        pr: { xs: 1.5, md: e ? "350px" : 2 },
+        "&& .MuiPaper-root": {
+          borderRadius: 1,
+          boxShadow: "0 2px 6px rgba(10,25,47,.08)",
+        },
+        "&& .MuiTableHead-root .MuiTableCell-root": {
+          bgcolor: "#EEF1F5",
+          fontWeight: 600,
+        },
         "& .MuiTableCell-root": { py: 1, px: 1.25 },
         "& .MuiInputBase-root": { fontSize: 13 },
       }}
     >
       <Box>
-        <Typography variant="h5">
+        <Typography
+          variant="h5"
+          sx={{ fontWeight: 700, fontSize: { xs: 20, md: 24 } }}
+        >
           Auditoría del Sistema{isSuperAdmin ? " (Súper Admin)" : ""}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -320,8 +335,6 @@ export default function AuditEvents() {
         {[
           ["today", "Eventos de hoy", () => preset(1)],
           ["fleet", "Cambios de flota hoy", () => preset(1, "flota")],
-          ["critical", "Críticos", () => change("severity", "critico")],
-          ["failed", "Fallidos", () => change("result", "fallo")],
         ].map(([key, label, click]) => (
           <Button
             key={key}
@@ -345,18 +358,87 @@ export default function AuditEvents() {
             </Typography>
             <Typography
               component="span"
-              sx={{ display: "block", mt: 0.5 }}
               variant="h4"
+              sx={{ display: "block", mt: 0.5 }}
             >
-              {data.kpis[key] ?? 0}
+              {data.kpis[key] ?? "—"}
             </Typography>
             {key === "today" && (
               <Typography component="span" variant="caption">
-                Anterior: {data.kpis.previous ?? 0}
+                {Number(data.kpis.previous) > 0 &&
+                Number.isFinite(data.kpis.today)
+                  ? `${(((data.kpis.today - data.kpis.previous) / data.kpis.previous) * 100).toFixed(1)}% vs ayer`
+                  : "— vs ayer"}
               </Typography>
             )}
           </Button>
         ))}
+        <Paper variant="outlined" sx={{ p: 1.5, bgcolor: "#F5F8FC" }}>
+          <Typography variant="caption" color="text.secondary">
+            Críticos / Fallidos / Suspensiones
+          </Typography>
+          <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+            <Button
+              size="small"
+              color="error"
+              sx={{ justifyContent: "space-between" }}
+              onClick={() => change("severity", "critico")}
+            >
+              Críticos <strong>{data.kpis.critical ?? "—"}</strong>
+            </Button>
+            <Button
+              size="small"
+              color="warning"
+              sx={{ justifyContent: "space-between" }}
+              onClick={() => change("result", "fallo")}
+            >
+              Fallidos <strong>{data.kpis.failed ?? "—"}</strong>
+            </Button>
+            <Typography variant="caption">
+              Suspensiones: {data.kpis.suspensions ?? "—"}
+            </Typography>
+          </Stack>
+        </Paper>
+        <Paper variant="outlined" sx={{ p: 1.5, bgcolor: "#F5F8FC" }}>
+          <Typography variant="caption" color="text.secondary">
+            Integridad BD
+          </Typography>
+          <Box sx={{ my: 1 }}>
+            <Chip
+              size="small"
+              color={
+                data.kpis.integrity?.broken > 0
+                  ? "error"
+                  : data.kpis.integrity?.broken === 0 &&
+                      data.kpis.integrity?.total > 0
+                    ? "success"
+                    : "default"
+              }
+              label={
+                data.kpis.integrity?.broken > 0
+                  ? "SHA-256 · Alerta"
+                  : data.kpis.integrity?.broken === 0 &&
+                      data.kpis.integrity?.total > 0
+                    ? "SHA-256 · Validada"
+                    : data.kpis.integrity?.total === 0
+                      ? "Sin registros"
+                      : "—"
+              }
+            />
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            {data.kpis.integrity
+              ? `${data.kpis.integrity.total} registros · ${data.kpis.integrity.broken} fallos`
+              : "Sin verificación disponible"}
+          </Typography>
+          <Typography display="block" variant="caption" color="text.secondary">
+            {data.kpis.integrity?.scope === "global_chain"
+              ? "Cadena global verificada"
+              : data.kpis.integrity?.scope === "visible_records"
+                ? "Registros de la empresa"
+                : "—"}
+          </Typography>
+        </Paper>
       </Box>
       {mobile && (
         <Button
@@ -465,6 +547,17 @@ export default function AuditEvents() {
         </TextField>
       </Stack>
       <DataTable
+        rowSx={(row) => ({
+          bgcolor:
+            {
+              flota: "#FFF3DE",
+              usuarios: "#FFF6CC",
+              comandos: "#FCE3E7",
+              finanzas: "#E0F2E9",
+              acceso: "#E8F1FD",
+              empresas: "#EAF0F8",
+            }[row.category] || "background.paper",
+        })}
         rows={data.items}
         total={data.total}
         page={page}
@@ -499,11 +592,15 @@ export default function AuditEvents() {
                   {r.entity_label ||
                     `${r.entity_type || "—"} #${r.entity_id || "—"}`}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                  component="div"
+                  variant="caption"
+                  color="text.secondary"
+                >
                   ID: {r.entity_id || "—"}
                 </Typography>
                 {r.source_tenant_id !== r.target_tenant_id && (
-                  <Typography variant="caption">
+                  <Typography component="div" variant="caption">
                     {r.source_name || "Sin empresa"} →{" "}
                     {r.target_name || "Sin empresa"}
                   </Typography>
@@ -580,12 +677,13 @@ export default function AuditEvents() {
       />
       <Drawer
         open={Boolean(e)}
+        variant={mobile ? "temporary" : "persistent"}
         onClose={() => setDetail(null)}
         anchor={mobile ? "bottom" : "right"}
         slotProps={{
           paper: {
             sx: {
-              width: mobile ? "100%" : 460,
+              width: mobile ? "100%" : 330,
               maxWidth: "100%",
               maxHeight: mobile ? "90dvh" : "100dvh",
               p: 2,
