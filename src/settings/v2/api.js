@@ -1,6 +1,21 @@
 import { getUserRole } from "../../common/auth/roles";
 
 const errors = {
+  osrm_unavailable:
+    "OSRM no está disponible. Espera e intenta recalcular la ruta.",
+  osrm_no_route:
+    "No se encontró un recorrido por carretera entre estos puntos.",
+  osrm_invalid_response:
+    "El servicio de rutas devolvió datos inválidos. Intenta más tarde.",
+  georoute_device_outside_tenant:
+    "Solo puedes asignar vehículos de la empresa de esta georuta.",
+  georoute_changed:
+    "La georuta cambió en otra sesión. Recarga antes de editar.",
+  invalid_georoute_fields:
+    "Revisa los datos, coordenadas y límites de la georuta.",
+  invalid_georoute_schedule:
+    "Selecciona días válidos y un horario de inicio y fin diferente.",
+  georoute_inactive: "Esta georuta está desactivada.",
   geofence_tenant_ambiguous:
     "Esta geocerca se comparte entre empresas. Configura una copia por empresa.",
   notify_config_rollback_failed:

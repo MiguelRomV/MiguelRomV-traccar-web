@@ -42,6 +42,7 @@ const timer = setInterval(() => {
 }, 86400000);
 timer.unref();
 const runtimeConfig = {
+  osrmUrl: process.env.OSRM_URL || "https://router.project-osrm.org",
   multiTenantEnabled: process.env.MULTI_TENANT_ENABLED !== "false",
   pushSender: await createPushSender({
     firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT,

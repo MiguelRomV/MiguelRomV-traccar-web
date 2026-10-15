@@ -1,4 +1,29 @@
 export const auditActions = {
+  "georoute.create": {
+    label: "Georuta creada",
+    category: "flota",
+    severity: "info",
+  },
+  "georoute.edit": {
+    label: "Georuta editada",
+    category: "flota",
+    severity: "aviso",
+  },
+  "georoute.assign": {
+    label: "Vehículos asignados a georuta",
+    category: "flota",
+    severity: "aviso",
+  },
+  "georoute.delete": {
+    label: "Georuta desactivada",
+    category: "flota",
+    severity: "aviso",
+  },
+  "georoute.event": {
+    label: "Evento de georuta",
+    category: "flota",
+    severity: "aviso",
+  },
   "audit.chain.broken": {
     label: "Rotura de cadena de auditoría",
     category: "auditoria",

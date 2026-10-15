@@ -22,8 +22,8 @@ Backend: deploy/crm-api/tenant.js consulta DB en cada resolución. Solo attribut
 | Mover dispositivo/usuario entre empresas | Sí, con cuota, permisos y auditoría | No | No | No |
 | Geocercas nativas: leer | Alcance nativo administrativo | Las accesibles por permisos nativos | API según permisos; la navegación principal lo restringe | API según permisos; la navegación principal lo restringe |
 | Geocercas nativas: crear/editar/borrar | Sí si administrador nativo; guard de edición según cuenta | Depende de readonly=false y can_geofence, más permisos nativos | No prohibición categórica por rol en accounts.js: depende de readonly/can_geofence y Traccar | Igual: el rol por sí solo no deniega estas mutaciones si las flags/política lo permiten |
-| Configuración nueva de avisos por geocerca | Pendiente del bloque 3 en este checkpoint | Pendiente del bloque 3 | Pendiente del bloque 3 | Pendiente del bloque 3 |
-| Georutas | Pendiente del bloque 5; esta fila se actualiza al cierre | Pendiente | Pendiente | Pendiente |
+| Configuración de avisos por geocerca | Configurar entrada/salida por dispositivo de la empresa resuelta; respeta readonly/can_geofence | Geocercas accesibles y dispositivos propios; mismos guards de edición | Denegado por requireTenantAdmin | Denegado por requireTenantAdmin |
+| Georutas | CRUD global, asignación solo dentro de la empresa de la ruta, recálculo, estados e historial | CRUD/asignación/recálculo e historial de su empresa; RLS forzado | Sin UI ni API administrativa | Sin UI ni API administrativa |
 | Cobro a clientes, recordatorios, facturas/pagos | Administrador global; cobro de empresa y clientes | Sus clientes/empresa | No por sidecar | No |
 | Cobros/licencias entre empresas | Sí, /api/super/company-billing | No | No | No |
 | WhatsApp por empresa | Conectar/desconectar/QR de empresa en su contexto | Instancia de su empresa; credenciales permanecen en servidor | No | No |
@@ -49,7 +49,9 @@ Las cuotas se serializan con bloqueo sobre la fila tenant. Usuarios cuentan memb
 - audit-routes.js: RLS, lectura enmascarada, Soporte sin finanzas y exportación.
 - tenant-whatsapp.js: solo administradores del tenant, secretos de instancia en servidor.
 - Navigation.jsx, App.jsx y SettingsMenu.jsx: navegación visible y rutas; no sustituyen los guards backend.
-- Migraciones 011–016: RLS forzado en tablas de aplicación. tc_devices/tc_users y otras tablas nativas conservan autorización de Traccar; no se afirma que todas tengan RLS.
+- geofence-notify.js: requireTenantAdmin, permisos nativos sobre geocerca, vínculo de dispositivos a empresa, compensación ante fallo.
+- georoutes.js y migración 017: requireTenantAdmin, validación de asignaciones y cinco tablas con RLS forzado.
+- Migraciones 011–017: RLS forzado en tablas de aplicación. tc_devices/tc_users y otras tablas nativas conservan autorización de Traccar; no se afirma que todas tengan RLS.
 
 ## Inconsistencias detectadas
 
@@ -59,6 +61,8 @@ Las cuotas se serializan con bloqueo sobre la fila tenant. Usuarios cuentan memb
 4. Un Viewer puede tener readonly=false y limitCommands=false. La existencia/ausencia de una política can_command cambia el resultado; no prometer que todo Viewer es solo lectura en API.
 5. Admin tiene userLimit nativo 50 al crearse aunque su cuota lógica de empresa puede ser otra. La cuota lógica no elimina el límite adicional de Traccar.
 6. /api/account/revoke-other-sessions legado declara 501; la revocación efectiva está en /api/billing/auth/revoke-others del BFF. El frontend debe usar el endpoint vigente.
-7. Fecha de alta de GPS legado no está en una columna nativa: el badge muestra “No registrada” si no existe timestamp confiable en atributos; no se usa lastUpdate como alta.
+7. Fecha de alta de GPS legado no está en una columna nativa: el badge muestra “No registrada” si no existe timestamp confiable en atributos o evento auditado device.create; no se usa lastUpdate como alta.
 
 Se documentan estas diferencias; este bloque no cambia roles ni eleva permisos para ocultarlas.
+
+El alcance global del mapa no sustituye los permisos nativos para comandos e historial. El badge considera clientes Manager/Viewer asignados, sin inventar fecha de alta.

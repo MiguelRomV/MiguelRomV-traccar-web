@@ -1,4 +1,5 @@
 import PersonOutline from "@mui/icons-material/PersonOutlined";
+import RouteOutlined from "@mui/icons-material/RouteOutlined";
 import PeopleOutline from "@mui/icons-material/PeopleOutlined";
 import DirectionsCarOutlined from "@mui/icons-material/DirectionsCarOutlined";
 import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
@@ -73,6 +74,12 @@ export default function SettingsMenu() {
       title: "Auditoría",
       link: "/settings/audit",
       icon: HistoryOutlined,
+    });
+  if (isAdmin)
+    items.push({
+      title: "Georutas",
+      link: "/settings/georoutes",
+      icon: RouteOutlined,
     });
   return <SectionMenu items={items} />;
 }

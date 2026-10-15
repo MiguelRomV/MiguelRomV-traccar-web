@@ -9,6 +9,7 @@ import { parseAttributes } from "./tenant.js";
 import { writeAuditEvent } from "./audit-writer.js";
 import { verifyChain } from "./audit-routes.js";
 import { monitorAudit } from "./audit-verify.js";
+import { checkGeoroutes } from "./georoute-job.js";
 
 const enabled = Boolean(
   process.env.TEST_TENANT_DATABASE_URL && process.env.TEST_TENANT_ADMIN_URL,
@@ -395,10 +396,11 @@ async function fixture() {
     plans: new Set(),
     notifications: new Set(),
     geofences: new Set(),
+    positions: new Set(),
   };
   const passwords = new Map();
   const writes = [];
-  const control = { failNextDevicePermission: false };
+  const control = { failNextDevicePermission: false, failOsrm: false };
   let server;
   const createUser = async (body) => {
     const id = nextId();
@@ -462,6 +464,24 @@ async function fixture() {
     const parsed = new URL(url),
       path = parsed.pathname,
       method = options.method || "GET";
+    if (parsed.hostname === "router.project-osrm.org") {
+      if (control.failOsrm) return new Response("", { status: 503 });
+      const coordinates = path
+        .split("/")
+        .at(-1)
+        .split(";")
+        .map((p) => p.split(",").map(Number));
+      return Response.json({
+        code: "Ok",
+        routes: [
+          {
+            geometry: { type: "LineString", coordinates },
+            distance: 12000,
+            duration: 900,
+          },
+        ],
+      });
+    }
     assert.equal(parsed.origin, "http://traccar.tenant.fixture");
     const authorization =
       options.headers?.Authorization || options.headers?.authorization || "";
@@ -773,6 +793,17 @@ async function fixture() {
       ).rows)
         created.tenants.add(row.id);
       const tids = [...created.tenants];
+      for (const table of [
+        "tc_georoute_delivery",
+        "tc_georoute_events",
+        "tc_georoute_runs",
+        "tc_georoute_devices",
+        "tc_georoutes",
+      ])
+        await cleanup.query(
+          `DELETE FROM ${table} WHERE tenant_id=ANY($1::int[])`,
+          [tids],
+        );
       await cleanup.query(
         "DELETE FROM tc_tenant_members WHERE user_id=ANY($1::int[]) OR tenant_id=ANY($2::int[])",
         [uids, tids],
@@ -817,6 +848,10 @@ async function fixture() {
       await cleanup.query("DELETE FROM tc_devices WHERE id=ANY($1::int[])", [
         dids,
       ]);
+      await cleanup.query(
+        "DELETE FROM tc_positions WHERE id=ANY($1::bigint[])",
+        [[...created.positions]],
+      );
       await cleanup.query("DELETE FROM tc_groups WHERE id=ANY($1::int[])", [
         gids,
       ]);
@@ -944,6 +979,220 @@ async function fixture() {
     throw error;
   }
 }
+
+test(
+  "Georoutes: tenant CRUD, forced RLS, assignments, OSRM errors and durable simulation",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const payload = {
+        name: f.marker + "-route",
+        origin: { lat: 18.4, lng: -97.4, label: "Origen QA" },
+        destination: { lat: 18.4, lng: -97.3, label: "Destino QA" },
+        waypoints: [],
+        deviceIds: [f.a.device.id],
+        schedule: null,
+        expectedDurationMin: 10,
+        toleranceMin: 2,
+        deviationRadiusM: 200,
+      };
+      assert.equal(
+        (await f.call(f.a.client.id, "/api/georoutes", "POST", payload)).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, "/api/georoutes", "POST", {
+            ...payload,
+            deviceIds: [f.b.device.id],
+          })
+        ).status,
+        400,
+      );
+      const response = await f.call(
+        f.a.owner.id,
+        "/api/georoutes",
+        "POST",
+        payload,
+      );
+      assert.equal(response.status, 201, await response.clone().text());
+      const r = await response.json();
+      assert.equal(r.checkpoints.length, 5);
+      assert.equal(
+        (await f.call(f.b.owner.id, "/api/georoutes/" + r.id)).status,
+        404,
+      );
+      assert.equal(
+        (
+          await f.call(f.b.owner.id, "/api/georoutes/" + r.id, "PATCH", {
+            name: "foreign",
+          })
+        ).status,
+        404,
+      );
+      const other = await (
+        await f.call(f.b.owner.id, "/api/georoutes", "POST", {
+          ...payload,
+          deviceIds: [f.b.device.id],
+        })
+      ).json();
+      const list = await (await f.call(f.a.owner.id, "/api/georoutes")).json();
+      assert(list.items.some((x) => x.id === r.id));
+      assert(!list.items.some((x) => x.id === other.id));
+      const global = await (
+        await f.call(f.superTenant.owner.id, "/api/georoutes")
+      ).json();
+      assert(global.items.some((x) => x.id === other.id));
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, `/api/georoutes/${r.id}/devices`, "POST", {
+            deviceIds: [f.b.device.id],
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(
+            f.a.owner.id,
+            `/api/georoutes/${r.id}/recalculate`,
+            "POST",
+            { waypoints: [{ lat: 18.4, lng: -97.35, label: "Paso" }] },
+          )
+        ).status,
+        200,
+      );
+      f.control.failOsrm = true;
+      assert.equal(
+        (await f.call(f.a.owner.id, "/api/georoutes/preview", "POST", payload))
+          .status,
+        503,
+      );
+      f.control.failOsrm = false;
+      const now = new Date(),
+        deliveries = [];
+      const fix = async (lat, lng, time) => {
+        const pid = (
+          await f.db.query(
+            "INSERT INTO tc_positions(deviceid,protocol,servertime,devicetime,fixtime,valid,latitude,longitude,altitude,speed,course,attributes) VALUES($1,'qa',$2,$2,$2,true,$3,$4,0,0,0,'{}') RETURNING id",
+            [f.a.device.id, time, lat, lng],
+          )
+        ).rows[0].id;
+        f.created.positions.add(pid);
+        await f.db.query("UPDATE tc_devices SET positionid=$2 WHERE id=$1", [
+          f.a.device.id,
+          pid,
+        ]);
+      };
+      await fix(18.4, -97.4, now);
+      await checkGeoroutes(f.raw, {
+        now,
+        deliver: async (...args) => {
+          deliveries.push(args[0]);
+          return { sent: true };
+        },
+      });
+      const off = new Date(+now + 60000);
+      await fix(18.41, -97.39, off);
+      await checkGeoroutes(f.raw, {
+        now: off,
+        deliver: async (...args) => {
+          deliveries.push(args[0]);
+          return { sent: true };
+        },
+      });
+      assert(deliveries.includes("whatsapp") && deliveries.includes("push"));
+      const again = new Date(+now + 120000);
+      await fix(18.41, -97.39, again);
+      await checkGeoroutes(f.raw, { now: again });
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_georoute_events WHERE route_id=$1 AND event_type='deviated'",
+            [r.id],
+          )
+        ).rowCount,
+        1,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE entity_type='georoute' AND entity_id=$1 AND action='georoute.event'",
+            [String(r.id)],
+          )
+        ).rowCount,
+        2,
+      );
+      const details = await (
+        await f.call(f.a.owner.id, "/api/georoutes/" + r.id)
+      ).json();
+      assert(details.events.some((e) => e.event_type === "deviated"));
+      assert.equal(details.devices[0].route_state.status, "deviated");
+      const ctx = await f.app.locals.tenantAccess.resolve(f.a.owner);
+      assert.equal(
+        (
+          await f.app.locals.tenantAccess.run(ctx, () =>
+            f.app.locals.tenantAccess.pool.query(
+              "SELECT id FROM tc_georoutes WHERE id=$1",
+              [other.id],
+            ),
+          )
+        ).rowCount,
+        0,
+      );
+      await f.db.query(
+        "REVOKE EXECUTE ON FUNCTION append_audit_event(jsonb) FROM traccar",
+      );
+      try {
+        assert.equal(
+          (
+            await f.call(f.a.owner.id, "/api/georoutes", "POST", {
+              ...payload,
+              name: f.marker + "-no-audit",
+            })
+          ).status,
+          500,
+        );
+        assert.equal(
+          (
+            await f.db.query("SELECT id FROM tc_georoutes WHERE name=$1", [
+              f.marker + "-no-audit",
+            ])
+          ).rowCount,
+          0,
+        );
+      } finally {
+        await f.db.query(
+          "GRANT EXECUTE ON FUNCTION append_audit_event(jsonb) TO traccar",
+        );
+      }
+      assert.equal(
+        (await f.call(f.a.owner.id, "/api/georoutes/" + r.id, "DELETE", {}))
+          .status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.db.query("SELECT active FROM tc_georoutes WHERE id=$1", [
+            r.id,
+          ])
+        ).rows[0].active,
+        false,
+      );
+      assert(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_georoute_events WHERE route_id=$1",
+            [r.id],
+          )
+        ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
 
 test(
   "Audit critical alerts: four simulated events persist and dispatch to Super recipients locally",

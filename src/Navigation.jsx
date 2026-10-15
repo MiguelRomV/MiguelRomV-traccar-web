@@ -1,4 +1,5 @@
 const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
+const GeoroutesPage = lazy(() => import("./settings/v2/GeoroutesPage"));
 const GeofenceEditPage = lazy(() => import("./settings/v2/GeofencePage"));
 const AdminUsersPage = lazy(() => import("./settings/v2/UsersPage"));
 const AppearanceDevicesPage = lazy(() => import("./settings/v2/DevicesPage"));
@@ -251,6 +252,14 @@ const Navigation = () => {
           <Route path="notifications/whatsapp" element={<WhatsAppConfig />} />
 
           <Route path="settings">
+            <Route
+              path="georoutes"
+              element={
+                <AdminRoute>
+                  <GeoroutesPage />
+                </AdminRoute>
+              }
+            />
             <Route
               path="geofence/:id?"
               element={

@@ -175,6 +175,16 @@ const SocketController = () => {
 
   const handleNativeNotification = useCatchCallback(
     async (message) => {
+      if (message.data?.georouteEventId) {
+        setNotifications([
+          {
+            id: "georoute-" + message.data.georouteEventId,
+            message: message.notification?.body || "Nueva alerta de georuta",
+            show: true,
+          },
+        ]);
+        return;
+      }
       const eventId = message.data.eventId;
       if (eventId) {
         const response = await fetch(`/api/events/${eventId}`);
