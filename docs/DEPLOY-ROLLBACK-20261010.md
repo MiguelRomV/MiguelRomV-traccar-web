@@ -459,3 +459,26 @@ Deploy técnico completado; commits por bloque, sin push. Backup fresco E:/Vigil
 Backups de aplicación: /opt/traccar/web.bak-20261014-185322 y /opt/vigilateh-whatsapp/crm-api.bak-20261014-185322; imagen vigilateh-crm-pre-georoutes:20261014-185322. ROLLBACK-GEOROUTES.ps1 restaura aplicación/unidades/workflow previo; deja 017 aditiva y no revierte posiciones nuevas. Rollback preparado/sintaxis verificada, no ejecutado porque guardas pasaron.
 
 Smoke web/server/health 200, protegidos 401, app/version/APK 200. Se preservan GPS, membresías, teléfonos, FCM/Firebase y APK 1.0.3. WhatsApp open. Cuatro alertas de prueba aceptadas por proveedor, recepción pendiente de Miguel (…3478); no se repiten. Sin movimientos/rutas ficticias ni comandos de motor en producción. Validación Android/geocercas/georutas real pendiente. Detalle: GEOROUTES-20261014.md y REPORT.md.
+
+
+## Deploy — siete fixes y permisos Manager (2026-10-15)
+
+**Web, sidecar y workflow publicados; smoke verde. Siete commits locales separados, sin push.**
+
+| Bloque | Estado |
+| --- | --- |
+| 1 — 403 Súper Admin | OK técnico: alcance universal verificado en DB y credencial de servicio. |
+| 2 — Auditoría | OK técnico: diseño compacto, colores, inspección y fechas ISO. |
+| 3 — Georutas | OK técnico: tabs, lista/detalle/mapa/historial y móvil. |
+| 4 — Editar vehículo | OK técnico: campos completos, IMEI inmutable y auditoría. |
+| 5 — Mensajes auditoría | OK técnico: mensajes explicativos con emoji/severidad/actor/empresa/fecha. |
+| 6 — Notificaciones | PARCIAL: guardado de ocho alertas corregido; WhatsApp aceptó una simulación. Recepción humana y push pendientes. |
+| 7 — Manager | OK técnico: asignados y rutas propias, geocercas/avisos/reportes/espejo/rápidos; operaciones administrativas bloqueadas. |
+
+Lint/build verdes, 68 pruebas backend y 26 de integración aprobadas. QA Chrome con fixtures 1440/375/414, comparativas antes/después y login público productivo sin errores. Las pantallas autenticadas productivas requieren validación de Miguel; no se afirman verificadas con su sesión. Preservados tres GPS, membresías, teléfonos, tokens push, APK 1.0.3 y 17 tablas RLS. Evolution open, timers activos, 478 archivos web y 58 runtime por hash; auditoría 119 eventos / cero roturas. Sin migración nueva, sin cambios en demo ni Nginx.
+
+Una sola ignición simulada, ejecución 5471 a las 08:53:05 México, WhatsApp aceptado al usuario 16 / …3478. Push=0: tiene token válido, pero no suscripción ignitionOn/firebase. Usuario 1 conserva teléfono y WhatsApp OFF; no se reactivó. No se enviaron comandos GPS ni se repitieron pruebas.
+
+**Pendientes:** confirmar ese WhatsApp; con la cuenta usuaria habilitar los avisos deseados en Notificaciones por Vehículo y validar push en el próximo evento; revisar los siete bloques con sesiones reales Súper Admin/Manager. Cron diario de Cobro permanece inactivo.
+
+Backup y rollback: `E:/VigilaTeh-backups/deploy-seven-fixes-20261015-084735/ROLLBACK-SEVEN-FIXES.ps1`. Reporte: [SEVEN-FIXES-20261015.md](docs/SEVEN-FIXES-20261015.md). Evidencia: [seven-fixes-deploy-validation-20261015.json](docs/seven-fixes-deploy-validation-20261015.json). Capturas y comparativas: [README](docs/screenshots/seven-fixes-20261015/README.md).

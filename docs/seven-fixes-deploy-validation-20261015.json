@@ -1,0 +1,192 @@
+{
+  "at": "2026-10-15T14:58:01.202080+00:00",
+  "deployedCommit": "971b859b",
+  "phase": "complete",
+  "backup": "E:/VigilaTeh-backups/deploy-seven-fixes-20261015-084735",
+  "webBackup": "/opt/traccar/web.bak-20261015-084735",
+  "crmBackup": "/opt/vigilateh-whatsapp/crm-api.bak-20261015-084735",
+  "webFiles": 478,
+  "smoke": {
+    "/": 200,
+    "/api/server": 200,
+    "/api/super/devices": 401,
+    "/api/super/users": 401,
+    "/api/super/audit": 401,
+    "/api/super/audit/options": 401,
+    "/api/billing/kpis": 401,
+    "/api/georoutes": 401,
+    "/api/app/version": 200,
+    "/apk/vigilateh-latest.apk": 200,
+    "/api/notification-preferences": 401,
+    "/api/admin/devices/263": 401,
+    "/api/georoutes/options": 401
+  },
+  "integrity": {
+    "devicesPreserved": true,
+    "membersPreserved": true,
+    "phonesPreserved": true,
+    "deviceCount": 3,
+    "auditOwner": "traccar",
+    "auditRlsForced": true,
+    "migration017": true
+  },
+  "post": {
+    "devices": 3,
+    "expectedDevices": 3,
+    "rls": 17,
+    "phonesPreserved": true,
+    "physicalDeviceIdsPreserved": true,
+    "pushTokensPreserved": true,
+    "evolutionHttp": 200,
+    "evolutionState": "open",
+    "firebaseFile": true,
+    "smtpConfigured": false,
+    "novaConfigured": false,
+    "evolutionConfigured": true,
+    "whatsappPending": false,
+    "migrations": [
+      "014_remove_mobile_devices.sql",
+      "015_company_billing.sql",
+      "016_audit_log_v2.sql",
+      "017_georoutes.sql"
+    ],
+    "invoiceOwner": "traccar",
+    "apkVersion": "1.0.3",
+    "apkSha": "45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2"
+  },
+  "runtime": {
+    "map": {
+      "devices": 3,
+      "positions": 3,
+      "companyMetadata": true,
+      "owners": true
+    },
+    "runtimeFilesMatch": 58,
+    "db": {
+      "georouteOwners": 5,
+      "routes": 1,
+      "events": 11,
+      "runs": 2
+    },
+    "timers": {
+      "vigilateh-georoutes.timer": "active",
+      "vigilateh-audit-verify.timer": "active",
+      "vigilateh-audit-alerts.timer": "active"
+    },
+    "firstJob": {
+      "Result": "success",
+      "ExecMainStartTimestamp": "Thu 2026-10-15 14:50:43 GMT",
+      "ExecMainStatus": "0",
+      "ActiveState": "inactive"
+    },
+    "chain": {
+      "total": 119,
+      "broken": 0,
+      "broken_signature": "d41d8cd98f00b204e9800998ecf8427e",
+      "alerts": 0
+    },
+    "extraSmoke": {
+      "/api/health": 200,
+      "/api/devices": 401,
+      "/api/geofences/1/notify-config": 401,
+      "/api/georoutes/1": 401
+    }
+  },
+  "notificationSimulation": {
+    "at": "2026-10-15T14:53:05.926852+00:00",
+    "oneAttempt": true,
+    "eventId": 1792075985,
+    "deviceId": 263,
+    "simulated": true,
+    "noGpsCommand": true,
+    "webhookHttp": 200,
+    "preferences": {
+      "whatsappEnabled": "false",
+      "whatsappExpiresAt": "2026-10-15T02:31:19.673Z",
+      "phoneSuffix": "3478",
+      "pushEnabled": null,
+      "validPushTokens": 0
+    },
+    "workflow": {
+      "execution": 5471,
+      "status": "success",
+      "nodes": {
+        "Get Recipients": {
+          "items": 1,
+          "sent": [],
+          "accepted": false,
+          "hasError": false
+        },
+        "Filter + Build Messages": {
+          "items": 1,
+          "sent": [],
+          "accepted": false,
+          "hasError": false
+        },
+        "Send WhatsApp": {
+          "items": 1,
+          "sent": [
+            true
+          ],
+          "accepted": true,
+          "hasError": false
+        },
+        "Send App Push": {
+          "items": 1,
+          "sent": [
+            0
+          ],
+          "accepted": false,
+          "hasError": false
+        }
+      }
+    }
+  },
+  "notificationRecipientMetadata": {
+    "execution": 5471,
+    "recipients": [
+      {
+        "userId": 16,
+        "phoneSuffix": "3478",
+        "whatsappEnabled": true,
+        "expiresAt": "2026-10-18T00:42:36.051Z"
+      }
+    ],
+    "db": {
+      "totalPushTokens": 1,
+      "validPushTokens": 1,
+      "notificationAttributesType": "character varying(4000)",
+      "user1PhoneSuffix": "3478",
+      "user1WhatsAppEnabled": "false"
+    }
+  },
+  "pushDiagnosis": {
+    "tokens": [
+      {
+        "userId": 16,
+        "invalid": false,
+        "tenantId": 2,
+        "directMotoAccess": true,
+        "pushEnabled": null,
+        "notificationsEnabled": null
+      }
+    ],
+    "recipientPushNotificationCount": 0,
+    "recipientValidPushTokens": 1
+  },
+  "tests": {
+    "unitPassed": 68,
+    "unitSkippedIntegration": 18,
+    "integrationPassed": 26,
+    "integrationSkipped": 0,
+    "lint": true,
+    "build": true
+  },
+  "visualQa": "Local fixtures 1440/375/414; production login public only",
+  "productionAuthenticatedValidation": "Pending Miguel",
+  "n8n": {
+    "publishedVerified": true,
+    "billingCronActive": false,
+    "backupSha256": "42674f946287a6df4ac699fab024c994a7f21fcb029f89b117a7871468ab8862"
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "width": 1440,
+    "managerReports": true,
+    "managerGeofence": true,
+    "ownOptionsOnly": true,
+    "devicesAndBillingBlocked": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "managerReports": true,
+    "managerGeofence": true,
+    "ownOptionsOnly": true,
+    "devicesAndBillingBlocked": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "errors": []
+  },
+  {
+    "width": 414,
+    "managerReports": true,
+    "managerGeofence": true,
+    "ownOptionsOnly": true,
+    "devicesAndBillingBlocked": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "errors": []
+  }
+]

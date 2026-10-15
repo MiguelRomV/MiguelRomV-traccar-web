@@ -1,0 +1,26 @@
+[
+  {
+    "width": 1440,
+    "immutableImei": true,
+    "allFields": true,
+    "footerVisible": true,
+    "patchVerified": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "immutableImei": true,
+    "allFields": true,
+    "footerVisible": true,
+    "patchVerified": true,
+    "errors": []
+  },
+  {
+    "width": 414,
+    "immutableImei": true,
+    "allFields": true,
+    "footerVisible": true,
+    "patchVerified": true,
+    "errors": []
+  }
+]
