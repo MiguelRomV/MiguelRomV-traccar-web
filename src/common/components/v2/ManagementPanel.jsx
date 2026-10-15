@@ -18,7 +18,7 @@ export function ManagementHeader({ title, actions }) {
     </>
   );
 }
-export default function ManagementPanel({ children }) {
+export default function ManagementPanel({ children, sx }) {
   return (
     <Paper
       square
@@ -48,6 +48,7 @@ export default function ManagementPanel({ children }) {
         },
         "& .MuiIconButton-root": { minWidth: 44, minHeight: 44 },
         "& .MuiSvgIcon-root": { fontSize: 24 },
+        ...sx,
       }}
     >
       {children}

@@ -20,9 +20,7 @@ import {
   Typography,
 } from "@mui/material";
 import SectionLayout from "../../common/components/v2/SectionLayout";
-import ManagementPanel, {
-  ManagementHeader,
-} from "../../common/components/v2/ManagementPanel";
+import ManagementPanel from "../../common/components/v2/ManagementPanel";
 import DataTable from "../../common/components/v2/DataTable";
 import Modal from "../../common/components/v2/Modal";
 import WizardStepper from "../../common/components/v2/WizardStepper";
@@ -35,7 +33,7 @@ import GeorouteMap from "./GeorouteMap";
 const labels = {
   waiting: "Esperando inicio",
   on_route: "En ruta",
-  started: "Inició",
+  started: "Inicio",
   deviated: "Desviado",
   checkpoint_hit: "Control visitado",
   checkpoint_missed: "Control omitido",
@@ -111,7 +109,8 @@ export default function GeoroutesPage() {
     [showInactive, setShowInactive] = useState(false),
     [routeSearch, setRouteSearch] = useState(""),
     [tenantFilter, setTenantFilter] = useState(""),
-    [routeTab, setRouteTab] = useState(0);
+    [routeTab, setRouteTab] = useState(0),
+    [detailTab, setDetailTab] = useState(0);
   const refresh = useCallback(async () => {
     try {
       setRows((await api("/api/georoutes")).items);
@@ -276,46 +275,107 @@ export default function GeoroutesPage() {
       Number(form.tenantId),
   );
   return (
-    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-      <ManagementPanel>
-        <ManagementHeader
-          title="Georutas"
-          actions={
-            <Button variant="contained" disabled={busy} onClick={() => open()}>
-              Nueva georuta
-            </Button>
-          }
-        />
-        {error && <Alert severity="error">{error}</Alert>}
-        <Tabs
-          value={routeTab}
-          onChange={(_e, v) => setRouteTab(v)}
-          variant="scrollable"
-          allowScrollButtonsMobile
-          aria-label="Estado de georutas"
+    <SectionLayout title="Ajustes" menu={<SettingsMenu />} compactNavigation>
+      <ManagementPanel
+        sx={{
+          bgcolor: "#F4F6F9",
+          pt: 1.5,
+          "&& .MuiPaper-root": {
+            borderRadius: 1,
+            boxShadow: "0 2px 6px rgba(10,25,47,.08)",
+          },
+          "&& .MuiTableHead-root .MuiTableCell-root": {
+            bgcolor: "#EEF1F5",
+            fontWeight: 600,
+          },
+          "&& .MuiTableCell-root": { px: 1, py: 0.75 },
+          "& > :not(.MuiToolbar-root):not(.MuiDivider-root)": { mx: 1.5 },
+        }}
+      >
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ sm: "center" }}
+          gap={1}
         >
-          <Tab
-            label={`Rutas Activas: ${rows.filter((r) => r.active).length}`}
-          />
-          <Tab
-            label={`En Tránsito: ${rows.reduce((n, r) => n + Number(r.in_transit_count || 0), 0)}`}
-          />
-          <Tab
-            label={`Alertas de Desviación: ${rows.reduce((n, r) => n + Number(r.deviation_count || 0), 0)}`}
-          />
-        </Tabs>
+          <Typography component="h1" variant="h6">
+            Georutas
+          </Typography>
+          <Tabs
+            value={routeTab}
+            onChange={(_e, v) => setRouteTab(v)}
+            variant="scrollable"
+            allowScrollButtonsMobile
+            aria-label="Estado de georutas"
+            sx={{
+              minHeight: 36,
+              "& .MuiTab-root": {
+                minHeight: 30,
+                minWidth: 0,
+                px: 1.25,
+                py: 0.5,
+                mr: 1,
+                borderRadius: 1,
+                textTransform: "none",
+                fontSize: 12,
+              },
+              "& .MuiTabs-indicator": { display: "none" },
+            }}
+          >
+            <Tab
+              sx={{ bgcolor: "#E0F2E9", color: "#256641" }}
+              label={`Rutas Activas: ${loading ? "—" : rows.filter((r) => r.active).length}`}
+            />
+            <Tab
+              sx={{ bgcolor: "#FFF3D4", color: "#896020" }}
+              label={`En Tránsito: ${loading ? "—" : rows.reduce((n, r) => n + Number(r.in_transit_count || 0), 0)}`}
+            />
+            <Tab
+              sx={{ bgcolor: "#FFF3D4", color: "#896020" }}
+              label={`Alertas de Desviación: ${loading ? "—" : rows.reduce((n, r) => n + Number(r.deviation_count || 0), 0)}`}
+            />
+          </Tabs>
+        </Stack>
+        {error && <Alert severity="error">{error}</Alert>}
         <Box
           sx={{
             display: "grid",
             gridTemplateColumns: {
               xs: "minmax(0,1fr)",
-              lg: "320px minmax(0,1fr)",
+              md: "320px minmax(0,1fr)",
             },
             gap: 2,
             mt: 2,
           }}
         >
-          <Stack component="aside" gap={1.5} sx={{ minWidth: 0 }}>
+          <Stack
+            component="aside"
+            gap={1}
+            sx={{
+              minWidth: 0,
+              p: 1.25,
+              bgcolor: "white",
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 1,
+              alignSelf: "start",
+            }}
+          >
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              gap={1}
+            >
+              <Typography fontWeight={600}>Gestión de Georutas</Typography>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={busy}
+                onClick={() => open()}
+              >
+                + Nueva georuta
+              </Button>
+            </Stack>
             <TextField
               size="small"
               label="Buscar georuta"
@@ -344,7 +404,8 @@ export default function GeoroutesPage() {
             )}
             <FormControlLabel
               control={
-                <Checkbox
+                <Switch
+                  size="small"
                   checked={showInactive}
                   onChange={(e) => setShowInactive(e.target.checked)}
                 />
@@ -406,10 +467,12 @@ export default function GeoroutesPage() {
                         `${r.destination_lat}, ${r.destination_lng}`}
                     </Typography>
                     <Typography variant="caption">
-                      {r.device_count} vehículos ·{" "}
+                      {r.device_count ?? "—"} vehículos ·{" "}
                       {r.last_event
                         ? labels[r.last_event.type] || r.last_event.type
-                        : "Sin eventos"}
+                        : "—"}
+                      {r.last_event?.at &&
+                        ` · ${new Date(r.last_event.at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}`}
                     </Typography>
                     <Stack direction="row" gap={0.5}>
                       <Button
@@ -454,7 +517,16 @@ export default function GeoroutesPage() {
               </Paper>
             )}
             {!editor && detail && (
-              <Stack gap={2} sx={{ mt: 2 }}>
+              <Stack
+                gap={1}
+                sx={{
+                  p: 1.25,
+                  bgcolor: "white",
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 1,
+                }}
+              >
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
                   gap={1}
@@ -481,11 +553,8 @@ export default function GeoroutesPage() {
                   {detail.route.waypoints.length} waypoints · Radio{" "}
                   {detail.route.deviation_radius_m} m
                 </Typography>
-                <Typography variant="body2">
-                  Horario en America/Mexico_City. Estado actualizado cada
-                  minuto; esta vista se actualiza cada 30 s.
-                </Typography>
                 <GeorouteMap
+                  compact
                   geometry={detail.route.route_geometry}
                   checkpoints={detail.route.checkpoints}
                   waypoints={detail.route.waypoints}
@@ -503,109 +572,127 @@ export default function GeoroutesPage() {
                     detail.route.active && !busy ? recalculate : undefined
                   }
                 />
-                <DataTable
-                  rows={detail.devices}
-                  columns={[
-                    { key: "name", label: "Vehículo" },
-                    {
-                      key: "state",
-                      label: "Estado",
-                      render: (d) =>
-                        labels[d.route_state?.status] || "Esperando inicio",
-                    },
-                    {
-                      key: "signal",
-                      label: "Datos",
-                      render: (d) =>
-                        d.route_state?.dataStatus === "stale"
-                          ? "Sin posición actual"
-                          : "—",
-                    },
-                  ]}
-                />
-                <Typography variant="h6">
-                  Historial de los últimos 7 días
-                </Typography>
-                <DataTable
-                  rows={detail.events}
-                  columns={[
-                    {
-                      key: "occurred_at",
-                      label: "Fecha / hora",
-                      render: (e) =>
-                        new Date(e.occurred_at).toLocaleString("es-MX"),
-                    },
-                    {
-                      key: "event_type",
-                      label: "Evento",
-                      render: (e) => (
-                        <Chip
-                          size="small"
-                          label={labels[e.event_type] || e.event_type}
-                          color={
-                            [
-                              "deviated",
-                              "timeout",
-                              "checkpoint_missed",
-                            ].includes(e.event_type)
-                              ? "error"
-                              : e.event_type === "late"
-                                ? "warning"
-                                : ["arrived", "checkpoint_hit"].includes(
-                                      e.event_type,
-                                    )
-                                  ? "success"
-                                  : "info"
-                          }
-                        />
-                      ),
-                    },
-                    {
-                      key: "device",
-                      label: "Vehículo",
-                      render: (e) =>
-                        e.metadata?.deviceName || "Dispositivo retirado",
-                    },
-                    {
-                      key: "metadata",
-                      label: "Detalle",
-                      render: (e) =>
-                        e.metadata?.label ||
-                        e.metadata?.reason ||
-                        (e.metadata?.distanceM != null
-                          ? `${e.metadata.distanceM} m de la ruta`
-                          : "—"),
-                    },
-                  ]}
-                />
-                <Typography variant="caption">
-                  {detail.events.length} de{" "}
-                  {detail.historyTotal ?? detail.events.length} eventos en los
-                  últimos 7 días.
-                </Typography>
-                {detail.events.length < (detail.historyTotal || 0) && (
-                  <Button
-                    disabled={busy}
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        const result = await api(
-                          `/api/georoutes/${detail.route.id}/events?offset=${detail.events.length}&limit=100`,
-                        );
-                        setDetail((current) => ({
-                          ...current,
-                          events: [...current.events, ...result.items],
-                        }));
-                      } catch (e) {
-                        setError(e.message);
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    Cargar más eventos
-                  </Button>
+                <Tabs
+                  value={detailTab}
+                  onChange={(_e, v) => setDetailTab(v)}
+                  variant="scrollable"
+                  aria-label="Detalle de georuta"
+                >
+                  <Tab label="Historial de los últimos 7 días" />
+                  <Tab label={`Vehículos (${detail.devices.length})`} />
+                </Tabs>
+                {detailTab === 1 && (
+                  <Box>
+                    {" "}
+                    <DataTable
+                      rows={detail.devices}
+                      columns={[
+                        { key: "name", label: "Vehículo" },
+                        {
+                          key: "state",
+                          label: "Estado",
+                          render: (d) => labels[d.route_state?.status] || "—",
+                        },
+                        {
+                          key: "signal",
+                          label: "Datos",
+                          render: (d) =>
+                            d.route_state?.dataStatus === "stale"
+                              ? "Sin posición actual"
+                              : "—",
+                        },
+                      ]}
+                    />
+                  </Box>
                 )}
+                <Box hidden={detailTab !== 0}>
+                  <DataTable
+                    rows={detail.events}
+                    rowSx={(e) => ({
+                      bgcolor:
+                        e.event_type === "late"
+                          ? "#FFF2DB"
+                          : "background.paper",
+                    })}
+                    columns={[
+                      {
+                        key: "occurred_at",
+                        label: "Fecha / hora",
+                        render: (e) =>
+                          new Date(e.occurred_at).toLocaleString("es-MX"),
+                      },
+                      {
+                        key: "event_type",
+                        label: "Evento",
+                        render: (e) => (
+                          <Chip
+                            size="small"
+                            label={labels[e.event_type] || e.event_type}
+                            color={
+                              [
+                                "deviated",
+                                "timeout",
+                                "checkpoint_missed",
+                              ].includes(e.event_type)
+                                ? "error"
+                                : e.event_type === "late"
+                                  ? "warning"
+                                  : e.event_type === "arrived"
+                                    ? "success"
+                                    : e.event_type === "checkpoint_hit"
+                                      ? "default"
+                                      : "info"
+                            }
+                          />
+                        ),
+                      },
+                      {
+                        key: "device",
+                        label: "Vehículo",
+                        render: (e) =>
+                          e.metadata?.deviceName || "Dispositivo retirado",
+                      },
+                      {
+                        key: "metadata",
+                        label: "Detalle",
+                        render: (e) =>
+                          e.metadata?.label ||
+                          e.metadata?.reason ||
+                          (e.metadata?.distanceM != null
+                            ? `${e.metadata.distanceM} m de la ruta`
+                            : "—"),
+                      },
+                    ]}
+                  />
+                  <Typography variant="caption">
+                    {detail.events.length} de{" "}
+                    {detail.historyTotal ?? detail.events.length} eventos en los
+                    últimos 7 días.
+                  </Typography>
+                  {detail.events.length < (detail.historyTotal || 0) && (
+                    <Button
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const result = await api(
+                            `/api/georoutes/${detail.route.id}/events?offset=${detail.events.length}&limit=100`,
+                          );
+                          setDetail((current) => ({
+                            ...current,
+                            events: [...current.events, ...result.items],
+                          }));
+                        } catch (e) {
+                          setError(e.message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Cargar más eventos
+                    </Button>
+                  )}
+                </Box>
               </Stack>
             )}
           </Box>

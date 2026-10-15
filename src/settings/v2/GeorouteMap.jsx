@@ -106,6 +106,7 @@ function Contents({
         width: draggable ? "44px" : "28px",
         height: draggable ? "44px" : "28px",
         background: color,
+        zIndex: draggable ? "3" : "1",
         color: "white",
         fontWeight: "bold",
         cursor: draggable ? "grab" : "default",
@@ -204,7 +205,13 @@ export default function GeorouteMap(props) {
           </Typography>
         </Stack>
       )}
-      <div style={{ height: 360, minHeight: 280, position: "relative" }}>
+      <div
+        style={{
+          height: props.compact ? 260 : 360,
+          minHeight: props.compact ? 220 : 280,
+          position: "relative",
+        }}
+      >
         <MapView>
           <Contents {...props} />
         </MapView>

@@ -1,0 +1,35 @@
+[
+  {
+    "width": 1440,
+    "globalMapGroups": true,
+    "companyBadge": true,
+    "addressFallback": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "eventsVisible": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "globalMapGroups": true,
+    "companyBadge": true,
+    "addressFallback": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "eventsVisible": true,
+    "errors": []
+  },
+  {
+    "width": 414,
+    "globalMapGroups": true,
+    "companyBadge": true,
+    "addressFallback": true,
+    "wizardFiveSteps": true,
+    "footerVisible": true,
+    "waypointAddDragRemove": true,
+    "eventsVisible": true,
+    "errors": []
+  }
+]
