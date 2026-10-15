@@ -1,3 +1,32 @@
+# Deploy diseño + recordatorios + ayuda — reintento OK (2026-10-15)
+
+**Web, sidecar y nuevo workflow publicados. Timers nuevos instalados y apagados.** Sin push, sin APK y sin mensajes/pushes/comandos de prueba.
+
+Causa del 404 resuelta: faltaba `webhookId` en el nodo nuevo; n8n registraba una ruta prefijada. Se corrigió solo ese workflow. POST vacío sin firma desde crm-api ahora devuelve **401**. Workflow GPS, versión activa y credenciales conservados; no se probó el webhook GPS.
+
+018/019 reconocidas como instaladas: **no reaplicadas**. RLS forzado en 22 tablas. `firebaseFile:true`. Web: 476 archivos por hash, owner/permisos 755/644 correctos. Smoke **200 / 200 / 200 / 401** para web/server/help/billing; devices y super/tenants 401. Traccar activo con mismo PID, GPS/membresías/teléfonos/tokens preservados. No se observaron posiciones nuevas en la ventana.
+
+| Bloque | Producción |
+| --- | --- |
+| B1 — Logs | Evidencia anterior conservada; sin envíos nuevos. |
+| B2 — Auditoría | Publicado; revisión de Miguel pendiente. |
+| B3 — Georutas | Publicado; revisión de Miguel pendiente. |
+| B4 — Manager | Publicado; sesión real pendiente. |
+| B5 — Recordatorios/suspensión | Código publicado. Timers `disabled/inactive`; no automatización diaria activa. |
+| B6 — Ayuda editable | Publicado, 34 preguntas y endpoint público 200; contenido editable por Super. |
+
+Dry-run de 2026-10-15 México: **0 recordatorios / 0 suspendibles / 0 escrituras / 0 mensajes / 0 pushes**. Romero (16): sin vencimiento configurado, ningún recordatorio. Ana Morales (17): vence 2026-11-14, ningún recordatorio hoy. Timers OFF hasta decisión de Miguel.
+
+Lint/build y tres pruebas focalizadas verdes. Auditoría: 178 eventos, cero roturas. Fix local `e7481ac1`.
+
+Backup fresco: `E:/VigilaTeh-backups/deploy-design-retry-20261015-135005/`. Rollback disponible; no fue necesario. [Reporte P1–P7](docs/DESIGN-RETRY-20261015.md) · [Evidencia](docs/design-retry-validation-20261015.json).
+
+**Pendientes:** validar Auditoría/Georutas/Manager/Ayuda con sesión real; decidir timers; confirmar recordatorios reales en el próximo evento sin simular; definir vencimiento de Romero si corresponde y editar respuestas/contactos de ayuda.
+
+Las secciones siguientes son históricas; el rollback del intento previo ya fue superado por este deploy.
+
+---
+
 # Diseño, recordatorios y ayuda — cierre de corrida (2026-10-15)
 
 **Seis commits locales completos; despliegue revertido por guarda n8n 404. Producción sana.** No se reintentó.
