@@ -1,3 +1,4 @@
+import { serviceNativeUser, serviceExpiry } from "./service-policy.js";
 import { isDeepStrictEqual } from "node:util";
 import { parseAttributes, tenantFailure as failure } from "./tenant.js";
 
@@ -39,6 +40,8 @@ export function tenantNativeGuard({
             tenant_id: parseAttributes(original.attributes).tenant_id,
           };
         }
+        if (match?.[1] === "users" && req.method === "PUT")
+          req.body = serviceNativeUser(body);
         return next();
       }
       const json = (payload) => ({
@@ -71,6 +74,9 @@ export function tenantNativeGuard({
           "vigilatehDeleted",
           "deleted",
           "audit_support",
+          "suspended",
+          "serviceBillingManaged",
+          "serviceExpirationTime",
           "vigilatehSuspended",
           "vigilatehDisabledBeforeSuspension",
         ]) {
@@ -94,8 +100,15 @@ export function tenantNativeGuard({
         }))
           if (body[apiField] !== current[dbField])
             throw failure(403, "protected_user_privilege");
-        if (body.expirationTime !== req.user.expirationTime)
+        if (
+          body.expirationTime !== req.user.expirationTime &&
+          body.expirationTime !== serviceExpiry(req.user)
+        )
           throw failure(403, "protected_user_privilege");
+        req.body = serviceNativeUser({
+          ...body,
+          expirationTime: serviceExpiry(req.user),
+        });
         return next();
       }
       if (!context.isSuperAdmin && context.role !== "ADMIN")

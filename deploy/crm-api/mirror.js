@@ -1,3 +1,4 @@
+import { serviceState } from "./service-policy.js";
 import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 
@@ -179,7 +180,7 @@ export function registerMirrorRoutes(
     if (!tokenPattern.test(req.params.token))
       throw failure(404, "mirror_invalid");
     const { rows } = await pool.query(
-      "SELECT t.*,u.name AS creator_name,u.disabled AS creator_disabled,u.expirationtime AS creator_expiration FROM tc_mirror_tokens t JOIN tc_users u ON u.id=t.creator_user_id WHERE t.token=$1",
+      "SELECT t.*,u.name AS creator_name,u.disabled AS creator_disabled,u.expirationtime AS creator_expiration,u.attributes AS creator_attributes FROM tc_mirror_tokens t JOIN tc_users u ON u.id=t.creator_user_id WHERE t.token=$1",
       [req.params.token],
     );
     const row = rows[0];
@@ -187,6 +188,10 @@ export function registerMirrorRoutes(
     if (
       row.revoked ||
       row.creator_disabled ||
+      serviceState({
+        attributes: row.creator_attributes,
+        expirationTime: row.creator_expiration,
+      }).suspended ||
       (row.creator_expiration && new Date(row.creator_expiration) <= new Date())
     )
       throw failure(404, "mirror_revoked");

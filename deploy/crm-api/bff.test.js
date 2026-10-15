@@ -425,3 +425,35 @@ test(
     }
   },
 );
+
+test("Suspended users can authenticate but the BFF rejects protected APIs with SUSPENDED", async () => {
+  const f = await bffFixture({
+    tenantAccess: {
+      resolve: async () => ({ role: "VIEWER", tenantId: 1, suspended: true }),
+    },
+  });
+  try {
+    const cookie = await f.login();
+    assert(cookie.includes("JSESSIONID="));
+    const response = await fetch(f.url + "/api/devices", {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "SUSPENDED");
+    const session = await fetch(f.url + "/api/session", {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(session.status, 200);
+    assert.equal(
+      (
+        await fetch(f.url + "/api/session", {
+          method: "DELETE",
+          headers: { Cookie: cookie },
+        })
+      ).status,
+      204,
+    );
+  } finally {
+    await f.close();
+  }
+});

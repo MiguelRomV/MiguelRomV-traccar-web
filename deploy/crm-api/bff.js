@@ -1,3 +1,4 @@
+import { serviceGuard, serviceUserView } from "./service-policy.js";
 import { nativeDeviceRequest } from "./device-scope.js";
 import { createHash } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
@@ -115,11 +116,13 @@ export function createBff({ pool, config, request = fetch }) {
     if (!session) throw failure(401, "no_session");
     if (config.tenantAccess) {
       req.tenantContext = await config.tenantAccess.resolve(session.user);
+      serviceGuard(req);
       const path = req.path || new URL(req.url, "http://bff.local").pathname;
       if (
         req.tenantContext.passwordChangeRequired &&
-        path !== "/api/account/password" &&
-        path !== "/api/session"
+        !/^\/api\/(?:account\/password|me(?:\/|$)|help\/content$|session$)/.test(
+          path,
+        )
       )
         throw failure(403, "password_change_required");
     }
@@ -142,6 +145,7 @@ export function createBff({ pool, config, request = fetch }) {
       res.clearCookie("vigilateh_epoch", cookieOptions(config));
     res.status(status).json({
       error: error.status ? error.message : "auth_check_failed",
+      ...(error.code ? { code: error.code } : {}),
       ...(error.message === "session_revoked"
         ? { message: "Tu sesión fue cerrada desde otro dispositivo." }
         : {}),
@@ -231,7 +235,7 @@ export function createBff({ pool, config, request = fetch }) {
         loginCookieOptions,
       );
       res.cookie("vigilateh_epoch", epoch, cookieOptions(config));
-      return res.json(user);
+      return res.json(serviceUserView(user));
     }
     const session = await userFromSession(req);
     if (!session) throw failure(401, "no_session");
@@ -257,7 +261,7 @@ export function createBff({ pool, config, request = fetch }) {
     )
       throw failure(401, "session_revoked");
     res.cookie("vigilateh_epoch", epoch, cookieOptions(config));
-    return res.json(session.user);
+    return res.json(serviceUserView(session.user));
   };
   const middleware = async (req, res, next) => {
     if (!/^\/api(?:\/|$)/i.test(req.path)) return next();
@@ -279,6 +283,7 @@ export function createBff({ pool, config, request = fetch }) {
         return await sessionRoute(req, res);
       const publicGet = [
         "/api/server",
+        "/api/help/content",
         "/api/app/version",
         "/api/health",
         "/api/crm/health",
@@ -294,9 +299,11 @@ export function createBff({ pool, config, request = fetch }) {
       // Internal push authenticates its service bearer in its own handler.
       if (
         req.method === "POST" &&
-        ["/api/app/send-push", "/api/internal/tenant-whatsapp"].includes(
-          req.path,
-        )
+        [
+          "/api/app/send-push",
+          "/api/internal/tenant-whatsapp",
+          "/api/internal/service-whatsapp",
+        ].includes(req.path)
       )
         return next();
       await authorize(req);

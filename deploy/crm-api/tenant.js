@@ -1,3 +1,4 @@
+import { serviceState } from "./service-policy.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 
@@ -50,7 +51,7 @@ export function createTenantAccess(rawPool) {
   };
   const resolve = async (user) => {
     const result = await rawPool.query(
-      "SELECT u.id,u.disabled,u.attributes,m.tenant_id,m.role,t.status AS tenant_status,t.root_group_id,t.owner_user_id,t.max_users,t.max_devices,t.name FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id LEFT JOIN tc_tenants t ON t.id=m.tenant_id WHERE u.id=$1",
+      "SELECT u.id,u.disabled,u.attributes,u.expirationtime,m.tenant_id,m.role,t.status AS tenant_status,t.root_group_id,t.owner_user_id,t.max_users,t.max_devices,t.name FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id LEFT JOIN tc_tenants t ON t.id=m.tenant_id WHERE u.id=$1",
       [user.id],
     );
     const row = result.rows[0];
@@ -76,6 +77,7 @@ export function createTenantAccess(rawPool) {
     };
     return {
       isSuperAdmin,
+      suspended: serviceState(row).suspended,
       auditSupport: attrs.audit_support === true,
       passwordChangeRequired: attrs.force_password_change === true,
       tenantId: row.tenant_id,

@@ -1,3 +1,4 @@
+import ServiceGate from "./billing/ServiceGate";
 import ManagerVehicleModal from "./settings/v2/ManagerVehicleModal";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -82,15 +83,7 @@ const App = () => {
   if (user == null) {
     return <Loader />;
   }
-  if (termsUrl && !user.attributes.termsAccepted) {
-    return (
-      <TermsDialog
-        open
-        onCancel={() => navigate("/login")}
-        onAccept={() => acceptTerms()}
-      />
-    );
-  }
+
   if (
     !isAdmin &&
     !["/", "/settings/account", "/help"].includes(pathname) &&
@@ -108,7 +101,14 @@ const App = () => {
     return <Navigate to="/" replace />;
   }
   return (
-    <>
+    <ServiceGate>
+      {termsUrl && !user.attributes.termsAccepted && (
+        <TermsDialog
+          open
+          onCancel={() => navigate("/login")}
+          onAccept={() => acceptTerms()}
+        />
+      )}
       <SocketController />
       <MirrorShareModal />
       <HelpWidget />
@@ -125,7 +125,7 @@ const App = () => {
           <BottomMenu />
         </div>
       )}
-    </>
+    </ServiceGate>
   );
 };
 

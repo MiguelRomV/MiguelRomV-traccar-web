@@ -1,3 +1,4 @@
+import ServiceGate from "./billing/ServiceGate";
 const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
 const GeoroutesPage = lazy(() => import("./settings/v2/GeoroutesPage"));
 const GeofenceEditPage = lazy(() => import("./settings/v2/GeofencePage"));
@@ -149,7 +150,9 @@ const Navigation = () => {
   if (user?.attributes?.force_password_change === true) {
     return (
       <Suspense fallback={<Loader />}>
-        <ForcedPasswordPage />
+        <ServiceGate>
+          <ForcedPasswordPage />
+        </ServiceGate>
       </Suspense>
     );
   }

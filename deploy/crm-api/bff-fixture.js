@@ -89,6 +89,10 @@ export async function bffFixture(configOverrides = {}) {
         ?.split(";")
         .map((s) => s.trim())
         .find((s) => s.startsWith("JSESSIONID="));
+      if (req.method === "DELETE") {
+        sessions.delete(key);
+        return reply(204, null);
+      }
       return sessions.has(key)
         ? reply(200, user)
         : reply(401, { error: "no_session" });

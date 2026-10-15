@@ -16,7 +16,12 @@ const { reducer, actions } = createSlice({
       state.server = action.payload;
     },
     updateUser(state, action) {
-      state.user = action.payload;
+      state.user = action.payload?.attributes?.serviceExpirationTime
+        ? {
+            ...action.payload,
+            expirationTime: action.payload.attributes.serviceExpirationTime,
+          }
+        : action.payload;
     },
     updateSocket(state, action) {
       state.socket = action.payload;

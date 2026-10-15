@@ -1,3 +1,13 @@
+import {
+  registerServiceBilling,
+  recordServicePayment,
+  refreshNativeServiceUser,
+} from "./service-billing.js";
+import {
+  serviceGuard,
+  serviceNativeUser,
+  serviceUserView,
+} from "./service-policy.js";
 import { registerManagerDeviceEditor } from "./manager-device-editor.js";
 import { registerManagerGeofences } from "./manager-geofences.js";
 import { registerManagerScope, managerQuickTypes } from "./manager-scope.js";
@@ -124,7 +134,7 @@ export function createApp({ pool, config, request = fetch }) {
     if (req.path === "/api/notification-preferences")
       return parseNotificationJson(req, res, next);
     if (
-      /^\/api\/(billing|commands|account|admin|manager|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -139,7 +149,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|manager|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -172,6 +182,16 @@ export function createApp({ pool, config, request = fetch }) {
       tenantAccess?.current(),
       config.serviceToken,
     );
+    if (
+      tenantAccess &&
+      /^\/api\/users(?:\/\d+)?$/.test(route) &&
+      ["POST", "PUT"].includes(options.method) &&
+      typeof options.body === "string"
+    )
+      options = {
+        ...options,
+        body: JSON.stringify(serviceNativeUser(JSON.parse(options.body))),
+      };
     const response = await request(config.traccarUrl + native.route, {
       ...options,
       headers: { ...native.headers, ...options.headers },
@@ -188,7 +208,12 @@ export function createApp({ pool, config, request = fetch }) {
         { upstreamStatus: response.status },
       );
     if (route === "/api/commands/send") return { accepted: true };
-    return response.status === 204 ? null : response.json();
+    const value = response.status === 204 ? null : await response.json();
+    return tenantAccess && /^\/api\/users(?:\/\d+)?(?:\?|$)/.test(route)
+      ? Array.isArray(value)
+        ? value.map(serviceUserView)
+        : serviceUserView(value)
+      : value;
   };
   const authenticate = async (req, _res, next) => {
     try {
@@ -286,6 +311,7 @@ export function createApp({ pool, config, request = fetch }) {
     app.use((req, res, next) => {
       const publicPath = [
         "/api/server",
+        "/api/help/content",
         "/api/session",
         "/api/app/version",
         "/api/health",
@@ -294,6 +320,7 @@ export function createApp({ pool, config, request = fetch }) {
         "/api/billing/auth/check",
         "/api/app/send-push",
         "/api/internal/tenant-whatsapp",
+        "/api/internal/service-whatsapp",
       ];
       if (!req.path.startsWith("/api/")) return next();
       if (publicPath.includes(req.path) || publicMirrorPath(req.path))
@@ -304,9 +331,10 @@ export function createApp({ pool, config, request = fetch }) {
           .resolve(req.user)
           .then((context) => {
             req.tenantContext = context;
+            serviceGuard(req);
             if (
               context.passwordChangeRequired &&
-              req.path !== "/api/account/password"
+              !/^\/api\/(?:account\/password$|me(?:\/|$))/.test(req.path)
             )
               return next(failure(403, "password_change_required"));
             tenantAccess.run(context, next);
@@ -315,7 +343,18 @@ export function createApp({ pool, config, request = fetch }) {
       });
     });
     app.use(auditHttp({ pool, onWarning: config.onServiceWarning }));
+    config.invalidateUser = bff?.invalidateUser;
+    config.refreshServiceUser = (uid) =>
+      refreshNativeServiceUser(pool, config, uid, request);
     registerManagerScope(app, { pool, access: tenantAccess, traccar });
+    registerServiceBilling(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      transaction,
+      config,
+      rate,
+    });
     registerGlobalMap(app, {
       authenticate,
       snapshot: config.globalMapSnapshot,
@@ -666,13 +705,27 @@ export function createApp({ pool, config, request = fetch }) {
       );
       const updated = (
         await c.query(
-          "UPDATE tc_billing_subscriptions SET due_date=(GREATEST(COALESCE(due_date,CURRENT_DATE),CURRENT_DATE)+CASE WHEN $2='annual' THEN INTERVAL '12 months' ELSE INTERVAL '1 month' END)::date,last_payment_date=CURRENT_DATE,status='active',suspended=false,updated_at=NOW() WHERE user_id=$1 RETURNING *",
+          "UPDATE tc_billing_subscriptions SET due_date=(GREATEST(COALESCE(due_date,(timezone('America/Mexico_City',now()))::date),(timezone('America/Mexico_City',now()))::date)+CASE WHEN $2='annual' THEN INTERVAL '12 months' ELSE INTERVAL '1 month' END)::date,last_payment_date=(timezone('America/Mexico_City',now()))::date,status='active',suspended=false,updated_at=NOW() WHERE user_id=$1 RETURNING *",
           [userId, s.period],
         )
       ).rows[0];
-      if (s.suspended) await setDisabled(req, userId, false);
+      if (tenantAccess)
+        await recordServicePayment(
+          c,
+          req,
+          userId,
+          updated.due_date instanceof Date
+            ? `${updated.due_date.getFullYear()}-${String(updated.due_date.getMonth() + 1).padStart(2, "0")}-${String(updated.due_date.getDate()).padStart(2, "0")}`
+            : String(updated.due_date).slice(0, 10),
+        );
+      else if (s.suspended) await setDisabled(req, userId, false);
       return updated;
     });
+    if (tenantAccess) {
+      await config.refreshServiceUser(userId);
+      config.invalidateUser?.(userId);
+      config.dispatchServiceNotifications?.();
+    }
     res.json(result);
   });
   app.post("/api/billing/clients/:userId/extend", async (req, res) => {
@@ -1127,9 +1180,10 @@ export function createApp({ pool, config, request = fetch }) {
         );
       }
     }
-    return res
-      .status(error.status || 500)
-      .json({ error: error.status ? error.message : "Internal server error" });
+    return res.status(error.status || 500).json({
+      error: error.status ? error.message : "Internal server error",
+      ...(error.code ? { code: error.code } : {}),
+    });
   });
   return app;
 }

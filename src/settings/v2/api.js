@@ -55,6 +55,8 @@ export async function api(path, body, method) {
   });
   if (!response.ok) {
     const value = await response.json().catch(() => ({}));
+    if (value.code === "SUSPENDED")
+      window.dispatchEvent(new CustomEvent("vigilateh:suspended"));
     throw new Error(
       errors[value.error] ||
         value.error ||

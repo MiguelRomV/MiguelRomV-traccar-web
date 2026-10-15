@@ -1,0 +1,26 @@
+[
+  {
+    "width": 1440,
+    "blockingReminder": true,
+    "oneAck": true,
+    "suspendedNoPrivateRequests": true,
+    "realConfiguredContacts": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "blockingReminder": true,
+    "oneAck": true,
+    "suspendedNoPrivateRequests": true,
+    "realConfiguredContacts": true,
+    "errors": []
+  },
+  {
+    "width": 414,
+    "blockingReminder": true,
+    "oneAck": true,
+    "suspendedNoPrivateRequests": true,
+    "realConfiguredContacts": true,
+    "errors": []
+  }
+]

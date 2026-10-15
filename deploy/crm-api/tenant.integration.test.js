@@ -1,3 +1,8 @@
+import {
+  generateServiceReminders,
+  deliverServicePending,
+} from "./service-billing.js";
+import { mexicoDay } from "./service-policy.js";
 import { systemNotificationAllowed } from "./notification-preferences.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -3049,6 +3054,173 @@ test(
             [uid, String(f.a.device.id)],
           )
         ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Service billing: daily dedup, own acknowledgement, D+2 suspension, atomic payment and push fallback",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture(),
+      uid = f.a.client.id,
+      access = f.app.locals.tenantAccess;
+    try {
+      const today = mexicoDay(),
+        date = (delta) =>
+          new Date(Date.parse(today + "T12:00:00Z") + delta * 86400000)
+            .toISOString()
+            .slice(0, 10),
+        attrs = {
+          ...(f.a.client.attributes || {}),
+          serviceBillingManaged: true,
+          serviceExpirationTime: date(3) + "T18:00:00Z",
+        };
+      await f.db.query(
+        "UPDATE tc_users SET expirationtime=NULL,attributes=$2 WHERE id=$1",
+        [uid, JSON.stringify(attrs)],
+      );
+      await access.run({ isSuperAdmin: true }, () =>
+        generateServiceReminders(access.pool),
+      );
+      await access.run({ isSuperAdmin: true }, () =>
+        generateServiceReminders(access.pool),
+      );
+      const rows = (
+        await f.db.query(
+          "SELECT id,reminder_type FROM tc_service_reminders WHERE user_id=$1",
+          [uid],
+        )
+      ).rows;
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].reminder_type, "3d");
+      assert.equal(
+        (
+          await f.call(f.b.client.id, "/api/me/reminders/ack", "POST", {
+            id: rows[0].id,
+          })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await f.call(uid, "/api/me/reminders/ack", "POST", { id: rows[0].id }))
+          .status,
+        200,
+      );
+      assert.equal(
+        (await (await f.call(uid, "/api/me/reminders")).json()).items.length,
+        0,
+      );
+      await f.db.query(
+        "INSERT INTO tc_user_push_tokens(user_id,token,platform,tenant_id) VALUES($1,$2,'android',$3)",
+        [uid, f.marker + "-service-token", f.a.id],
+      );
+      let push = 0,
+        fallback = 0;
+      const config = {
+        serviceToken: "qa-service-key",
+        pushSender: async (messages) => {
+          push += messages.length;
+          return { sent: messages.length, invalidTokens: [] };
+        },
+      };
+      const request = async (_url, init) => {
+        fallback++;
+        const body = JSON.parse(init.body);
+        await f.db.query(
+          "UPDATE tc_service_delivery SET status='sent',sent_at=NOW() WHERE id=$1",
+          [body.deliveryId],
+        );
+        return new Response(JSON.stringify({ sent: true }), { status: 200 });
+      };
+      await access.run({ isSuperAdmin: true }, () =>
+        deliverServicePending(access.pool, config, request),
+      );
+      assert(push > 0);
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT status FROM tc_service_delivery WHERE user_id=$1 AND event_type='reminder'",
+            [uid],
+          )
+        ).rows[0].status,
+        "sent",
+      );
+      await f.db.query(
+        "UPDATE tc_user_push_tokens SET invalid=true WHERE user_id=$1",
+        [uid],
+      );
+      attrs.serviceExpirationTime = date(-2) + "T18:00:00Z";
+      await f.db.query("UPDATE tc_users SET attributes=$2 WHERE id=$1", [
+        uid,
+        JSON.stringify(attrs),
+      ]);
+      const blocked = await f.call(uid, "/api/devices");
+      assert.equal(blocked.status, 403);
+      assert.equal((await blocked.json()).code, "SUSPENDED");
+      assert.equal(
+        (await (await f.call(uid, "/api/me")).json()).suspended,
+        true,
+      );
+      await access.run({ isSuperAdmin: true }, () =>
+        generateServiceReminders(access.pool, { mode: "suspend" }),
+      );
+      const suspended = (
+        await f.db.query(
+          "SELECT disabled,expirationtime,attributes FROM tc_users WHERE id=$1",
+          [uid],
+        )
+      ).rows[0];
+      assert.equal(suspended.disabled, false);
+      assert.equal(suspended.expirationtime, null);
+      assert.equal(JSON.parse(suspended.attributes).suspended, true);
+      await access.run({ isSuperAdmin: true }, () =>
+        deliverServicePending(access.pool, config, request),
+      );
+      assert(fallback > 0);
+      assert.equal(
+        (
+          await f.call(f.b.owner.id, "/api/admin/payments/" + uid, "POST", {
+            expirationTime: date(30),
+          })
+        ).status,
+        404,
+      );
+      const payment = await f.call(
+        f.a.owner.id,
+        "/api/admin/payments/" + uid,
+        "POST",
+        { expirationTime: date(30) },
+      );
+      assert.equal(payment.status, 200, await payment.clone().text());
+      const active = (
+        await f.db.query(
+          "SELECT disabled,expirationtime,attributes FROM tc_users WHERE id=$1",
+          [uid],
+        )
+      ).rows[0];
+      assert.equal(active.disabled, false);
+      assert.equal(active.expirationtime, null);
+      assert.equal(JSON.parse(active.attributes).suspended, false);
+      assert.equal(
+        mexicoDay(JSON.parse(active.attributes).serviceExpirationTime),
+        date(30),
+      );
+      assert.equal(
+        (await (await f.call(uid, "/api/me")).json()).suspended,
+        false,
+      );
+      assert.equal(
+        (
+          await f.db.query(
+            "SELECT count(*)::int AS count FROM tc_service_delivery WHERE user_id=$1 AND event_type='reactivated'",
+            [uid],
+          )
+        ).rows[0].count,
+        1,
       );
     } finally {
       await f.close();

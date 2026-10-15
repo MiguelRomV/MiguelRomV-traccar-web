@@ -1,3 +1,5 @@
+import { createTenantAccess } from "./tenant.js";
+import { deliverServicePending } from "./service-billing.js";
 import { createTenantWhatsappService } from "./tenant-whatsapp.js";
 import { createPushSender } from "./mobile-app.js";
 import http from "node:http";
@@ -77,6 +79,21 @@ runtimeConfig.notifyTransport = createNotifyTransport(process.env, fetch, {
   sendWhatsApp: runtimeConfig.tenantWhatsapp.sendWhatsApp,
   requireTenant: true,
 });
+const serviceAccess = createTenantAccess(pool);
+let serviceDeliveryBusy = false;
+runtimeConfig.serviceNotificationsUrl = process.env.SERVICE_NOTIFICATIONS_URL;
+runtimeConfig.dispatchServiceNotifications = () => {
+  if (serviceDeliveryBusy) return;
+  serviceDeliveryBusy = true;
+  void serviceAccess
+    .run({ isSuperAdmin: true }, () =>
+      deliverServicePending(serviceAccess.pool, runtimeConfig),
+    )
+    .catch(() => console.warn("Service notification queue requires review"))
+    .finally(() => {
+      serviceDeliveryBusy = false;
+    });
+};
 const app = createApp({ pool, config: runtimeConfig });
 await app.locals.commandService.warm();
 const server = http.createServer(app);

@@ -1,4 +1,14 @@
 export const auditActions = {
+  "service.suspend": {
+    label: "Servicio suspendido por vencimiento",
+    category: "finanzas",
+    severity: "aviso",
+  },
+  "service.reactivate": {
+    label: "Vencimiento actualizado y servicio reactivado",
+    category: "finanzas",
+    severity: "info",
+  },
   "geofence.create": {
     label: "Geocerca creada",
     category: "flota",
