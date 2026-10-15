@@ -76,3 +76,24 @@ test("Suspended sessions may read me/help/logout only and cannot clear billing f
     "2026-10-16T05:59:59.000Z",
   );
 });
+test("Billing excludes Super, any tenant owner, service user 15 and missing logical expiry", () => {
+  const expired = {
+    id: 23,
+    expirationTime: "2020-01-01T18:00:00Z",
+    attributes: { suspended: true },
+  };
+  for (const user of [
+    { ...expired, id: 15 },
+    { ...expired, owner_user_id: 23 },
+    { ...expired, attributes: { is_super_admin: true } },
+    { id: 23, expirationTime: null, attributes: { suspended: true } },
+  ]) {
+    const state = serviceState(user, new Date("2026-10-15T18:00:00Z"));
+    assert.equal(state.suspended, false);
+    assert.equal(state.reminderType, null);
+  }
+  assert.equal(
+    serviceState(expired, new Date("2026-10-15T18:00:00Z")).suspended,
+    true,
+  );
+});

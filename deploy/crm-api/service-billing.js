@@ -121,7 +121,7 @@ export async function serviceDryRun(pool, { now = new Date() } = {}) {
     await conn.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const users = (
       await conn.query(
-        "SELECT u.id,u.name,u.expirationtime,u.attributes,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE NOT u.disabled AND t.status='active' AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true' ORDER BY u.id",
+        "SELECT u.id,u.name,u.expirationtime,u.attributes,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE NOT u.disabled AND u.id<>15 AND NOT EXISTS(SELECT 1 FROM tc_tenants owned WHERE owned.owner_user_id=u.id) AND t.status='active' AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true' ORDER BY u.id",
       )
     ).rows;
     const reminders = [],
@@ -174,7 +174,7 @@ export async function generateServiceReminders(
     await conn.query("SELECT pg_advisory_xact_lock(74011,1)");
     const users = (
       await conn.query(
-        "SELECT u.*,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE NOT u.disabled AND t.status='active' AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true' FOR UPDATE OF u",
+        "SELECT u.*,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE NOT u.disabled AND u.id<>15 AND NOT EXISTS(SELECT 1 FROM tc_tenants owned WHERE owned.owner_user_id=u.id) AND t.status='active' AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true' FOR UPDATE OF u",
       )
     ).rows;
     let inserted = 0,
@@ -354,7 +354,10 @@ export function registerServiceBilling(
     res.set("Cache-Control", "no-store").json({
       id: req.user.id,
       name: req.user.name,
-      ...serviceState(req.user),
+      ...serviceState({
+        ...req.user,
+        owner_user_id: req.tenantContext?.tenant?.owner_user_id,
+      }),
       support: await helpSupport(pool),
     }),
   );
