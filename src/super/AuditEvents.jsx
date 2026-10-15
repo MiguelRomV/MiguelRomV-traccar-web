@@ -16,11 +16,12 @@ import {
   TextField,
   Typography,
   Collapse,
+  Drawer,
   useMediaQuery,
 } from "@mui/material";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import DataTable from "../common/components/v2/DataTable";
-import Modal from "../common/components/v2/Modal";
+
 import { api } from "../settings/v2/api";
 import useCurrentRole from "../common/auth/useCurrentRole";
 import { auditActions } from "../../deploy/crm-api/audit-actions.js";
@@ -38,12 +39,39 @@ const categories = {
 };
 const results = { exito: "Éxito", fallo: "Fallo", denegado: "Denegado" },
   severity = { info: "Info", aviso: "Aviso", critico: "Crítico" };
+const dateValue = (v) => {
+  const parsed =
+    typeof v === "string" || typeof v === "number" || v instanceof Date
+      ? new Date(v)
+      : null;
+  return parsed && Number.isFinite(parsed.getTime()) ? parsed : null;
+};
 const date = (v) =>
-  new Date(v).toLocaleString("es-MX", {
+  dateValue(v)?.toLocaleString("es-MX", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
     hour12: false,
     timeZone: "America/Mexico_City",
-    timeZoneName: "short",
-  });
+  }) || "Fecha no disponible";
+const categoryColors = {
+  acceso: "#1565C0",
+  usuarios: "#C62828",
+  flota: "#E65100",
+  comandos: "#6A1B9A",
+  finanzas: "#2E7D32",
+  integraciones: "#00796B",
+  configuracion: "#546E7A",
+  auditoria: "#37474F",
+  datos: "#546E7A",
+};
+const badgeColor = (r) =>
+  r.action?.startsWith("tenant.")
+    ? "#0A192F"
+    : categoryColors[r.category] || "#546E7A";
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Mexico_City",
@@ -262,14 +290,29 @@ export default function AuditEvents() {
     </TextField>
   );
   return (
-    <Stack spacing={2}>
+    <Stack
+      spacing={2}
+      sx={{
+        "& .MuiTableCell-root": { py: 1, px: 1.25 },
+        "& .MuiInputBase-root": { fontSize: 13 },
+      }}
+    >
+      <Box>
+        <Typography variant="h5">
+          Auditoría del Sistema{isSuperAdmin ? " (Súper Admin)" : ""}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Registro inmutable (append-only) de seguridad, accesos, finanzas y
+          flotas. Verificación de integridad SHA-256 activa.
+        </Typography>
+      </Box>
       {error && <Alert severity="error">{error}</Alert>}
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: {
             xs: "repeat(2,minmax(0,1fr))",
-            md: "repeat(5,minmax(0,1fr))",
+            md: "repeat(4,minmax(0,1fr))",
           },
           gap: 1,
         }}
@@ -279,11 +322,6 @@ export default function AuditEvents() {
           ["fleet", "Cambios de flota hoy", () => preset(1, "flota")],
           ["critical", "Críticos", () => change("severity", "critico")],
           ["failed", "Fallidos", () => change("result", "fallo")],
-          [
-            "suspensions",
-            "Suspensiones",
-            () => change("action", "tenant.suspend"),
-          ],
         ].map(([key, label, click]) => (
           <Button
             key={key}
@@ -292,7 +330,8 @@ export default function AuditEvents() {
             sx={{
               display: "block",
               textAlign: "left",
-              p: 2,
+              p: 1.5,
+              bgcolor: "#F5F8FC",
               color: "text.primary",
               borderColor: "divider",
             }}
@@ -307,7 +346,7 @@ export default function AuditEvents() {
             <Typography
               component="span"
               sx={{ display: "block", mt: 0.5 }}
-              variant="h6"
+              variant="h4"
             >
               {data.kpis[key] ?? 0}
             </Typography>
@@ -332,8 +371,8 @@ export default function AuditEvents() {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" },
-            gap: 2,
+            gridTemplateColumns: { xs: "1fr", md: "repeat(5,minmax(0,1fr))" },
+            gap: 1.5,
           }}
         >
           {isSuperAdmin &&
@@ -437,12 +476,19 @@ export default function AuditEvents() {
           {
             key: "occurred_at",
             label: "Fecha / hora",
-            render: (r) => date(r.occurred_at),
+            sortable: true,
+            render: (r) => date(r.occurred_at || r.created_at),
           },
           {
             key: "action",
             label: "Acción",
-            render: (r) => <Chip size="small" label={r.action_label} />,
+            render: (r) => (
+              <Chip
+                size="small"
+                label={r.action_label || r.action}
+                sx={{ bgcolor: badgeColor(r), color: "white" }}
+              />
+            ),
           },
           {
             key: "entity",
@@ -453,6 +499,9 @@ export default function AuditEvents() {
                   {r.entity_label ||
                     `${r.entity_type || "—"} #${r.entity_id || "—"}`}
                 </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  ID: {r.entity_id || "—"}
+                </Typography>
                 {r.source_tenant_id !== r.target_tenant_id && (
                   <Typography variant="caption">
                     {r.source_name || "Sin empresa"} →{" "}
@@ -461,6 +510,14 @@ export default function AuditEvents() {
                 )}
               </>
             ),
+          },
+          {
+            key: "movement",
+            label: "Movimiento",
+            render: (r) =>
+              r.source_tenant_id !== r.target_tenant_id
+                ? `${r.source_name || "Sin empresa"} → ${r.target_name || "Sin empresa"}`
+                : "—",
           },
           { key: "tenant_name", label: "Empresa" },
           {
@@ -480,7 +537,13 @@ export default function AuditEvents() {
               <Chip
                 size="small"
                 label={results[r.result]}
-                color={r.result === "exito" ? "success" : "error"}
+                color={
+                  r.result === "exito"
+                    ? "success"
+                    : r.result === "denegado"
+                      ? "warning"
+                      : "error"
+                }
               />
             ),
           },
@@ -515,13 +578,37 @@ export default function AuditEvents() {
           },
         ]}
       />
-      <Modal
+      <Drawer
         open={Boolean(e)}
         onClose={() => setDetail(null)}
-        title="Detalle de auditoría"
-        size="lg"
-        actions={<Button onClick={() => setDetail(null)}>Cerrar</Button>}
+        anchor={mobile ? "bottom" : "right"}
+        slotProps={{
+          paper: {
+            sx: {
+              width: mobile ? "100%" : 460,
+              maxWidth: "100%",
+              maxHeight: mobile ? "90dvh" : "100dvh",
+              p: 2,
+              boxSizing: "border-box",
+            },
+          },
+        }}
       >
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{
+            position: "sticky",
+            top: 0,
+            bgcolor: "background.paper",
+            zIndex: 1,
+            pb: 2,
+          }}
+        >
+          <Typography variant="h6">Inspección de Evento</Typography>
+          <Button onClick={() => setDetail(null)}>Cerrar</Button>
+        </Stack>
         {e && (
           <Stack spacing={2}>
             <Stack direction="row" gap={1} sx={{ flexWrap: "wrap" }}>
@@ -538,9 +625,12 @@ export default function AuditEvents() {
                 Copiar ID
               </Button>
             </Stack>
+            <Typography variant="subtitle2">Contexto Técnico</Typography>
             <Typography>
-              UTC: {new Date(e.occurred_at).toISOString()} · Local:{" "}
-              {date(e.occurred_at)}
+              UTC:{" "}
+              {dateValue(e.occurred_at || e.created_at)?.toISOString() ||
+                "Fecha no disponible"}{" "}
+              · Local: {date(e.occurred_at)}
             </Typography>
             <Typography>
               {e.actor_name} · {e.actor_role} · {e.actor_type}
@@ -552,11 +642,15 @@ export default function AuditEvents() {
               Navegador: {e.user_agent || "—"}
             </Typography>
             <Alert severity={e.integrity_ok ? "success" : "error"}>
-              Integridad: {e.integrity_ok ? "hash OK" : "hash no válido"}
+              Integrity Check · Firma Hash:{" "}
+              {e.integrity_ok ? "Validada" : "No validada"}
             </Alert>
             <Typography>
               Motivo: {e.reason || "—"} · Resultado: {results[e.result]} ·
               Error: {e.error_message || "—"}
+            </Typography>
+            <Typography variant="subtitle2">
+              Valores Modificados (Antes → Después)
             </Typography>
             <Box sx={{ overflowX: "auto" }}>
               <Table size="small">
@@ -616,7 +710,7 @@ export default function AuditEvents() {
             ))}
           </Stack>
         )}
-      </Modal>
+      </Drawer>
     </Stack>
   );
 }

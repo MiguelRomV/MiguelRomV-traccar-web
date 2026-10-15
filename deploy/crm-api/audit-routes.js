@@ -9,7 +9,8 @@ const mask = (v) =>
         .replace(/([\w.+-])[\w.+-]*(@[^\s]+)/g, "$1***$2")
         .replace(/\+\d{8,15}/g, (m) => "***" + m.slice(-4))
     : v;
-function privateValue(value, key = "") {
+export function privateValue(value, key = "") {
+  if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return value.map((v) => privateValue(v, key));
   if (value && typeof value === "object")
     return Object.fromEntries(

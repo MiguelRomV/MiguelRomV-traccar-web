@@ -30,17 +30,19 @@ export default function SettingsPage({ section }) {
   return (
     <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
       <ManagementPanel>
-        <ManagementHeader
-          title={
-            {
-              users: "Usuarios Globales",
-              audit: "Auditoría",
-              company: "Mi Empresa",
-              billing: "Cobros",
-            }[section]
-          }
-          subtitle="Administra la información de tu organización."
-        />
+        {section !== "audit" && (
+          <ManagementHeader
+            title={
+              {
+                users: "Usuarios Globales",
+                audit: "Auditoría",
+                company: "Mi Empresa",
+                billing: "Cobros",
+              }[section]
+            }
+            subtitle="Administra la información de tu organización."
+          />
+        )}
         {error && <Alert severity="error">{error}</Alert>}
         {section === "users" ? (
           <ConsolidatedUsers tenants={tenants} />
