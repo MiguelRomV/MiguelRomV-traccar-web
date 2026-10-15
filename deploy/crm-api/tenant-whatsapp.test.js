@@ -74,6 +74,8 @@ function fixture() {
   };
   const pool = {
     query: async (sql, values) => {
+      if (sql.startsWith("SELECT NOT EXISTS"))
+        return { rows: [{ allowed: true }] };
       if (sql.startsWith("SELECT id,status"))
         return {
           rows: tenants.has(values[0]) ? [{ ...tenants.get(values[0]) }] : [],

@@ -108,6 +108,8 @@ export function registerMobileAppRoutes(app, { pool, authenticate, config }) {
                 SELECT 1 FROM tc_user_notification un JOIN tc_notifications n ON n.id=un.notificationid
                 WHERE un.userid=ud.userid AND n.type=$2 AND n.calendarid IS NULL
                 AND 'firebase'=ANY(string_to_array(n.notificators,','))
+                AND (n.attributes::jsonb->>'managedBy' IS DISTINCT FROM 'vigilateh-system-v2' OR n.attributes::jsonb->>'ownerUserId'=ud.userid::text)
+                AND (n.type NOT IN ('ignitionOn','ignitionOff','deviceOnline','deviceOffline','geofenceEnter','geofenceExit','alarm','commandResult') OR n.attributes::jsonb->>'managedBy' IN ('vigilateh-system-v2','vigilateh-geofence-v1') OR NOT EXISTS(SELECT 1 FROM tc_notifications cfg WHERE cfg.attributes::jsonb->>'managedBy'='vigilateh-system-v2' AND cfg.attributes::jsonb->>'ownerUserId'=ud.userid::text AND COALESCE(cfg.attributes::jsonb->'configuredDeviceIds','[]'::jsonb) @> to_jsonb(ARRAY[$1::int])))
                 AND (n.type NOT IN ('geofenceEnter','geofenceExit') OR ((n.attributes::jsonb->>'geofenceIds' IS NULL OR $4=ANY(string_to_array(n.attributes::jsonb->>'geofenceIds',',')))
                   AND (n.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' OR NOT EXISTS(SELECT 1 FROM tc_notifications cfg WHERE cfg.attributes::jsonb->>'managedBy'='vigilateh-geofence-v1' AND cfg.attributes::jsonb->>'geofenceId'=$4))))
                 AND (n.always OR EXISTS (SELECT 1 FROM tc_device_notification dn WHERE dn.notificationid=n.id AND dn.deviceid=$1)

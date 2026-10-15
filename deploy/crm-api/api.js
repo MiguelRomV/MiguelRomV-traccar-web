@@ -1,3 +1,4 @@
+import { registerNotificationPreferences } from "./notification-preferences.js";
 import { nativeDeviceRequest } from "./device-scope.js";
 import { createTenantAccess } from "./tenant.js";
 import { registerGeoroutes } from "./georoutes.js";
@@ -108,9 +109,12 @@ export function createApp({ pool, config, request = fetch }) {
   if (bff) app.use(bff.middleware);
   app.set("trust proxy", config.trustProxy || false);
   const parseJson = express.json({ limit: "32kb" });
+  const parseNotificationJson = express.json({ limit: "256kb" });
   app.use((req, res, next) => {
+    if (req.path === "/api/notification-preferences")
+      return parseNotificationJson(req, res, next);
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|georoutes|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -125,7 +129,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|video|geofences|georoutes|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -310,6 +314,14 @@ export function createApp({ pool, config, request = fetch }) {
       authenticate,
       snapshot: config.globalMapSnapshot,
       traccar,
+    });
+    registerNotificationPreferences(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
+      rate,
     });
     registerGeofenceNotify(app, {
       pool,

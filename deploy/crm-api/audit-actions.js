@@ -1,4 +1,9 @@
 export const auditActions = {
+  "notification.configure": {
+    label: "Preferencias de notificación guardadas",
+    category: "configuracion",
+    severity: "info",
+  },
   "georoute.create": {
     label: "Georuta creada",
     category: "flota",

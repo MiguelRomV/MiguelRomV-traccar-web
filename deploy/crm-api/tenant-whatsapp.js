@@ -1,3 +1,4 @@
+import { systemNotificationAllowed } from "./notification-preferences.js";
 import { Buffer } from "node:buffer";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { normalizePhone } from "./billing-reminders.js";
@@ -374,6 +375,22 @@ export function registerTenantWhatsappRoutes(
       )
         throw failure(403, "geofence_notification_not_enabled");
     }
+    const rawType =
+      req.body.rawType ||
+      { engineCutSent: "commandResult", engineCutRestored: "commandResult" }[
+        req.body.type
+      ] ||
+      req.body.type;
+    if (
+      !(await systemNotificationAllowed(
+        pool,
+        userId,
+        deviceId,
+        rawType,
+        req.body.geofenceId,
+      ))
+    )
+      throw failure(403, "system_notification_not_enabled");
     const attrs = user.attributes || {};
     if (
       attrs.tenant_suspended === true ||

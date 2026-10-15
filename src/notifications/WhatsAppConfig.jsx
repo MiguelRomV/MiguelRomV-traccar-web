@@ -1,11 +1,4 @@
-/**
- * IMPORTANTE: Esta página solo guarda preferencias en user.attributes.
- * El envío real de WhatsApp depende de:
- *   1. Notificador "web" activo en traccar.xml del servidor (ya configurado).
- *   2. notificator.web.url apuntando a n8n (pendiente).
- *   3. n8n llamando a Evolution API para enviar el mensaje (pendiente).
- * Sin esos tres pasos, los mensajes NO se envían.
- */
+// Preferences are stored per user; web/WhatsApp/push delivery is server-owned.
 import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -37,8 +30,18 @@ const eventTypes = [
   "deviceOnline",
   "deviceOffline",
   "deviceUnknown",
+  "geofenceEnter",
+  "geofenceExit",
+  "alarm",
+  "commandResult",
 ];
 
+const extraEventLabels = {
+  geofenceEnter: "Entrada a geocerca",
+  geofenceExit: "Salida de geocerca",
+  alarm: "Alarma del dispositivo",
+  commandResult: "Resultado de comando",
+};
 const timerDuration = 4 * 60 * 60 * 1000;
 
 const parseNumberArray = (value) => {
@@ -467,8 +470,24 @@ const WhatsAppConfig = () => {
                   ))}
                 </FormGroup>
               </Box>
+              {!enabled && (
+                <Alert severity="warning">
+                  WhatsApp está desactivado. Activa el interruptor y guarda para
+                  recibir avisos; las preferencias guardadas no activan el envío
+                  por sí solas.
+                </Alert>
+              )}
               {enabled && (
                 <>
+                  <Button
+                    disabled={saving}
+                    onClick={() => setEvents([...eventTypes])}
+                  >
+                    Seleccionar todas las alertas de WhatsApp
+                  </Button>
+                  <Button disabled={saving} onClick={() => setEvents([])}>
+                    Ninguna alerta de WhatsApp
+                  </Button>
                   <FormGroup>
                     {eventTypes.map((type) => (
                       <FormControlLabel
@@ -479,9 +498,12 @@ const WhatsAppConfig = () => {
                             onChange={() => toggleEvent(type)}
                           />
                         }
-                        label={t(
-                          `whatsappEvent${type.charAt(0).toUpperCase()}${type.slice(1)}`,
-                        )}
+                        label={
+                          extraEventLabels[type] ||
+                          t(
+                            `whatsappEvent${type.charAt(0).toUpperCase()}${type.slice(1)}`,
+                          )
+                        }
                       />
                     ))}
                   </FormGroup>

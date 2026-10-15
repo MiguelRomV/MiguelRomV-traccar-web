@@ -7,7 +7,7 @@ COPY server.js api.js bff.js mirror.js whatsapp.js command-service.js accounts.j
 COPY tenant.js tenant-routes.js tenant-native.js tenant-whatsapp.js ./
 COPY device-management.js device-editor.js ./
 COPY map-tenancy.js device-scope.js ./
-COPY geofence-notify.js ./
+COPY geofence-notify.js notification-preferences.js ./
 COPY georoutes.js georoute-geometry.js georoute-state.js georoute-job.js ./
 COPY super-management.js master-admin.js ./
 COPY audit-actions.js audit-writer.js audit-routes.js audit-verify.js audit-message.js audit-http.js ./

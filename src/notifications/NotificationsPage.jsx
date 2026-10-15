@@ -7,6 +7,7 @@ import {
   Button,
   CircularProgress,
   Paper,
+  Stack,
   Tab,
   Tabs,
 } from "@mui/material";
@@ -17,25 +18,6 @@ import ConfigPanel from "./components/ConfigPanel";
 import WhatsAppSettings from "./components/WhatsAppSettings";
 import EventHistory from "./components/EventHistory";
 
-const ids = (value) => {
-  try {
-    return (Array.isArray(value) ? value : JSON.parse(value || "[]"))
-      .map(Number)
-      .filter(Number.isFinite);
-  } catch {
-    return [];
-  }
-};
-const matrix = (notifications) => {
-  const result = {};
-  for (const n of notifications)
-    if (n.attributes?.vigilateh === "true")
-      for (const d of ids(n.attributes.deviceIds)) {
-        result[d] ||= {};
-        result[d][n.type] = true;
-      }
-  return result;
-};
 export default function NotificationsPage() {
   const devices = useSelector((s) => s.devices.items),
     groups = useSelector((s) => s.groups.items),
@@ -54,8 +36,9 @@ export default function NotificationsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const n = await (await fetchOrThrow("/api/notifications")).json();
-      const m = matrix(n);
+      const { matrix: m } = await (
+        await fetchOrThrow("/api/notification-preferences")
+      ).json();
       setValues(m);
       setSaved(m);
     } catch {
@@ -96,75 +79,33 @@ export default function NotificationsPage() {
     setSaving(true);
     setFeedback(undefined);
     try {
-      let all = await (await fetchOrThrow("/api/notifications")).json();
-      for (const type of eventTypes) {
-        const touched = targets.filter(
-          (d) => Boolean(values[d]?.[type]) !== Boolean(saved[d]?.[type]),
-        );
-        if (!touched.length) continue;
-        let n = all
-          .filter((v) => v.type === type && v.attributes?.vigilateh === "true")
-          .sort((a, b) => a.id - b.id)[0];
-        if (n)
-          n = await (await fetchOrThrow("/api/notifications/" + n.id)).json();
-        const next = new Set(ids(n?.attributes?.deviceIds));
-        for (const d of touched) {
-          if (values[d]?.[type]) next.add(d);
-          else next.delete(d);
-        }
-        if (!n && !next.size) continue;
-        if (!n) {
-          n = await (
-            await fetchOrThrow("/api/notifications", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                type,
-                always: false,
-                notificators: "web",
-                attributes: { vigilateh: "true", deviceIds: [...next] },
-              }),
-            })
-          ).json();
-          all = [...all, n];
-        } else
-          await fetchOrThrow("/api/notifications/" + n.id, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              ...n,
-              attributes: { ...n.attributes, deviceIds: [...next] },
-            }),
-          });
-        for (const d of touched)
-          try {
-            await fetchOrThrow("/api/permissions", {
-              method: values[d]?.[type] ? "POST" : "DELETE",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ deviceId: d, notificationId: n.id }),
-            });
-          } catch (e) {
-            if (![400, 404, 409].includes(e.status)) throw e;
-          }
-      }
-      const verified = matrix(
-        await (await fetchOrThrow("/api/notifications")).json(),
-      );
+      const response = await fetchOrThrow("/api/notification-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          devices: targets.map((deviceId) => ({
+            deviceId,
+            events: eventTypes.filter((t) => values[deviceId]?.[t]),
+          })),
+        }),
+      });
+      const { matrix: verified } = await response.json();
       for (const d of targets)
         for (const type of eventTypes)
           if (Boolean(verified[d]?.[type]) !== Boolean(values[d]?.[type]))
-            throw new Error("Verification failed");
+            throw new Error(
+              "La verificación de los cambios no coincide. Actualiza antes de reintentar.",
+            );
       setSaved(verified);
       setValues(verified);
       setFeedback({
         severity: "success",
         message: "Configuración guardada y verificada",
       });
-    } catch {
+    } catch (e) {
       setFeedback({
         severity: "error",
-        message:
-          "No se pudo guardar. Revisa la configuración antes de reintentar.",
+        message: `No se pudo guardar: ${e.message}`,
       });
     } finally {
       setSaving(false);
@@ -243,6 +184,41 @@ export default function NotificationsPage() {
               </Tabs>
               {tab === 0 && (
                 <>
+                  <Alert severity="info" sx={{ m: 2 }}>
+                    Las alertas del sistema se entregan por web y push. WhatsApp
+                    se activa y configura por separado en su pestaña; respeta su
+                    vigencia y selección de vehículos.
+                  </Alert>
+                  <Stack direction="row" gap={1} sx={{ m: 2 }}>
+                    <Button
+                      disabled={user.readonly || saving}
+                      onClick={() =>
+                        setValues((current) => {
+                          const next = { ...current };
+                          for (const d of multiple ? selected : [active])
+                            next[d] = Object.fromEntries(
+                              eventTypes.map((t) => [t, true]),
+                            );
+                          return next;
+                        })
+                      }
+                    >
+                      Seleccionar todas
+                    </Button>
+                    <Button
+                      disabled={user.readonly || saving}
+                      onClick={() =>
+                        setValues((current) => {
+                          const next = { ...current };
+                          for (const d of multiple ? selected : [active])
+                            next[d] = {};
+                          return next;
+                        })
+                      }
+                    >
+                      Ninguna
+                    </Button>
+                  </Stack>
                   <SystemAlerts
                     value={values[active]}
                     onChange={toggle}

@@ -1,3 +1,4 @@
+import { systemNotificationAllowed } from "./notification-preferences.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomInt, randomUUID, createHash } from "node:crypto";
@@ -641,6 +642,22 @@ async function fixture() {
         ],
       );
       return Response.json({ ...body, id: nid }, { status: 201 });
+    }
+    if (/^\/api\/notifications\/\d+$/.test(path) && method === "PUT") {
+      assert(service);
+      const nid = Number(path.split("/").pop());
+      await db.query(
+        'UPDATE tc_notifications SET type=$2,"always"=$3,notificators=$4,description=$5,attributes=$6 WHERE id=$1',
+        [
+          nid,
+          body.type,
+          body.always,
+          body.notificators,
+          body.description || "",
+          JSON.stringify(body.attributes),
+        ],
+      );
+      return Response.json({ ...body, id: nid });
     }
     if (/^\/api\/notifications\/\d+$/.test(path) && method === "DELETE") {
       const nid = Number(path.split("/").pop());
@@ -2711,6 +2728,104 @@ test(
           await f.db.query(
             "SELECT id FROM tc_audit_events WHERE action='device.edit' AND entity_id=$1",
             [String(f.a.device.id)],
+          )
+        ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Notification preferences: all eight events, exact native permissions, tenant scope and compensation",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    const all = [
+        "ignitionOn",
+        "ignitionOff",
+        "deviceOnline",
+        "deviceOffline",
+        "geofenceEnter",
+        "geofenceExit",
+        "alarm",
+        "commandResult",
+      ],
+      path = "/api/notification-preferences";
+    try {
+      const old = await f.call(f.a.owner.id, "/api/permissions", "POST", {
+        deviceId: f.a.device.id,
+        notificationId: 999,
+      });
+      assert.equal(old.status, 403);
+      assert.equal((await old.json()).error, "unsupported_permission_scope");
+      const result = await f.call(f.a.owner.id, path, "POST", {
+        devices: [{ deviceId: f.a.device.id, events: all }],
+      });
+      assert.equal(result.status, 200, await result.clone().text());
+      const m = (await result.json()).matrix;
+      for (const type of all) assert.equal(m[f.a.device.id][type], true);
+      const links = (
+        await f.db.query(
+          "SELECT n.type,n.notificators FROM tc_notifications n JOIN tc_user_notification un ON un.notificationid=n.id JOIN tc_device_notification dn ON dn.notificationid=n.id WHERE n.attributes::jsonb->>'managedBy'='vigilateh-system-v2' AND un.userid=$1 AND dn.deviceid=$2",
+          [f.a.owner.id, f.a.device.id],
+        )
+      ).rows;
+      assert.equal(links.length, 8);
+      assert(links.every((n) => n.notificators === "web,firebase"));
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path, "POST", {
+            devices: [{ deviceId: f.b.device.id, events: all }],
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path, "POST", {
+            devices: [{ deviceId: f.a.device.id, events: ["invalid"] }],
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        await systemNotificationAllowed(
+          f.db,
+          f.a.owner.id,
+          f.a.device.id,
+          "ignitionOn",
+        ),
+        true,
+      );
+      const off = await f.call(f.a.owner.id, path, "POST", {
+        devices: [{ deviceId: f.a.device.id, events: [] }],
+      });
+      assert.equal(off.status, 200);
+      assert.equal(
+        await systemNotificationAllowed(
+          f.db,
+          f.a.owner.id,
+          f.a.device.id,
+          "ignitionOn",
+        ),
+        false,
+      );
+      const offMatrix = (await off.json()).matrix;
+      assert(all.every((t) => offMatrix[f.a.device.id][t] === false));
+      f.control.failNextDevicePermission = true;
+      const failed = await f.call(f.a.owner.id, path, "POST", {
+        devices: [{ deviceId: f.a.device.id, events: all }],
+      });
+      assert.equal(failed.status, 502);
+      const restored = await (await f.call(f.a.owner.id, path)).json();
+      assert(all.every((t) => restored.matrix[f.a.device.id][t] === false));
+      assert(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE action='notification.configure' AND entity_id=$1",
+            [String(f.a.owner.id)],
           )
         ).rowCount > 0,
       );
