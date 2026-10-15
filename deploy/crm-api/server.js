@@ -81,6 +81,7 @@ runtimeConfig.notifyTransport = createNotifyTransport(process.env, fetch, {
 });
 const serviceAccess = createTenantAccess(pool);
 let serviceDeliveryBusy = false;
+runtimeConfig.tomTomKey = process.env.TOMTOM_API_KEY;
 runtimeConfig.serviceNotificationsUrl = process.env.SERVICE_NOTIFICATIONS_URL;
 runtimeConfig.dispatchServiceNotifications = () => {
   if (serviceDeliveryBusy) return;

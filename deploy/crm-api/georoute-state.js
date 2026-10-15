@@ -1,3 +1,4 @@
+import { insideGeofence } from "./georoute-geofences.js";
 import {
   metres,
   nearestOnRoute,
@@ -60,6 +61,7 @@ export function advanceRoute(route, previous, position, now = new Date()) {
     const point = {
         lat: Number(position.latitude),
         lng: Number(position.longitude),
+        altitude: Number(position.altitude || 0),
       },
       origin = { lat: Number(route.origin_lat), lng: Number(route.origin_lng) },
       destination = {
@@ -71,18 +73,34 @@ export function advanceRoute(route, previous, position, now = new Date()) {
         route.deviation_radius_m,
         Math.max(30, metres(origin, destination) / 3),
       );
-    if (!state.startedAt && metres(point, origin) <= endpointRadius) {
+    const originInside = route.origin_geofence_id
+      ? insideGeofence(route.originGeofence, point)
+      : metres(point, origin) <= endpointRadius;
+    const destinationInside = route.dest_geofence_id
+      ? insideGeofence(route.destinationGeofence, point)
+      : metres(point, destination) <= endpointRadius;
+    const enteredOrigin = originInside && state.originInside !== true,
+      enteredDestination =
+        destinationInside && state.destinationInside !== true;
+    state.originInside = originInside;
+    state.destinationInside = destinationInside;
+    if (
+      !state.startedAt &&
+      (route.origin_geofence_id ? enteredOrigin : originInside)
+    ) {
       state.startedAt = new Date(fix).toISOString();
       state.status = "on_route";
       event("started");
     }
     if (state.startedAt) {
       if (
-        metres(point, origin) >
-        Math.min(
-          endpointRadius * 1.5,
-          metres(origin, destination) / 2 || endpointRadius * 1.5,
-        )
+        route.origin_geofence_id
+          ? !originInside
+          : metres(point, origin) >
+            Math.min(
+              endpointRadius * 1.5,
+              metres(origin, destination) / 2 || endpointRadius * 1.5,
+            )
       )
         state.hasDeparted = true;
       const nearest = nearestOnRoute(point, route.route_geometry.coordinates),
@@ -118,7 +136,11 @@ export function advanceRoute(route, previous, position, now = new Date()) {
               [state.lastPoint.lng, state.lastPoint.lat],
               [point.lng, point.lat],
             ]).distance <= cp.radius;
-          if (metres(point, cp) <= cp.radius || crossed) {
+          if (
+            cp.geofenceId
+              ? insideGeofence(cp.geofenceShape, point)
+              : metres(point, cp) <= cp.radius || crossed
+          ) {
             state.hits.push(index);
             event("checkpoint_hit", { checkpoint: index + 1, label: cp.label });
           } else if (
@@ -135,7 +157,10 @@ export function advanceRoute(route, previous, position, now = new Date()) {
           }
         });
       }
-      if (state.hasDeparted && metres(point, destination) <= endpointRadius) {
+      if (
+        state.hasDeparted &&
+        (route.dest_geofence_id ? enteredDestination : destinationInside)
+      ) {
         route.checkpoints.forEach((cp, index) => {
           if (!state.hits.includes(index) && !state.missed.includes(index)) {
             state.missed.push(index);

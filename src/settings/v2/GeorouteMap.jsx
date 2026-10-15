@@ -14,6 +14,8 @@ function Contents({
   adding,
   onChange,
   onEndpoint,
+  picking,
+  onPick,
 }) {
   const latestRef = useRef({
     waypoints,
@@ -22,6 +24,8 @@ function Contents({
     destination,
     onEndpoint,
     adding,
+    picking,
+    onPick,
   });
   latestRef.current = {
     waypoints,
@@ -30,6 +34,8 @@ function Contents({
     destination,
     onEndpoint,
     adding,
+    picking,
+    onPick,
   };
   const boundsRef = useRef("");
   useMapLayer({
@@ -175,8 +181,12 @@ function Contents({
   }, [origin, destination, waypoints, checkpoints, onChange, onEndpoint]);
   useEffect(() => {
     const click = (e) => {
-      if (!latestRef.current.adding) return;
+      if (!latestRef.current.adding && !latestRef.current.picking) return;
       const [lng, lat] = fromMapCoordinates(e.lngLat.lng, e.lngLat.lat);
+      if (latestRef.current.picking) {
+        latestRef.current.onPick?.({ lat, lng, label: "Ubicación en el mapa" });
+        return;
+      }
       void latestRef.current.onChange?.([
         ...latestRef.current.waypoints,
         { lat, lng, label: "Punto de paso" },

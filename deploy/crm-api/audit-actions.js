@@ -1,4 +1,9 @@
 export const auditActions = {
+  "georoute.copy": {
+    label: "Copiar georuta",
+    category: "flota",
+    severity: "info",
+  },
   "help.category.create": {
     label: "Crear categoría de ayuda",
     category: "configuracion",

@@ -3608,3 +3608,149 @@ test(
     }
   },
 );
+
+test(
+  "Georoute final: scoped geofences, inactive copies without vehicles, forbidden cross-tenant Admin and RLS",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      const gid = (
+        await f.db.query(
+          "INSERT INTO tc_geofences(name,area,attributes) VALUES($1,'CIRCLE (18.4 -97.4, 500)',$2) RETURNING id",
+          [f.marker, JSON.stringify({ tenant_id: f.a.id })],
+        )
+      ).rows[0].id;
+      f.created.geofences.add(gid);
+      await f.db.query(
+        "INSERT INTO tc_user_geofence(userid,geofenceid) VALUES($1,$2)",
+        [f.a.owner.id, gid],
+      );
+      const opts = await f.call(f.a.owner.id, "/api/georoutes/geofences");
+      assert.equal(opts.status, 200, await opts.clone().text());
+      assert((await opts.json()).items.some((g) => g.id === gid));
+      const foreign = await f.call(
+        f.b.owner.id,
+        "/api/georoutes/geofences?tenantId=" + f.a.id,
+      );
+      assert.equal(foreign.status, 200);
+      assert(!(await foreign.json()).items.some((g) => g.id === gid));
+      const response = await f.call(f.a.owner.id, "/api/georoutes", "POST", {
+        name: f.marker,
+        origin: { geofenceId: gid, lat: 0, lng: 0 },
+        destination: { lat: 18.4, lng: -97.3, label: "Destino QA" },
+        waypoints: [{ lat: 0, lng: 0, geofenceId: gid }],
+        schedule: null,
+        deviceIds: [],
+        expectedDurationMin: 30,
+      });
+      assert.equal(response.status, 201, await response.clone().text());
+      const source = await response.json();
+      assert.equal(source.origin_geofence_id, gid);
+      assert.equal(Number(source.origin_lat), 18.4);
+      assert(source.checkpoints.some((p) => p.geofenceId === gid));
+      assert.equal(
+        (
+          await f.call(
+            f.a.owner.id,
+            "/api/georoutes/" + source.id + "/copy",
+            "POST",
+            { tenantId: f.b.id },
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(
+            f.a.owner.id,
+            "/api/georoutes/" + source.id + "/copy",
+            "POST",
+            { tenantId: f.a.id, clientId: f.b.client.id },
+          )
+        ).status,
+        403,
+      );
+      await f.db.query(
+        "UPDATE tc_tenant_members SET role='MANAGER' WHERE user_id=$1",
+        [f.a.client.id],
+      );
+      assert.equal(
+        (
+          await f.call(
+            f.a.client.id,
+            "/api/georoutes/" + source.id + "/copy",
+            "POST",
+            { tenantId: f.a.id },
+          )
+        ).status,
+        403,
+      );
+      const own = await f.call(
+        f.a.owner.id,
+        "/api/georoutes/" + source.id + "/copy",
+        "POST",
+        { tenantId: f.a.id, clientId: f.a.client.id, name: "Copia QA" },
+      );
+      assert.equal(own.status, 201, await own.clone().text());
+      const ownRow = (await own.json()).route;
+      assert.equal(ownRow.active, false);
+      assert.equal(ownRow.client_user_id, f.a.client.id);
+      const crossed = await f.call(
+        f.superTenant.owner.id,
+        "/api/georoutes/" + source.id + "/copy",
+        "POST",
+        { tenantId: f.b.id, clientId: f.b.client.id },
+      );
+      assert.equal(crossed.status, 201, await crossed.clone().text());
+      const cross = await crossed.json();
+      assert.equal(cross.route.active, false);
+      assert.equal(cross.route.origin_geofence_id, null);
+      assert.equal(Number(cross.route.origin_lat), 18.4);
+      assert(cross.warnings.length > 0);
+      assert(!cross.route.waypoints.some((p) => p.geofenceId));
+      for (const rid of [ownRow.id, cross.route.id]) {
+        assert.equal(
+          (
+            await f.db.query(
+              "SELECT 1 FROM tc_georoute_devices WHERE route_id=$1",
+              [rid],
+            )
+          ).rowCount,
+          0,
+        );
+        assert.equal(
+          (
+            await f.db.query(
+              "SELECT 1 FROM tc_georoute_events WHERE route_id=$1",
+              [rid],
+            )
+          ).rowCount,
+          0,
+        );
+      }
+      const access = f.app.locals.tenantAccess,
+        ctx = await access.resolve(f.a.owner);
+      assert.equal(
+        (
+          await access.run(ctx, () =>
+            access.pool.query("SELECT id FROM tc_georoutes WHERE id=$1", [
+              cross.route.id,
+            ]),
+          )
+        ).rowCount,
+        0,
+      );
+      assert(
+        (
+          await f.db.query(
+            "SELECT 1 FROM tc_audit_events WHERE action='georoute.copy' AND entity_id=$1",
+            [String(cross.route.id)],
+          )
+        ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);

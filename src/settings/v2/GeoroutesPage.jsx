@@ -69,11 +69,13 @@ const draft = (r, ids) => ({
     lat: Number(r.origin_lat),
     lng: Number(r.origin_lng),
     label: r.origin_label || "",
+    geofenceId: r.origin_geofence_id,
   },
   destination: {
     lat: Number(r.destination_lat),
     lng: Number(r.destination_lng),
     label: r.destination_label || "",
+    geofenceId: r.dest_geofence_id,
   },
   waypoints: r.waypoints,
   expectedDurationMin: r.expected_duration_min,
@@ -111,6 +113,66 @@ export default function GeoroutesPage() {
     [tenantFilter, setTenantFilter] = useState(""),
     [routeTab, setRouteTab] = useState(0),
     [detailTab, setDetailTab] = useState(0);
+  const [geofences, setGeofences] = useState([]),
+    [picking, setPicking] = useState(null),
+    [newWaypoint, setNewWaypoint] = useState({ lat: "", lng: "", label: "" }),
+    [copy, setCopy] = useState(null),
+    [copyOptions, setCopyOptions] = useState({ tenants: [], clients: [] }),
+    [copyWarnings, setCopyWarnings] = useState([]);
+  useEffect(() => {
+    if (!editor || !form.tenantId) return;
+    let active = true;
+    api("/api/georoutes/geofences?tenantId=" + form.tenantId)
+      .then((v) => {
+        if (active) setGeofences(v.items);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [editor, form.tenantId]);
+  const chooseOnMap = (point) => {
+    if (picking === "waypoint") setNewWaypoint(point);
+    else setForm((current) => ({ ...current, [picking]: point }));
+    setPicking(null);
+  };
+  const openCopy = async (route) => {
+    try {
+      const opts = await api("/api/georoutes/copy-options");
+      setCopyOptions(opts);
+      setCopy({
+        sourceId: route.id,
+        tenantId: route.tenant_id,
+        clientId: "",
+        name: route.name + " (copia)",
+      });
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const saveCopy = async () => {
+    setBusy(true);
+    try {
+      const result = await api("/api/georoutes/" + copy.sourceId + "/copy", {
+        tenantId: Number(copy.tenantId),
+        clientId: copy.clientId ? Number(copy.clientId) : null,
+        name: copy.name,
+      });
+      setCopy(null);
+      setCopyWarnings(result.warnings);
+      setShowInactive(true);
+      await refresh();
+      await show(result.route.id);
+      toast("Copia creada inactiva, sin vehículos.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const refresh = useCallback(async () => {
     try {
       setRows((await api("/api/georoutes")).items);
@@ -167,6 +229,8 @@ export default function GeoroutesPage() {
       setPreviewError("");
       setAdding(false);
       setStep(0);
+      setPicking(null);
+      setNewWaypoint({ lat: "", lng: "", label: "" });
       setEditor(row || { new: true });
     } catch (e) {
       setError(e.message);
@@ -182,6 +246,7 @@ export default function GeoroutesPage() {
     const timer = setTimeout(async () => {
       try {
         const result = await api("/api/georoutes/preview", {
+          tenantId: form.tenantId,
           origin: form.origin,
           destination: form.destination,
           waypoints: form.waypoints,
@@ -203,7 +268,14 @@ export default function GeoroutesPage() {
       live = false;
       clearTimeout(timer);
     };
-  }, [editor, form.origin, form.destination, form.waypoints, previewTick]);
+  }, [
+    editor,
+    form.tenantId,
+    form.origin,
+    form.destination,
+    form.waypoints,
+    previewTick,
+  ]);
   const save = async () => {
     setBusy(true);
     setPreviewError("");
@@ -336,6 +408,11 @@ export default function GeoroutesPage() {
           </Tabs>
         </Stack>
         {error && <Alert severity="error">{error}</Alert>}
+        {copyWarnings.length > 0 && (
+          <Alert severity="warning" onClose={() => setCopyWarnings([])}>
+            {copyWarnings.join(" ")}
+          </Alert>
+        )}
         <Box
           sx={{
             display: "grid",
@@ -487,6 +564,14 @@ export default function GeoroutesPage() {
                       >
                         Editar
                       </Button>
+                      {role !== "MANAGER" && (
+                        <Button
+                          onClick={() => openCopy(r)}
+                          aria-label={"Copiar a… " + r.name}
+                        >
+                          Copiar a…
+                        </Button>
+                      )}
                       <Button
                         color="error"
                         disabled={!r.active || busy}
@@ -543,6 +628,11 @@ export default function GeoroutesPage() {
                   >
                     Editar Georuta
                   </Button>
+                  {role !== "MANAGER" && (
+                    <Button onClick={() => openCopy(detail.route)}>
+                      Copiar a…
+                    </Button>
+                  )}
                 </Stack>
                 <Typography variant="body2" color="text.secondary">
                   {(
@@ -757,6 +847,8 @@ export default function GeoroutesPage() {
                 />
                 <GeorouteAddress
                   label="Origen"
+                  geofences={geofences}
+                  onPick={() => setPicking("origin")}
                   value={form.origin}
                   onChange={(origin) =>
                     setForm((current) => ({ ...current, origin }))
@@ -764,10 +856,29 @@ export default function GeoroutesPage() {
                 />
                 <GeorouteAddress
                   label="Destino"
+                  geofences={geofences}
+                  onPick={() => setPicking("destination")}
                   value={form.destination}
                   onChange={(destination) =>
                     setForm((current) => ({ ...current, destination }))
                   }
+                />
+              </>
+            )}
+            {step === 0 && picking && (
+              <>
+                <Typography>
+                  Haz clic en el mapa para elegir{" "}
+                  {picking === "origin" ? "el origen" : "el destino"}.
+                </Typography>
+                <GeorouteMap
+                  geometry={preview?.routeGeometry}
+                  checkpoints={[]}
+                  waypoints={[]}
+                  origin={form.origin}
+                  destination={form.destination}
+                  picking={picking}
+                  onPick={chooseOnMap}
                 />
               </>
             )}
@@ -779,6 +890,8 @@ export default function GeoroutesPage() {
                   waypoints={form.waypoints}
                   origin={form.origin}
                   destination={form.destination}
+                  picking={picking}
+                  onPick={chooseOnMap}
                   adding={adding}
                   onToggleAdding={() => setAdding((v) => !v)}
                   onChange={(waypoints) => {
@@ -802,6 +915,25 @@ export default function GeoroutesPage() {
                     {preview.checkpoints.length} controles
                   </Typography>
                 )}
+                <GeorouteAddress
+                  label="Punto de paso"
+                  value={newWaypoint}
+                  onChange={setNewWaypoint}
+                  geofences={geofences}
+                  onPick={() => setPicking("waypoint")}
+                />
+                <Button
+                  disabled={!validPoint(newWaypoint)}
+                  onClick={() => {
+                    setForm((current) => ({
+                      ...current,
+                      waypoints: [...current.waypoints, newWaypoint],
+                    }));
+                    setNewWaypoint({ lat: "", lng: "", label: "" });
+                  }}
+                >
+                  Agregar punto de paso
+                </Button>
                 {form.waypoints.map((p, i) => (
                   <Stack key={i} direction="row" gap={1}>
                     <Typography sx={{ flex: 1 }}>
@@ -963,6 +1095,67 @@ export default function GeoroutesPage() {
               </>
             )}
           </Stack>
+        </Modal>
+        <Modal
+          open={!!copy}
+          onClose={() => !busy && setCopy(null)}
+          title="Copiar georuta a…"
+          actions={
+            <Button
+              disabled={busy || !copy?.name.trim()}
+              variant="contained"
+              onClick={saveCopy}
+            >
+              Crear copia inactiva
+            </Button>
+          }
+        >
+          {copy && (
+            <Stack gap={2}>
+              <TextField
+                label="Empresa destino"
+                select
+                value={copy.tenantId}
+                onChange={(e) =>
+                  setCopy({
+                    ...copy,
+                    tenantId: Number(e.target.value),
+                    clientId: "",
+                  })
+                }
+              >
+                {copyOptions.tenants.map((t) => (
+                  <MenuItem key={t.id} value={t.id}>
+                    {t.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Cliente destino"
+                select
+                value={copy.clientId}
+                onChange={(e) => setCopy({ ...copy, clientId: e.target.value })}
+              >
+                <MenuItem value="">Sin cliente asignado</MenuItem>
+                {copyOptions.clients
+                  .filter((c) => c.tenant_id === Number(copy.tenantId))
+                  .map((c) => (
+                    <MenuItem key={c.id} value={c.id}>
+                      {c.name}
+                    </MenuItem>
+                  ))}
+              </TextField>
+              <TextField
+                label="Nombre de la copia"
+                value={copy.name}
+                onChange={(e) => setCopy({ ...copy, name: e.target.value })}
+              />
+              <Typography>
+                Se creará inactiva y sin vehículos. No enviará alertas.
+              </Typography>
+              {error && <Alert severity="error">{error}</Alert>}
+            </Stack>
+          )}
         </Modal>
         <Modal
           open={Boolean(deleting)}

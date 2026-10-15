@@ -1,3 +1,9 @@
+import { searchGeorouteAddress } from "./georoute-search.js";
+import {
+  visibleRouteGeofences,
+  resolveRouteGeofencePoints,
+} from "./georoute-geofences.js";
+import { registerGeorouteCopy } from "./georoute-copy.js";
 import { tenantFailure as fail, parseAttributes } from "./tenant.js";
 import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 import { autoCheckpoints, nearestOnRoute } from "./georoute-geometry.js";
@@ -25,9 +31,10 @@ export function routeInput(body) {
   const point = (p) => {
     if (!p || typeof p !== "object") throw fail(400, "invalid_georoute_fields");
     return {
-      lat: number(p.lat, -90, 90),
-      lng: number(p.lng, -180, 180),
+      lat: number(p.lat ?? (p.geofenceId ? 0 : undefined), -90, 90),
+      lng: number(p.lng ?? (p.geofenceId ? 0 : undefined), -180, 180),
       label: text(p.label || "", 500),
+      ...(p.geofenceId != null ? { geofenceId: id(p.geofenceId) } : {}),
     };
   };
   const waypoints = body.waypoints || [];
@@ -164,7 +171,8 @@ export function registerGeoroutes(
       !row ||
       (req.tenantContext.role === "MANAGER" &&
         !req.tenantContext.isSuperAdmin &&
-        row.created_by !== req.user.id)
+        row.created_by !== req.user.id &&
+        row.client_user_id !== req.user.id)
     )
       throw fail(404, "georoute_not_found");
     return row;
@@ -227,8 +235,61 @@ export function registerGeoroutes(
   };
   const routing = async (req, input) => {
     rate(req, "georoute-osrm:" + req.user.id, 30, 60000);
-    return calculateRoute(input, request, config.osrmUrl);
+    const tid = req.tenantContext.isSuperAdmin
+      ? id(
+          req.routeTenantId ||
+            req.body.tenantId ||
+            req.query.tenantId ||
+            req.tenantContext.tenantId,
+        )
+      : access.resolveTenantId(req);
+    const resolved = await resolveRouteGeofencePoints(
+      pool,
+      input,
+      tid,
+      req.tenantContext.isSuperAdmin ? null : req.user.id,
+    );
+    Object.assign(input, resolved);
+    const computed = await calculateRoute(input, request, config.osrmUrl);
+    for (const p of input.waypoints.filter((p) => p.geofenceId))
+      computed.checkpoints.push({
+        ...p,
+        radius: 25,
+        fraction: nearestOnRoute(p, computed.routeGeometry.coordinates)
+          .progress,
+        generated: true,
+      });
+    computed.checkpoints.sort((a, b) => (a.fraction || 0) - (b.fraction || 0));
+    return computed;
   };
+  registerGeorouteCopy(app, { pool, access, get, tx });
+  app.get("/api/georoutes/search", async (req, res) => {
+    rate(req, "georoute-search:" + req.user.id, 30, 60000);
+    const items = await searchGeorouteAddress(req.query.q, {
+      lat: Number(req.query.lat ?? 18.46),
+      lng: Number(req.query.lng ?? -97.39),
+      explicit: req.query.explicit === "1",
+      key: config.tomTomKey,
+      request,
+    });
+    res.set("Cache-Control", "private, max-age=60").json({ items });
+  });
+  app.get("/api/georoutes/geofences", async (req, res) => {
+    const tid = req.tenantContext.isSuperAdmin
+      ? id(req.query.tenantId || req.tenantContext.tenantId)
+      : access.resolveTenantId(req);
+    const items = await visibleRouteGeofences(
+      pool,
+      tid,
+      req.tenantContext.isSuperAdmin ? null : req.user.id,
+    );
+    res.set("Cache-Control", "no-store").json({
+      items: items.map(({ shape, ...item }) => {
+        void shape;
+        return item;
+      }),
+    });
+  });
   app.get("/api/georoutes/options", async (req, res) => {
     const tid = access.resolveTenantId(req),
       ids =
@@ -263,7 +324,7 @@ export function registerGeoroutes(
     (SELECT count(*)::int FROM (SELECT DISTINCT ON(device_id) state FROM tc_georoute_runs WHERE route_id=r.id AND ($3::int[] IS NULL OR device_id=ANY($3)) ORDER BY device_id,updated_at DESC) latest WHERE latest.state->>'status' IN ('on_route','deviated','late') AND NOT COALESCE((latest.state->>'finished')::boolean,false)) AS in_transit_count,
     (SELECT count(*)::int FROM tc_georoute_events e WHERE e.route_id=r.id AND ($3::int[] IS NULL OR e.device_id=ANY($3)) AND e.event_type='deviated' AND e.occurred_at>NOW()-interval '7 days' AND COALESCE((e.metadata->>'alertSuppressed')::boolean,false)=false) AS deviation_count,
     (SELECT json_build_object('type',e.event_type,'at',e.occurred_at) FROM tc_georoute_events e WHERE e.route_id=r.id AND ($3::int[] IS NULL OR e.device_id=ANY($3)) ORDER BY occurred_at DESC,id DESC LIMIT 1) AS last_event
-    FROM tc_georoutes r JOIN tc_tenants t ON t.id=r.tenant_id WHERE ($1::int IS NULL OR r.tenant_id=$1) AND ($2::int IS NULL OR r.created_by=$2) ORDER BY r.active DESC,r.name,r.id`,
+    FROM tc_georoutes r JOIN tc_tenants t ON t.id=r.tenant_id WHERE ($1::int IS NULL OR r.tenant_id=$1) AND ($2::int IS NULL OR r.created_by=$2 OR r.client_user_id=$2) ORDER BY r.active DESC,r.name,r.id`,
         [
           tid,
           req.tenantContext.role === "MANAGER" &&
@@ -359,6 +420,16 @@ export function registerGeoroutes(
           ],
         )
       ).rows[0];
+      await c.query(
+        "UPDATE tc_georoutes SET origin_geofence_id=$2,dest_geofence_id=$3 WHERE id=$1",
+        [
+          row.id,
+          input.origin.geofenceId || null,
+          input.destination.geofenceId || null,
+        ],
+      );
+      row.origin_geofence_id = input.origin.geofenceId || null;
+      row.dest_geofence_id = input.destination.geofenceId || null;
       await setDevices(req, c, row, input.deviceIds);
       await audit(req, c, "georoute.create", row, null, {
         ...input,
@@ -374,11 +445,13 @@ export function registerGeoroutes(
       lat: Number(r.origin_lat),
       lng: Number(r.origin_lng),
       label: r.origin_label,
+      geofenceId: r.origin_geofence_id,
     },
     destination: {
       lat: Number(r.destination_lat),
       lng: Number(r.destination_lng),
       label: r.destination_label,
+      geofenceId: r.dest_geofence_id,
     },
     waypoints: r.waypoints,
     expectedDurationMin: r.expected_duration_min,
@@ -392,6 +465,7 @@ export function registerGeoroutes(
   const edit = async (req, res) => {
     const old = await get(req);
     if (!old.active) throw fail(409, "georoute_inactive");
+    req.routeTenantId = old.tenant_id;
     const input = routeInput({ ...draft(old), ...req.body }),
       computed = await routing(req, input);
     const row = await tx(async (c) => {
@@ -440,6 +514,16 @@ export function registerGeoroutes(
         )
       ).rows[0];
       if (!row) throw fail(409, "georoute_changed");
+      await c.query(
+        "UPDATE tc_georoutes SET origin_geofence_id=$2,dest_geofence_id=$3 WHERE id=$1",
+        [
+          row.id,
+          input.origin.geofenceId || null,
+          input.destination.geofenceId || null,
+        ],
+      );
+      row.origin_geofence_id = input.origin.geofenceId || null;
+      row.dest_geofence_id = input.destination.geofenceId || null;
       if (Object.hasOwn(req.body, "deviceIds"))
         await setDevices(req, c, row, input.deviceIds);
       await audit(req, c, "georoute.edit", row, old, { ...input, ...computed });

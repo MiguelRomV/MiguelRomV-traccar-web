@@ -1,3 +1,4 @@
+import { geofenceShape } from "./georoute-geofences.js";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
@@ -77,6 +78,30 @@ export async function checkGeoroutes(pool, { now = new Date(), deliver } = {}) {
           [pair.id, pair.device_id, key],
         )
       ).rows[0];
+      const gids = [
+        pair.origin_geofence_id,
+        pair.dest_geofence_id,
+        ...pair.checkpoints.map((p) => p.geofenceId),
+      ].filter(Boolean);
+      const shapes = new Map();
+      if (gids.length) {
+        const gs = (
+          await conn.query(
+            "SELECT * FROM tc_geofences WHERE id=ANY($1::int[])",
+            [gids],
+          )
+        ).rows;
+        for (const g of gs) {
+          const attrs = parseAttributes(g.attributes);
+          if (!attrs.tenant_id || Number(attrs.tenant_id) === pair.tenant_id)
+            shapes.set(g.id, geofenceShape(g));
+        }
+      }
+      pair.originGeofence = shapes.get(pair.origin_geofence_id);
+      pair.destinationGeofence = shapes.get(pair.dest_geofence_id);
+      pair.checkpoints = pair.checkpoints.map((p) =>
+        p.geofenceId ? { ...p, geofenceShape: shapes.get(p.geofenceId) } : p,
+      );
       const p = pair.position
           ? { ...pair.position, fixTime: pair.position.fixtime }
           : null,
