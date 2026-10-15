@@ -9,6 +9,7 @@ import {
   generateServiceReminders,
   deliverServicePending,
   refreshNativeServiceUser,
+  serviceDryRun,
 } from "./service-billing.js";
 export async function serviceRuntime(pool) {
   const config = {
@@ -32,8 +33,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     access = createTenantAccess(raw);
   try {
     const mode = process.argv[2] || "reminders",
-      config = await serviceRuntime(access.pool);
+      config = mode === "dry-run" ? null : await serviceRuntime(access.pool);
     const result = await access.run({ isSuperAdmin: true }, async () => {
+      if (mode === "dry-run") return serviceDryRun(access.pool);
       if (mode === "sync") {
         const users = (
           await access.pool.query(

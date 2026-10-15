@@ -115,6 +115,53 @@ export async function recordServicePayment(conn, req, userId, expirationTime) {
   );
   return { ok: true, expirationTime: expiry, suspended: false, deliveryId };
 }
+export async function serviceDryRun(pool, { now = new Date() } = {}) {
+  const conn = await pool.connect();
+  try {
+    await conn.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const users = (
+      await conn.query(
+        "SELECT u.id,u.name,u.expirationtime,u.attributes,m.tenant_id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE NOT u.disabled AND t.status='active' AND COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin' IS DISTINCT FROM 'true' ORDER BY u.id",
+      )
+    ).rows;
+    const reminders = [],
+      suspendible = [];
+    for (const user of users) {
+      const state = serviceState(user, now),
+        row = {
+          userId: user.id,
+          name: user.name,
+          tenantId: user.tenant_id,
+          dueDate: state.dueDate,
+        };
+      if (state.reminderType && !state.suspended)
+        reminders.push({ ...row, type: state.reminderType });
+      if (
+        state.suspended &&
+        parseAttributes(user.attributes).suspended !== true
+      )
+        suspendible.push(row);
+    }
+    await conn.query("COMMIT");
+    return {
+      dryRun: true,
+      today: serviceState({}, now).today,
+      eligibleUsers: users.length,
+      reminderCount: reminders.length,
+      suspendibleCount: suspendible.length,
+      reminders,
+      suspendible,
+      writes: 0,
+      messages: 0,
+      pushes: 0,
+    };
+  } catch (error) {
+    await conn.query("ROLLBACK");
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
 export async function generateServiceReminders(
   pool,
   { mode = "reminders", now = new Date() } = {},
