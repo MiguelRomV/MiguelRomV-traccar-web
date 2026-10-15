@@ -1,3 +1,4 @@
+import useCurrentRole from "../../common/auth/useCurrentRole";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -20,6 +21,7 @@ import SettingsMenu from "../components/SettingsMenu";
 import { api } from "./api";
 import { geofencesActions } from "../../store";
 export default function GeofencePage() {
+  const manager = useCurrentRole().role === "MANAGER";
   const { id } = useParams(),
     navigate = useNavigate(),
     dispatch = useDispatch();
@@ -33,6 +35,23 @@ export default function GeofencePage() {
   useEffect(() => {
     let live = true;
     setLoading(Boolean(id));
+    if (!id && manager)
+      api("/api/georoutes/options")
+        .then((v) => {
+          if (live) {
+            setAvailable(v.devices);
+            setDevices(
+              v.devices.map((d) => ({
+                deviceId: d.id,
+                onEnter: false,
+                onExit: false,
+              })),
+            );
+          }
+        })
+        .catch((e) => {
+          if (live) setError(e.message);
+        });
     if (id)
       (async () => {
         try {
@@ -55,7 +74,7 @@ export default function GeofencePage() {
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, manager]);
   const save = async () => {
     setBusy(true);
     setError("");
@@ -64,7 +83,9 @@ export default function GeofencePage() {
     try {
       const result = await api(
         "/api/geofences" + (id ? "/" + id : ""),
-        item,
+        manager && !id
+          ? { ...item, deviceIds: devices.map((d) => d.deviceId) }
+          : item,
         id ? "PUT" : "POST",
       );
       geofenceSaved = true;

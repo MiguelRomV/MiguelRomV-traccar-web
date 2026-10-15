@@ -1,5 +1,5 @@
 import { useSelector } from "react-redux";
-import { ADMIN, SUPER_ADMIN, getUserRole } from "../auth/roles";
+import { ADMIN, SUPER_ADMIN, MANAGER, getUserRole } from "../auth/roles";
 
 export const useAdministrator = () =>
   useSelector((state) => {
@@ -15,6 +15,7 @@ export const useManager = () =>
 
 export const useDeviceReadonly = () =>
   useSelector((state) => {
+    if (getUserRole(state.session.user) === MANAGER) return true;
     const admin = state.session.user.administrator;
     const serverReadonly = state.session.server.readonly;
     const userReadonly = state.session.user.readonly;

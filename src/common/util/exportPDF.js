@@ -1,3 +1,4 @@
+import recordReportExport from "./recordReportExport";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import logoUrl from "../../resources/images/logo-vigilateh.png";
@@ -30,6 +31,7 @@ const loadLogo = () =>
   });
 
 const exportPDF = async (title, filename, sheets) => {
+  await recordReportExport("pdf", title, filename, sheets);
   const document = new jsPDF({
     orientation: "landscape",
     unit: "mm",

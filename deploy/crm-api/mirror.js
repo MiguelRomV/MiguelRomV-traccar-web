@@ -113,6 +113,11 @@ export function registerMirrorRoutes(
     ];
     if (!selected.length || selected.length > 100)
       throw failure(400, "select_1_to_100_vehicles");
+    if (
+      req.tenantContext?.role === "MANAGER" &&
+      !req.tenantContext.isSuperAdmin
+    )
+      for (const did of selected) await config.tenantAccess.device(req, did);
     const token = randomBytes(24).toString("hex");
     const row = await transaction(async (c) => {
       const result = await c.query(
@@ -198,7 +203,7 @@ export function registerMirrorRoutes(
       throw failure(404, "mirror_expired");
     // Snapshot selected at creation; additionally enforce creator's current direct/group access.
     const devices = await pool.query(
-      "WITH RECURSIVE allowed_groups AS (SELECT g.id FROM tc_groups g JOIN tc_user_group ug ON ug.groupid=g.id WHERE ug.userid=$2 UNION SELECT g.id FROM tc_groups g JOIN allowed_groups p ON g.groupid=p.id) SELECT d.id,d.name,d.uniqueid,d.lastupdate,d.status,d.category,d.attributes,p.payload FROM tc_mirror_devices md JOIN tc_devices d ON d.id=md.device_id JOIN tc_users u ON u.id=$2 LEFT JOIN LATERAL (SELECT row_to_json(pos) AS payload FROM tc_positions pos WHERE pos.deviceid=d.id ORDER BY pos.fixtime DESC LIMIT 1) p ON true WHERE md.token_id=$1 AND (u.administrator OR EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=$2 AND ud.deviceid=d.id) OR d.groupid IN (SELECT id FROM allowed_groups)) ORDER BY d.name,d.id",
+      "WITH RECURSIVE allowed_groups AS (SELECT g.id FROM tc_groups g JOIN tc_user_group ug ON ug.groupid=g.id WHERE ug.userid=$2 UNION SELECT g.id FROM tc_groups g JOIN allowed_groups p ON g.groupid=p.id) SELECT d.id,d.name,d.uniqueid,d.lastupdate,d.status,d.category,d.attributes,p.payload FROM tc_mirror_devices md JOIN tc_devices d ON d.id=md.device_id JOIN tc_users u ON u.id=$2 LEFT JOIN LATERAL (SELECT row_to_json(pos) AS payload FROM tc_positions pos WHERE pos.deviceid=d.id ORDER BY pos.fixtime DESC LIMIT 1) p ON true WHERE md.token_id=$1 AND ((COALESCE(NULLIF(u.attributes,''),'{}')::jsonb->>'is_super_admin'='true' OR (u.administrator AND NOT EXISTS(SELECT 1 FROM tc_tenant_members m WHERE m.user_id=u.id))) OR EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=$2 AND ud.deviceid=d.id) OR d.groupid IN (SELECT id FROM allowed_groups)) ORDER BY d.name,d.id",
       [row.id, row.creator_user_id],
     );
     if (config.multiTenantEnabled) {

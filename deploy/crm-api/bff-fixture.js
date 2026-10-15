@@ -146,6 +146,9 @@ export async function bffFixture(configOverrides = {}) {
     server: upstream,
     path: "/api/socket",
   });
+  controls.broadcast = (value) => {
+    for (const socket of upstreamWs.clients) socket.send(JSON.stringify(value));
+  };
   upstreamWs.on("connection", (socket) => {
     socket.send(JSON.stringify({ devices: [{ id: 7, name: "QA" }] }));
     socket.on("message", (message) => socket.send(message));

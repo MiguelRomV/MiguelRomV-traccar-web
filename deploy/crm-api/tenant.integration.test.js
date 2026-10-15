@@ -1,7 +1,7 @@
 import { systemNotificationAllowed } from "./notification-preferences.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomInt, randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import process from "node:process";
 import { Pool } from "pg";
@@ -369,7 +369,7 @@ const deviceJson = (row) => ({
   phone: row.phone,
   groupId: row.groupid,
   disabled: row.disabled,
-  status: row.status || "online",
+  status: (row.status || "online").trim(),
   attributes: parseAttributes(row.attributes),
 });
 
@@ -518,6 +518,68 @@ async function fixture() {
         ? Response.json(userJson(row))
         : Response.json({}, { status: 401 });
     }
+    if (path === "/api/groups" && method === "GET")
+      return Response.json(
+        (
+          await db.query(
+            'SELECT g.id,g.name,g.groupid AS "groupId",g.attributes FROM tc_groups g WHERE $1::boolean OR EXISTS(SELECT 1 FROM tc_user_group ug WHERE ug.groupid=g.id AND ug.userid=$2)',
+            [service, caller || -1],
+          )
+        ).rows,
+      );
+    if (path === "/api/geofences" && method === "POST") {
+      assert(service);
+      const gid = nextId();
+      created.geofences.add(gid);
+      await db.query(
+        "INSERT INTO tc_geofences(id,name,area,description,attributes) VALUES($1,$2,$3,$4,$5)",
+        [
+          gid,
+          body.name,
+          body.area,
+          body.description || "",
+          JSON.stringify(body.attributes || {}),
+        ],
+      );
+      return Response.json({ ...body, id: gid }, { status: 201 });
+    }
+    if (/^\/api\/geofences\/\d+$/.test(path) && method === "PUT") {
+      assert(service);
+      const gid = Number(path.split("/").pop());
+      await db.query(
+        "UPDATE tc_geofences SET name=$2,area=$3,description=$4,attributes=$5 WHERE id=$1",
+        [
+          gid,
+          body.name,
+          body.area,
+          body.description || "",
+          JSON.stringify(body.attributes || {}),
+        ],
+      );
+      return Response.json({ ...body, id: gid });
+    }
+    if (/^\/api\/geofences\/\d+$/.test(path) && method === "DELETE") {
+      assert(service);
+      const gid = Number(path.split("/").pop());
+      await db.query("DELETE FROM tc_user_geofence WHERE geofenceid=$1", [gid]);
+      await db.query("DELETE FROM tc_device_geofence WHERE geofenceid=$1", [
+        gid,
+      ]);
+      await db.query("DELETE FROM tc_geofences WHERE id=$1", [gid]);
+      return new Response(null, { status: 204 });
+    }
+    if (path === "/api/commands/types" && method === "GET")
+      return Response.json(
+        [
+          "engineStop",
+          "engineResume",
+          "positionSingle",
+          "custom",
+          "rebootDevice",
+        ].map((type) => ({ type })),
+      );
+    if (path === "/api/commands/send" && method === "POST")
+      return Response.json({ accepted: true });
     if (path === "/api/users" && method === "GET")
       return Response.json(
         (await db.query("SELECT * FROM tc_users ORDER BY id")).rows.map(
@@ -689,7 +751,9 @@ async function fixture() {
           ? body.deviceId
             ? "tc_device_notification"
             : "tc_user_notification"
-          : "tc_device_geofence";
+          : body.deviceId
+            ? "tc_device_geofence"
+            : "tc_user_geofence";
         const first = body.deviceId ? "deviceid" : "userid",
           second = body.notificationId ? "notificationid" : "geofenceid";
         if (method === "DELETE")
@@ -1918,226 +1982,33 @@ test(
 );
 
 test(
-  "Device creation: manager scope, tenant isolation, unique ID, quotas, compensation and mobile registration",
+  "Manager cannot create or edit devices, even for managed users",
   { skip: !enabled },
   async () => {
     const f = await fixture();
-    const payload = (extra = {}) => ({
-      name: "QA creación",
-      uniqueId: String(randomInt(10000000, 90000000)),
-      category: "moto-sport",
-      color: "#0A76C4",
-      iconSize: 1.5,
-      phone: "+525550100100",
-      model: "VL110C",
-      notes: "QA",
-      ...extra,
-    });
     try {
-      const { a, b } = f;
-      assert.equal(
-        (await f.call(b.client.id, "/api/admin/devices", "POST", payload()))
-          .status,
-        403,
-      );
       await f.db.query(
         "UPDATE tc_tenant_members SET role='MANAGER' WHERE user_id=$1",
-        [a.client.id],
+        [f.a.client.id],
       );
-      await f.db.query("UPDATE tc_users SET disabled=false WHERE id=$1", [
-        a.disabledClient.id,
-      ]);
-      const manager = a.client.id,
-        subordinate = a.disabledClient.id;
-      const noScope = await f.call(
-        manager,
-        "/api/admin/devices",
-        "POST",
-        payload({ assignedUserId: subordinate }),
-      );
-      assert.equal(noScope.status, 403);
-      await f.db.query(
-        "INSERT INTO tc_user_user(userid,manageduserid) VALUES($1,$2)",
-        [manager, subordinate],
-      );
-      const options = await (
-        await f.call(manager, "/api/admin/devices/options")
-      ).json();
-      assert(options.users.some((u) => u.id === subordinate));
-      assert(!options.users.some((u) => u.tenant_id === b.id));
-      assert(options.groups.every((g) => g.tenant_id === a.id));
-      assert.equal(
-        (await f.call(manager, "/api/admin/tenant/quota")).status,
-        200,
-      );
-      assert.equal((await f.call(manager, "/api/admin/tenant/me")).status, 403);
-      for (const extra of [
-        { assignedUserId: b.client.id },
-        { tenantId: b.id },
-        { groupId: b.group.id },
+      for (const [path, method, body] of [
+        [
+          "/api/admin/devices",
+          "POST",
+          { name: "Forbidden QA", uniqueId: "123456789012345" },
+        ],
+        ["/api/admin/devices/options", "GET"],
+        ["/api/admin/devices/" + f.a.device.id, "PATCH", { name: "Forbidden" }],
+        ["/api/devices/" + f.a.device.id, "PUT", { name: "Forbidden" }],
       ])
         assert.equal(
-          (await f.call(manager, "/api/admin/devices", "POST", payload(extra)))
-            .status,
+          (await f.call(f.a.client.id, path, method, body)).status,
           403,
         );
-      for (const extra of [
-        { name: "x".repeat(61) },
-        { uniqueId: "short" },
-        { phone: "invalid" },
-        { category: "unsupported" },
-        { color: "red" },
-        { iconSize: 2 },
-        { notes: "x".repeat(501) },
-      ])
-        assert.equal(
-          (await f.call(manager, "/api/admin/devices", "POST", payload(extra)))
-            .status,
-          400,
-        );
-      const value = payload({ assignedUserId: subordinate });
-      const created = await f.call(
-        manager,
-        "/api/admin/devices",
-        "POST",
-        value,
-      );
-      assert.equal(created.status, 200);
-      const { device } = await created.json();
-      assert.equal(device.attributes.tenant_id, a.id);
-      assert.equal(device.attributes.vehicleSize, 1.5);
-      assert.equal(device.attributes.createdBy, manager);
-      assert.equal(device.groupId, a.group.id);
       assert.equal(
-        (
-          await f.db.query(
-            "SELECT 1 FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
-            [subordinate, device.id],
-          )
-        ).rowCount,
-        1,
+        (await f.call(f.a.client.id, "/api/admin/tenant/quota")).status,
+        200,
       );
-      assert.equal(
-        (
-          await (
-            await f.call(
-              manager,
-              "/api/admin/devices/check-uniqueid?uniqueId=" + value.uniqueId,
-            )
-          ).json()
-        ).exists,
-        true,
-      );
-      assert.equal(
-        (await f.call(manager, "/api/admin/devices", "POST", value)).status,
-        409,
-      );
-      const listed = await (await f.call(manager, "/api/admin/devices")).json();
-      assert(listed.items.some((d) => d.id === device.id));
-      assert(listed.items.every((d) => d.attributes.tenant_id === a.id));
-      const unassigned = await (
-        await f.call(manager, "/api/admin/devices", "POST", payload())
-      ).json();
-      assert(
-        !(
-          await (await f.call(manager, "/api/admin/devices")).json()
-        ).items.some((d) => d.id === unassigned.device.id),
-      );
-      assert(
-        (
-          await (await f.call(a.owner.id, "/api/admin/devices")).json()
-        ).items.some((d) => d.id === unassigned.device.id),
-      );
-      const cross = await f.call(
-        f.superTenant.owner.id,
-        "/api/admin/devices",
-        "POST",
-        payload({ assignedUserId: b.client.id }),
-      );
-      assert.equal(cross.status, 200);
-      assert.equal((await cross.json()).device.attributes.tenant_id, b.id);
-      const before = Number(
-        (
-          await f.db.query(
-            "SELECT count(*) FROM tc_devices WHERE attributes::jsonb->>'tenant_id'=$1",
-            [String(a.id)],
-          )
-        ).rows[0].count,
-      );
-      await f.db.query("UPDATE tc_tenants SET max_devices=$2 WHERE id=$1", [
-        a.id,
-        before + 1,
-      ]);
-      const race = await Promise.all([
-        f.call(manager, "/api/admin/devices", "POST", payload()),
-        f.call(manager, "/api/admin/devices", "POST", payload()),
-      ]);
-      assert.deepEqual(race.map((r) => r.status).sort(), [200, 400]);
-      const quota = await race.find((r) => r.status === 400).json();
-      assert.equal(quota.error, "quota_devices_exceeded");
-      assert.equal(quota.used, before + 1);
-      assert.equal(quota.max, before + 1);
-      await f.db.query("UPDATE tc_tenants SET max_devices=50 WHERE id=$1", [
-        a.id,
-      ]);
-      f.control.failNextDevicePermission = true;
-      const failed = payload();
-      assert.equal(
-        (await f.call(a.owner.id, "/api/admin/devices", "POST", failed)).status,
-        502,
-      );
-      assert.equal(
-        (
-          await f.db.query("SELECT 1 FROM tc_devices WHERE uniqueid=$1", [
-            failed.uniqueId,
-          ])
-        ).rowCount,
-        0,
-      );
-      assert.equal(
-        (
-          await f.call(
-            manager,
-            "/api/admin/devices",
-            "POST",
-            payload({
-              mobileDevice: true,
-              uniqueId: "android-a1b2c3d4e5f60123",
-            }),
-          )
-        ).status,
-        400,
-      );
-      const currentCount = Number(
-        (
-          await f.db.query(
-            "SELECT count(*) FROM tc_devices WHERE attributes::jsonb->>'tenant_id'=$1",
-            [String(a.id)],
-          )
-        ).rows[0].count,
-      );
-      const seeds = await f.db.query(
-        "INSERT INTO tc_devices(name,uniqueid,groupid,attributes) SELECT $1::text,$1::text||'-'||i,$2,$3 FROM generate_series(1,$4::int) i RETURNING id",
-        [
-          f.marker + "-quota",
-          a.group.id,
-          JSON.stringify({ tenant_id: a.id }),
-          50 - currentCount,
-        ],
-      );
-      seeds.rows.forEach((row) => f.created.devices.add(row.id));
-      const fiftyFirst = await f.call(
-        a.owner.id,
-        "/api/admin/devices",
-        "POST",
-        payload(),
-      );
-      assert.equal(fiftyFirst.status, 400);
-      assert.deepEqual(await fiftyFirst.json(), {
-        error: "quota_devices_exceeded",
-        used: 50,
-        max: 50,
-      });
     } finally {
       await f.close();
     }
@@ -2828,6 +2699,259 @@ test(
             [String(f.a.owner.id)],
           )
         ).rowCount > 0,
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Manager permissions: own device scope, own georoutes, geofences, quick commands, mirrors and audited export",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture(),
+      uid = f.a.client.id;
+    try {
+      await f.db.query(
+        "UPDATE tc_tenant_members SET role='MANAGER' WHERE user_id=$1",
+        [uid],
+      );
+      await f.db.query(
+        "INSERT INTO tc_user_device(userid,deviceid) VALUES($1,$2) ON CONFLICT DO NOTHING",
+        [uid, f.a.device.id],
+      );
+      const access = f.app.locals.tenantAccess,
+        context = await access.resolve(f.a.client);
+      assert.deepEqual(
+        await access.assignedDeviceIds({
+          user: { id: uid },
+          tenantContext: context,
+        }),
+        [f.a.device.id],
+      );
+      const options = await (
+        await f.call(uid, "/api/georoutes/options")
+      ).json();
+      assert.deepEqual(
+        options.devices.map((d) => d.id),
+        [f.a.device.id],
+      );
+      for (const path of [
+        "/api/commands/types?deviceId=" + f.b.device.id,
+        "/api/commands/history?deviceId=" + f.b.device.id,
+      ])
+        assert.equal((await f.call(uid, path)).status, 404);
+      const types = await (
+        await f.call(uid, "/api/commands/types?deviceId=" + f.a.device.id)
+      ).json();
+      assert.deepEqual(
+        types.map((t) => t.type),
+        ["engineStop", "engineResume", "positionSingle"],
+      );
+      for (const type of ["custom", "rebootDevice", "setConnection"])
+        assert.equal(
+          (
+            await f.call(uid, "/api/commands/send", "POST", {
+              deviceId: f.a.device.id,
+              type,
+              attributes: { data: "QA only" },
+            })
+          ).status,
+          403,
+        );
+      await f.db.query("UPDATE tc_devices SET status='online' WHERE id=$1", [
+        f.a.device.id,
+      ]);
+      const positionCommand = await f.call(uid, "/api/commands/send", "POST", {
+        deviceId: f.a.device.id,
+        type: "positionSingle",
+        attributes: {},
+      });
+      assert.equal(
+        positionCommand.status,
+        200,
+        await positionCommand.clone().text(),
+      );
+      for (const path of [
+        "/api/admin/users",
+        "/api/super/audit",
+        "/api/billing/kpis",
+        "/api/admin/tenant/whatsapp/status",
+      ])
+        assert.equal((await f.call(uid, path)).status, 403);
+      const payload = {
+        name: "Manager route QA",
+        origin: { lat: 18.4, lng: -97.4 },
+        destination: { lat: 18.42, lng: -97.38 },
+        deviceIds: [f.a.device.id],
+      };
+      const admin = await f.call(
+        f.a.owner.id,
+        "/api/georoutes",
+        "POST",
+        payload,
+      );
+      assert.equal(admin.status, 201);
+      const adminRoute = await admin.json();
+      assert.equal(
+        (await f.call(uid, "/api/georoutes/" + adminRoute.id)).status,
+        404,
+      );
+      const create = await f.call(uid, "/api/georoutes", "POST", payload);
+      assert.equal(create.status, 201, await create.clone().text());
+      const route = await create.json();
+      assert(
+        (await (await f.call(uid, "/api/georoutes")).json()).items.every(
+          (r) => r.created_by === uid,
+        ),
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/georoutes/" + route.id, "PATCH", {
+            name: "Own route edited",
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/georoutes/" + route.id + "/devices", "POST", {
+            deviceIds: [f.b.device.id],
+          })
+        ).status,
+        404,
+      );
+      const geo = await f.call(uid, "/api/geofences", "POST", {
+        name: "Manager geo QA",
+        area: "CIRCLE (18.4 -97.4, 100)",
+        deviceIds: [f.a.device.id],
+      });
+      assert.equal(geo.status, 201, await geo.clone().text());
+      const g = await geo.json();
+      assert(
+        (await (await f.call(uid, "/api/geofences")).json()).some(
+          (x) => x.id === g.id,
+        ),
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/geofences/" + g.id, "PUT", {
+            ...g,
+            name: "Manager geo edited",
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.call(
+            uid,
+            "/api/geofences/" + g.id + "/notify-config",
+            "POST",
+            {
+              devices: [
+                { deviceId: f.a.device.id, onEnter: true, onExit: false },
+              ],
+            },
+          )
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/geofences/" + g.id, "PUT", {
+            ...g,
+            deviceIds: [f.b.device.id],
+          })
+        ).status,
+        404,
+      );
+      const mirror = {
+        referenceName: "Manager QA",
+        vehicleIds: [f.a.device.id],
+        groupIds: [],
+        expiresAt: new Date(Date.now() + 7200000).toISOString(),
+        permissions: { readonly: true, showHistory: true, showEvents: true },
+      };
+      assert.equal(
+        (await f.call(uid, "/api/mirror/create", "POST", mirror)).status,
+        201,
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/mirror/create", "POST", {
+            ...mirror,
+            vehicleIds: [f.b.device.id],
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/reports/export-audit", "POST", {
+            format: "pdf",
+            title: "QA",
+            filename: "qa.pdf",
+            rows: 1,
+          })
+        ).status,
+        200,
+      );
+      assert(
+        (
+          await f.db.query(
+            "SELECT id FROM tc_audit_events WHERE action='data.export' AND actor_id=$1",
+            [uid],
+          )
+        ).rowCount > 0,
+      );
+      assert.equal(
+        (await f.call(uid, "/api/geofences/" + g.id, "DELETE")).status,
+        204,
+      );
+      await f.db.query(
+        "DELETE FROM tc_user_device WHERE userid=$1 AND deviceid=$2",
+        [uid, f.a.device.id],
+      );
+      const revoked = await (
+        await f.call(uid, "/api/georoutes/" + route.id)
+      ).json();
+      assert.deepEqual(revoked.devices, []);
+      assert.equal(
+        (
+          await f.call(uid, "/api/georoutes/" + route.id, "PATCH", {
+            name: "Revoked access",
+          })
+        ).status,
+        404,
+      );
+      const group = (
+        await f.db.query("SELECT groupid FROM tc_devices WHERE id=$1", [
+          f.a.device.id,
+        ])
+      ).rows[0].groupid;
+      await f.db.query(
+        "INSERT INTO tc_user_group(userid,groupid) VALUES($1,$2) ON CONFLICT DO NOTHING",
+        [uid, group],
+      );
+      assert.deepEqual(
+        (
+          await (await f.call(uid, "/api/georoutes/options")).json()
+        ).devices.map((d) => d.id),
+        [f.a.device.id],
+      );
+      assert.equal(
+        (
+          await f.call(uid, "/api/notification-preferences", "POST", {
+            devices: [{ deviceId: f.a.device.id, events: ["ignitionOn"] }],
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (await f.call(uid, "/api/georoutes/" + route.id, "DELETE")).status,
+        200,
       );
     } finally {
       await f.close();

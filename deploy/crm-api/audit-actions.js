@@ -1,4 +1,19 @@
 export const auditActions = {
+  "geofence.create": {
+    label: "Geocerca creada",
+    category: "flota",
+    severity: "info",
+  },
+  "geofence.edit": {
+    label: "Geocerca editada",
+    category: "flota",
+    severity: "aviso",
+  },
+  "geofence.delete": {
+    label: "Geocerca eliminada",
+    category: "flota",
+    severity: "aviso",
+  },
   "notification.configure": {
     label: "Preferencias de notificación guardadas",
     category: "configuracion",

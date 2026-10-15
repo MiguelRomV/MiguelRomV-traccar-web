@@ -351,7 +351,7 @@ export function registerTenantWhatsappRoutes(
     rate(req, "notify:tenant-event:" + userId + ":" + deviceId, 30, 60000);
     const user = (
       await pool.query(
-        "SELECT u.phone,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb AS attributes,t.id AS tenant_id FROM tc_users u JOIN tc_user_device ud ON ud.userid=u.id JOIN tc_devices d ON d.id=ud.deviceid JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE u.id=$1 AND d.id=$2 AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text AND t.status='active' AND NOT COALESCE(u.disabled,false)",
+        "SELECT u.phone,COALESCE(NULLIF(u.attributes,''),'{}')::jsonb AS attributes,t.id AS tenant_id FROM tc_users u JOIN tc_devices d ON d.id=$2 JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id WHERE u.id=$1 AND (EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=u.id AND ud.deviceid=$2) OR EXISTS(WITH RECURSIVE ancestors AS(SELECT groupid AS id FROM tc_devices WHERE id=$2 UNION SELECT g.groupid FROM tc_groups g JOIN ancestors a ON g.id=a.id WHERE g.groupid IS NOT NULL) SELECT 1 FROM tc_user_group ug WHERE ug.userid=u.id AND ug.groupid IN(SELECT id FROM ancestors))) AND COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text AND t.status='active' AND NOT COALESCE(u.disabled,false)",
         [userId, deviceId],
       )
     ).rows[0];

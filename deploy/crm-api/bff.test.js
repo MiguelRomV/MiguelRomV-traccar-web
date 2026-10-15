@@ -378,3 +378,50 @@ test("Super native event proxy elevates after role resolution; regular roles ret
     await f.close();
   }
 });
+
+test(
+  "Manager WebSocket filters native events and removes revoked devices from snapshots",
+  { timeout: 10000 },
+  async () => {
+    let assigned = [7],
+      role = "MANAGER";
+    const f = await bffFixture({
+      tenantAccess: {
+        resolve: async () => ({ role, isSuperAdmin: false }),
+        assignedDeviceIds: async () => assigned,
+      },
+      globalMapSnapshot: async () => {
+        throw new Error("must not use global data");
+      },
+      managerMapSnapshot: async () => ({
+        globalSnapshot: true,
+        devices: assigned.map((id) => ({ id })),
+        positions: [],
+      }),
+    });
+    try {
+      const ws = await openSocket(f.url, await f.login());
+      const read = () =>
+        new Promise((resolve) =>
+          ws.once("message", (data) => resolve(JSON.parse(data))),
+        );
+      assert.deepEqual((await read()).devices, [{ id: 7 }]);
+      const events = read();
+      f.controls.broadcast({
+        events: [
+          { id: 1, deviceId: 7 },
+          { id: 2, deviceId: 99 },
+        ],
+        logs: [{ deviceId: 99 }],
+        devices: [{ id: 99 }],
+      });
+      assert.deepEqual((await events).events, [{ id: 1, deviceId: 7 }]);
+      assigned = [];
+      assert.deepEqual((await read()).devices, []);
+      role = "VIEWER";
+      await new Promise((resolve) => ws.once("close", resolve));
+    } finally {
+      await f.close();
+    }
+  },
+);

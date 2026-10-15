@@ -1,3 +1,4 @@
+import { globalMapSnapshot } from "./map-tenancy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nativeDeviceRequest } from "./device-scope.js";
@@ -52,4 +53,18 @@ test("Super access uses privileged native credentials only for device routes", (
       nativeDeviceRequest("/api/events", auth, { isSuperAdmin: true }, null),
     { status: 503 },
   );
+});
+
+test("Global SQL map snapshot normalizes CHAR status padding", async () => {
+  const value = await globalMapSnapshot({
+    query: async () => ({
+      rows: [
+        {
+          device: { id: 1, status: "online  ", attributes: "{}" },
+          position: null,
+        },
+      ],
+    }),
+  });
+  assert.equal(value.devices[0].status, "online");
 });

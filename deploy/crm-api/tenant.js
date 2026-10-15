@@ -105,6 +105,20 @@ export function createTenantAccess(rawPool) {
         ? undefined
         : tenantFailure(403, "admin required"),
     );
+  const requireManagerOrAdmin = (req, _res, next) =>
+    next(
+      req.tenantContext?.isSuperAdmin ||
+        ["ADMIN", "MANAGER"].includes(req.tenantContext?.role)
+        ? undefined
+        : tenantFailure(403, "manager_or_admin_required"),
+    );
+  const assignedDeviceIds = async (req, conn = rawPool) =>
+    (
+      await conn.query(
+        `WITH RECURSIVE permitted AS(SELECT g.id FROM tc_groups g JOIN tc_user_group ug ON ug.groupid=g.id WHERE ug.userid=$1 UNION SELECT g.id FROM tc_groups g JOIN permitted p ON g.groupid=p.id) SELECT d.id FROM tc_devices d WHERE COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=$2 AND (EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=$1 AND ud.deviceid=d.id) OR d.groupid IN(SELECT id FROM permitted)) ORDER BY d.id`,
+        [req.user.id, String(req.tenantContext.tenantId)],
+      )
+    ).rows.map((d) => d.id);
   const resolveTenantId = (req) => {
     const tid = req.tenantContext?.tenantId;
     if (!Number.isSafeInteger(tid))
@@ -142,6 +156,12 @@ export function createTenantAccess(rawPool) {
     if (
       !row ||
       (!req.tenantContext?.isSuperAdmin && tid !== req.tenantContext?.tenantId)
+    )
+      throw tenantFailure(404, "Device not found");
+    if (
+      !req.tenantContext?.isSuperAdmin &&
+      req.tenantContext?.role === "MANAGER" &&
+      !(await assignedDeviceIds(req, conn)).includes(deviceId)
     )
       throw tenantFailure(404, "Device not found");
     return row;
@@ -223,6 +243,8 @@ export function createTenantAccess(rawPool) {
     resolve,
     requireSuperAdmin,
     requireTenantAdmin,
+    requireManagerOrAdmin,
+    assignedDeviceIds,
     resolveTenantId,
     member,
     device,

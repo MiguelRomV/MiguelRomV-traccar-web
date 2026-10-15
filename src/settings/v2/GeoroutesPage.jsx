@@ -90,7 +90,7 @@ const validPoint = (p) =>
   Math.abs(p.lat) <= 90 &&
   Math.abs(p.lng) <= 180;
 export default function GeoroutesPage() {
-  const { isSuperAdmin } = useCurrentRole(),
+  const { isSuperAdmin, role } = useCurrentRole(),
     user = useSelector((s) => s.session.user),
     toast = useToast();
   const [rows, setRows] = useState([]),
@@ -144,10 +144,16 @@ export default function GeoroutesPage() {
     setBusy(true);
     setError("");
     try {
-      const [opts, devices] = await Promise.all([
-        api("/api/admin/devices/options"),
-        api(isSuperAdmin ? "/api/super/devices" : "/api/admin/devices"),
-      ]);
+      const [opts, devices] =
+        role === "MANAGER"
+          ? await api("/api/georoutes/options").then((v) => [
+              v,
+              { items: v.devices },
+            ])
+          : await Promise.all([
+              api("/api/admin/devices/options"),
+              api(isSuperAdmin ? "/api/super/devices" : "/api/admin/devices"),
+            ]);
       setOptions({ tenants: opts.tenants, devices: devices.items });
       if (row) {
         const current = await api("/api/georoutes/" + row.id);

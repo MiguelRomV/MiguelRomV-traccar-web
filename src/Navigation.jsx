@@ -255,17 +255,17 @@ const Navigation = () => {
             <Route
               path="georoutes"
               element={
-                <AdminRoute>
+                <RoleRoute roles={[ADMIN, MANAGER]}>
                   <GeoroutesPage />
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route
               path="geofence/:id?"
               element={
-                <AdminRoute>
+                <RoleRoute roles={[ADMIN, MANAGER]}>
                   <GeofenceEditPage />
-                </AdminRoute>
+                </RoleRoute>
               }
             />
             <Route

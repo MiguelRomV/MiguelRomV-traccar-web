@@ -1,3 +1,4 @@
+import { managerGeofenceScope } from "./manager-geofences.js";
 import { parseAttributes, tenantFailure as fail } from "./tenant.js";
 import { writeAuditEvent, requestAudit } from "./audit-writer.js";
 const positive = (v) => {
@@ -12,6 +13,11 @@ export function registerGeofenceNotify(
 ) {
   const context = async (req) => {
     const gid = positive(req.params.id);
+    const manager =
+      !req.tenantContext.isSuperAdmin && req.tenantContext.role === "MANAGER";
+    const managerScope = manager
+      ? await managerGeofenceScope(pool, access, req, gid, req.method !== "GET")
+      : null;
     const g = (
       await pool.query(
         "SELECT id,name,attributes FROM tc_geofences WHERE id=$1",
@@ -27,6 +33,7 @@ export function registerGeofenceNotify(
       )
         throw fail(404, "geofence_not_found");
       if (
+        !manager &&
         !(
           await pool.query(
             "SELECT 1 FROM tc_user_geofence WHERE userid=$1 AND geofenceid=$2",
@@ -54,7 +61,7 @@ export function registerGeofenceNotify(
         "SELECT id,name FROM tc_devices WHERE COALESCE(NULLIF(attributes,''),'{}')::jsonb->>'tenant_id'=$1 ORDER BY name",
         [String(tid)],
       )
-    ).rows;
+    ).rows.filter((d) => !managerScope || managerScope.assigned.has(d.id));
     const old = (
       await pool.query(
         "SELECT * FROM tc_notifications WHERE COALESCE(NULLIF(attributes,''),'{}')::jsonb->>'managedBy'=$1 AND COALESCE(NULLIF(attributes,''),'{}')::jsonb->>'geofenceId'=$2 AND COALESCE(NULLIF(attributes,''),'{}')::jsonb->>'tenant_id'=$3",
@@ -66,20 +73,22 @@ export function registerGeofenceNotify(
   app.get(
     "/api/geofences/:id/notify-config",
     authenticate,
-    access.requireTenantAdmin,
+    access.requireManagerOrAdmin,
     async (req, res) => {
       const c = await context(req);
       res.set("Cache-Control", "no-store").json({
         tenantId: c.tid,
         availableDevices: c.devices,
-        devices: parseAttributes(c.old[0]?.attributes).devices || [],
+        devices: (parseAttributes(c.old[0]?.attributes).devices || []).filter(
+          (d) => c.devices.some((x) => x.id === d.deviceId),
+        ),
       });
     },
   );
   app.post(
     "/api/geofences/:id/notify-config",
     authenticate,
-    access.requireTenantAdmin,
+    access.requireManagerOrAdmin,
     async (req, res) => {
       const c = await context(req),
         list = req.body.devices;
@@ -202,8 +211,8 @@ export function registerGeofenceNotify(
             }
             const users = (
               await conn.query(
-                "SELECT DISTINCT u.id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id AND m.tenant_id=$2 WHERE NOT u.disabled AND (EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=u.id AND ud.deviceid=$1) OR u.id=(SELECT owner_user_id FROM tc_tenants WHERE id=$2))",
-                [d.deviceId, c.tid],
+                "SELECT DISTINCT u.id FROM tc_users u JOIN tc_tenant_members m ON m.user_id=u.id AND m.tenant_id=$2 WHERE NOT u.disabled AND (EXISTS(SELECT 1 FROM tc_user_device ud WHERE ud.userid=u.id AND ud.deviceid=$1) OR u.id=(SELECT owner_user_id FROM tc_tenants WHERE id=$2) OR u.id=$3)",
+                [d.deviceId, c.tid, req.user.id],
               )
             ).rows;
             for (const u of users)

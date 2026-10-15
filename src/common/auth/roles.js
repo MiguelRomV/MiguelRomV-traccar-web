@@ -4,10 +4,10 @@ export const MANAGER = "MANAGER";
 export const VIEWER = "VIEWER";
 
 export function getUserRole(user) {
-  if (user?.attributes?.is_super_admin === true || user?.administrator === true)
-    return SUPER_ADMIN;
+  if (user?.attributes?.is_super_admin === true) return SUPER_ADMIN;
   const role = user?.attributes?.tenant_role;
   if ([ADMIN, MANAGER, VIEWER].includes(role)) return role;
+  if (user?.administrator === true) return SUPER_ADMIN;
   return user?.attributes?.role === MANAGER ? MANAGER : VIEWER;
 }
 
@@ -34,7 +34,18 @@ export const rolePermissions = {
     "devices",
     "users",
   ],
-  [MANAGER]: ["map", "help", "devices"],
+  [MANAGER]: [
+    "map",
+    "replay",
+    "help",
+    "settings",
+    "reports",
+    "commands",
+    "notifications",
+    "geofences",
+    "georoutes",
+    "mirror",
+  ],
   [VIEWER]: ["map", "help"],
 };
 

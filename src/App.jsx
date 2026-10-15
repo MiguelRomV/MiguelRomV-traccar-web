@@ -37,7 +37,7 @@ const App = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isAdmin } = useCurrentRole();
+  const { isAdmin, role } = useCurrentRole();
 
   const desktop = useMediaQuery(theme.breakpoints.up("md"));
 
@@ -97,8 +97,10 @@ const App = () => {
       user.attributes?.audit_support === true && pathname === "/settings/audit"
     ) &&
     !(
-      user.attributes?.tenant_role === "MANAGER" &&
-      pathname === "/settings/devices"
+      role === "MANAGER" &&
+      /^\/(?:replay|reports(?:\/|$)|commands(?:\/|$)|notifications(?:\/|$)|geofences(?:\/|$)|settings$|settings\/(?:account$|georoutes$|geofence(?:\/|$)))/.test(
+        pathname,
+      )
     ) &&
     !/^\/position\/\d+$/.test(pathname)
   ) {

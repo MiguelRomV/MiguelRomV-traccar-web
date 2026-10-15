@@ -81,9 +81,7 @@ export default function DevicesPage() {
     positions = useSelector((s) => s.session.positions),
     loaded = useSelector((s) => s.devices.loaded);
   const user = useSelector((s) => s.session.user);
-  const canCreate = ["SUPER_ADMIN", "ADMIN", "MANAGER"].includes(
-    getUserRole(user),
-  );
+  const canCreate = ["SUPER_ADMIN", "ADMIN"].includes(getUserRole(user));
   const [assigning, setAssigning] = useState(null),
     [globalDevices, setGlobalDevices] = useState([]),
     [globalLoading, setGlobalLoading] = useState(true),

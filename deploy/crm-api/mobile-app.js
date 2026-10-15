@@ -103,7 +103,8 @@ export function registerMobileAppRoutes(app, { pool, authenticate, config }) {
     const users = deviceId
       ? (
           await pool.query(
-            `SELECT DISTINCT userid AS user_id FROM tc_user_device ud WHERE deviceid=$1
+            `WITH RECURSIVE device_groups AS(SELECT groupid AS id FROM tc_devices WHERE id=$1 UNION SELECT g.groupid FROM tc_groups g JOIN device_groups dg ON g.id=dg.id WHERE g.groupid IS NOT NULL), eligible AS(SELECT userid FROM tc_user_device WHERE deviceid=$1 UNION SELECT userid FROM tc_user_group WHERE groupid IN(SELECT id FROM device_groups))
+              SELECT DISTINCT ud.userid AS user_id FROM eligible ud JOIN tc_users u ON u.id=ud.userid JOIN tc_tenant_members m ON m.user_id=u.id JOIN tc_tenants t ON t.id=m.tenant_id AND t.status='active' JOIN tc_devices d ON d.id=$1 WHERE COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id'=t.id::text
               AND ($2::text IS NULL OR EXISTS (
                 SELECT 1 FROM tc_user_notification un JOIN tc_notifications n ON n.id=un.notificationid
                 WHERE un.userid=ud.userid AND n.type=$2 AND n.calendarid IS NULL

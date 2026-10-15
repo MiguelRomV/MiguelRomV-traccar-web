@@ -1,3 +1,5 @@
+import { registerManagerGeofences } from "./manager-geofences.js";
+import { registerManagerScope, managerQuickTypes } from "./manager-scope.js";
 import { registerNotificationPreferences } from "./notification-preferences.js";
 import { nativeDeviceRequest } from "./device-scope.js";
 import { createTenantAccess } from "./tenant.js";
@@ -89,6 +91,11 @@ export function createApp({ pool, config, request = fetch }) {
   if (tenantAccess)
     config.globalMapSnapshot = () =>
       tenantAccess.run({ isSuperAdmin: true }, () => globalMapSnapshot(pool));
+  if (tenantAccess)
+    config.managerMapSnapshot = async (req) =>
+      tenantAccess.run(req.tenantContext, async () =>
+        globalMapSnapshot(pool, await tenantAccess.assignedDeviceIds(req)),
+      );
   app.locals.tenantAccess = tenantAccess;
   if (tenantAccess)
     config.auditEvent = (req, action, metadata = {}) =>
@@ -111,6 +118,8 @@ export function createApp({ pool, config, request = fetch }) {
   const parseJson = express.json({ limit: "32kb" });
   const parseNotificationJson = express.json({ limit: "256kb" });
   app.use((req, res, next) => {
+    if (req.path === "/api/reports/export-audit")
+      return parseJson(req, res, next);
     if (req.path === "/api/notification-preferences")
       return parseNotificationJson(req, res, next);
     if (
@@ -206,17 +215,12 @@ export function createApp({ pool, config, request = fetch }) {
     }
   };
   const scopeAdmin = (req) =>
-    req.user.administrator === true ||
-    req.tenantContext?.isSuperAdmin ||
-    req.tenantContext?.role === "ADMIN";
+    tenantAccess
+      ? req.tenantContext?.isSuperAdmin === true ||
+        req.tenantContext?.role === "ADMIN"
+      : req.user.administrator === true;
   const admin = (req, _res, next) =>
-    next(
-      req.user.administrator === true ||
-        req.tenantContext?.role === "ADMIN" ||
-        req.tenantContext?.isSuperAdmin
-        ? undefined
-        : failure(403, "Administrator required"),
-    );
+    next(scopeAdmin(req) ? undefined : failure(403, "Administrator required"));
   const service = (req) => {
     if (config.serviceToken)
       return { Authorization: "Bearer " + config.serviceToken };
@@ -310,6 +314,7 @@ export function createApp({ pool, config, request = fetch }) {
       });
     });
     app.use(auditHttp({ pool, onWarning: config.onServiceWarning }));
+    registerManagerScope(app, { pool, access: tenantAccess, traccar });
     registerGlobalMap(app, {
       authenticate,
       snapshot: config.globalMapSnapshot,
@@ -322,6 +327,13 @@ export function createApp({ pool, config, request = fetch }) {
       traccar,
       service,
       rate,
+    });
+    registerManagerGeofences(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      traccar,
+      service,
     });
     registerGeofenceNotify(app, {
       pool,
@@ -786,6 +798,40 @@ export function createApp({ pool, config, request = fetch }) {
     "positionSingle",
     "rebootDevice",
   ]);
+  app.get("/api/commands/types", authenticate, async (req, res) => {
+    if (req.query.deviceId)
+      await tenantAccess?.device(req, id(req.query.deviceId));
+    const types = await traccar(req.originalUrl, req.auth);
+    res.json(
+      scopeAdmin(req)
+        ? types
+        : types.filter((c) => managerQuickTypes.has(c.type) && !c.textChannel),
+    );
+  });
+  app.post("/api/reports/export-audit", authenticate, async (req, res) => {
+    if (tenantAccess)
+      await new Promise((resolve, reject) =>
+        tenantAccess.requireManagerOrAdmin(req, res, (e) =>
+          e ? reject(e) : resolve(),
+        ),
+      );
+    if (req.user.attributes?.allowExport === false || req.user.disableReports)
+      throw failure(403, "Export not permitted");
+    if (!["pdf", "xlsx", "csv"].includes(req.body?.format))
+      throw failure(400, "invalid_export_format");
+    rate(req, "report-export:" + req.user.id, 30, 60000);
+    await tenantAccess?.audit(req, "data.export", {
+      entityType: "report",
+      entityId: text(req.body.title || "Reporte", 200),
+      after: {
+        format: req.body.format,
+        filename: text(req.body.filename || "", 180),
+        rows: Number(req.body.rows) || 0,
+        phase: "authorized_before_download",
+      },
+    });
+    res.json({ ok: true });
+  });
   app.get("/api/commands/send", authenticate, async (req, res) => {
     const deviceId = id(req.query.deviceId);
     const devices = await traccar("/api/devices", req.auth);
@@ -799,19 +845,20 @@ export function createApp({ pool, config, request = fetch }) {
       scopeAdmin(req)
         ? commands
         : commands.filter(
-            (command) => quickTypes.has(command.type) && !command.textChannel,
+            (command) =>
+              managerQuickTypes.has(command.type) && !command.textChannel,
           ),
     );
   });
   app.post("/api/commands/send", authenticate, async (req, res) => {
     const deviceId = id(req.body.deviceId),
       type = text(req.body.type, 64);
-    const advanced = !quickTypes.has(type) || Boolean(req.body.textChannel);
-    if (
-      advanced &&
-      !scopeAdmin(req) &&
-      req.user.attributes?.role !== "MANAGER"
-    ) {
+    const manager =
+      req.tenantContext?.role === "MANAGER" && !req.tenantContext.isSuperAdmin;
+    const advanced =
+      !(manager ? managerQuickTypes : quickTypes).has(type) ||
+      Boolean(req.body.textChannel);
+    if (advanced && !scopeAdmin(req)) {
       await pool.query(
         "INSERT INTO tc_login_audit(user_id,device_type,success,user_agent) VALUES($1,$2,false,$3)",
         [

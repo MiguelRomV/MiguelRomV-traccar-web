@@ -148,7 +148,11 @@ export function registerGeoroutes(
   app,
   { pool, access, authenticate, request, config, rate },
 ) {
-  app.use("/api/georoutes", authenticate, access.requireTenantAdmin);
+  app.use("/api/georoutes", authenticate, access.requireManagerOrAdmin);
+  const visibleIds = (req) =>
+    req.tenantContext.role === "MANAGER" && !req.tenantContext.isSuperAdmin
+      ? access.assignedDeviceIds(req)
+      : Promise.resolve(null);
   const get = async (req, conn = pool, lock = false) => {
     const row = (
       await conn.query(
@@ -156,10 +160,18 @@ export function registerGeoroutes(
         [id(req.params.id)],
       )
     ).rows[0];
-    if (!row) throw fail(404, "georoute_not_found");
+    if (
+      !row ||
+      (req.tenantContext.role === "MANAGER" &&
+        !req.tenantContext.isSuperAdmin &&
+        row.created_by !== req.user.id)
+    )
+      throw fail(404, "georoute_not_found");
     return row;
   };
-  const validateDevices = async (conn, tid, ids) => {
+  const validateDevices = async (req, conn, tid, ids) => {
+    if (req.tenantContext.role === "MANAGER" && !req.tenantContext.isSuperAdmin)
+      for (const did of ids) await access.device(req, did, conn);
     const rows = (
       await conn.query(
         "SELECT id,attributes FROM tc_devices WHERE id=ANY($1::int[]) FOR SHARE",
@@ -172,8 +184,8 @@ export function registerGeoroutes(
     )
       throw fail(400, "georoute_device_outside_tenant");
   };
-  const setDevices = async (conn, row, ids) => {
-    await validateDevices(conn, row.tenant_id, ids);
+  const setDevices = async (req, conn, row, ids) => {
+    await validateDevices(req, conn, row.tenant_id, ids);
     await conn.query("DELETE FROM tc_georoute_devices WHERE route_id=$1", [
       row.id,
     ]);
@@ -217,6 +229,26 @@ export function registerGeoroutes(
     rate(req, "georoute-osrm:" + req.user.id, 30, 60000);
     return calculateRoute(input, request, config.osrmUrl);
   };
+  app.get("/api/georoutes/options", async (req, res) => {
+    const tid = access.resolveTenantId(req),
+      ids =
+        req.tenantContext.role === "MANAGER" && !req.tenantContext.isSuperAdmin
+          ? await access.assignedDeviceIds(req)
+          : null;
+    const devices = (
+      await pool.query(
+        "SELECT id,name,COALESCE(NULLIF(attributes,''),'{}')::jsonb AS attributes FROM tc_devices WHERE attributes::jsonb->>'tenant_id'=$1 AND ($2::int[] IS NULL OR id=ANY($2)) ORDER BY name",
+        [String(tid), ids],
+      )
+    ).rows;
+    res.json({
+      tenantId: tid,
+      tenants: [
+        { id: tid, name: req.tenantContext.tenant?.name || "Mi empresa" },
+      ],
+      devices,
+    });
+  });
   app.post("/api/georoutes/preview", async (req, res) =>
     res.json(await routing(req, routeInput(req.body))),
   );
@@ -227,37 +259,45 @@ export function registerGeoroutes(
         : null;
     const rows = (
       await pool.query(
-        `SELECT r.*,t.name AS tenant_name,(SELECT count(*)::int FROM tc_georoute_devices rd JOIN tc_devices d ON d.id=rd.device_id WHERE rd.route_id=r.id AND d.attributes::jsonb->>'tenant_id'=r.tenant_id::text) AS device_count,
-    (SELECT count(*)::int FROM (SELECT DISTINCT ON(device_id) state FROM tc_georoute_runs WHERE route_id=r.id ORDER BY device_id,updated_at DESC) latest WHERE latest.state->>'status' IN ('on_route','deviated','late') AND NOT COALESCE((latest.state->>'finished')::boolean,false)) AS in_transit_count,
-    (SELECT count(*)::int FROM tc_georoute_events e WHERE e.route_id=r.id AND e.event_type='deviated' AND e.occurred_at>NOW()-interval '7 days' AND COALESCE((e.metadata->>'alertSuppressed')::boolean,false)=false) AS deviation_count,
-    (SELECT json_build_object('type',e.event_type,'at',e.occurred_at) FROM tc_georoute_events e WHERE e.route_id=r.id ORDER BY occurred_at DESC,id DESC LIMIT 1) AS last_event
-    FROM tc_georoutes r JOIN tc_tenants t ON t.id=r.tenant_id WHERE ($1::int IS NULL OR r.tenant_id=$1) ORDER BY r.active DESC,r.name,r.id`,
-        [tid],
+        `SELECT r.*,t.name AS tenant_name,(SELECT count(*)::int FROM tc_georoute_devices rd JOIN tc_devices d ON d.id=rd.device_id WHERE rd.route_id=r.id AND d.attributes::jsonb->>'tenant_id'=r.tenant_id::text AND ($3::int[] IS NULL OR d.id=ANY($3))) AS device_count,
+    (SELECT count(*)::int FROM (SELECT DISTINCT ON(device_id) state FROM tc_georoute_runs WHERE route_id=r.id AND ($3::int[] IS NULL OR device_id=ANY($3)) ORDER BY device_id,updated_at DESC) latest WHERE latest.state->>'status' IN ('on_route','deviated','late') AND NOT COALESCE((latest.state->>'finished')::boolean,false)) AS in_transit_count,
+    (SELECT count(*)::int FROM tc_georoute_events e WHERE e.route_id=r.id AND ($3::int[] IS NULL OR e.device_id=ANY($3)) AND e.event_type='deviated' AND e.occurred_at>NOW()-interval '7 days' AND COALESCE((e.metadata->>'alertSuppressed')::boolean,false)=false) AS deviation_count,
+    (SELECT json_build_object('type',e.event_type,'at',e.occurred_at) FROM tc_georoute_events e WHERE e.route_id=r.id AND ($3::int[] IS NULL OR e.device_id=ANY($3)) ORDER BY occurred_at DESC,id DESC LIMIT 1) AS last_event
+    FROM tc_georoutes r JOIN tc_tenants t ON t.id=r.tenant_id WHERE ($1::int IS NULL OR r.tenant_id=$1) AND ($2::int IS NULL OR r.created_by=$2) ORDER BY r.active DESC,r.name,r.id`,
+        [
+          tid,
+          req.tenantContext.role === "MANAGER" &&
+          !req.tenantContext.isSuperAdmin
+            ? req.user.id
+            : null,
+          await visibleIds(req),
+        ],
       )
     ).rows;
     res.set("Cache-Control", "no-store").json({ items: rows });
   });
   app.get("/api/georoutes/:id", async (req, res) => {
-    const row = await get(req);
+    const row = await get(req),
+      visible = await visibleIds(req);
     const devices = (
       await pool.query(
         `SELECT d.id,d.name,run.state AS route_state FROM tc_georoute_devices rd JOIN tc_devices d ON d.id=rd.device_id
   LEFT JOIN LATERAL(SELECT state FROM tc_georoute_runs WHERE route_id=rd.route_id AND device_id=d.id ORDER BY updated_at DESC LIMIT 1) run ON true
-  WHERE rd.route_id=$1 AND d.attributes::jsonb->>'tenant_id'=$2 ORDER BY d.name`,
-        [row.id, String(row.tenant_id)],
+  WHERE rd.route_id=$1 AND d.attributes::jsonb->>'tenant_id'=$2 AND ($3::int[] IS NULL OR d.id=ANY($3)) ORDER BY d.name`,
+        [row.id, String(row.tenant_id), visible],
       )
     ).rows;
     const events = (
       await pool.query(
-        "SELECT * FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days' ORDER BY occurred_at DESC,id DESC LIMIT 500",
-        [row.id],
+        "SELECT * FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days' AND ($2::int[] IS NULL OR device_id=ANY($2)) ORDER BY occurred_at DESC,id DESC LIMIT 500",
+        [row.id, visible],
       )
     ).rows;
     const historyTotal = Number(
       (
         await pool.query(
-          "SELECT count(*)::int AS total FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days'",
-          [row.id],
+          "SELECT count(*)::int AS total FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days' AND ($2::int[] IS NULL OR device_id=ANY($2))",
+          [row.id, visible],
         )
       ).rows[0].total,
     );
@@ -276,8 +316,8 @@ export function registerGeoroutes(
       limit = integer(Number(req.query.limit || 100), 1, 500);
     const items = (
       await pool.query(
-        "SELECT *,count(*) OVER()::int AS total FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days' ORDER BY occurred_at DESC,id DESC LIMIT $2 OFFSET $3",
-        [row.id, limit, offset],
+        "SELECT *,count(*) OVER()::int AS total FROM tc_georoute_events WHERE route_id=$1 AND occurred_at>NOW()-interval '7 days' AND ($4::int[] IS NULL OR device_id=ANY($4)) ORDER BY occurred_at DESC,id DESC LIMIT $2 OFFSET $3",
+        [row.id, limit, offset, await visibleIds(req)],
       )
     ).rows;
     res.json({ items, total: items[0]?.total || 0, limit, offset });
@@ -319,7 +359,7 @@ export function registerGeoroutes(
           ],
         )
       ).rows[0];
-      await setDevices(c, row, input.deviceIds);
+      await setDevices(req, c, row, input.deviceIds);
       await audit(req, c, "georoute.create", row, null, {
         ...input,
         ...computed,
@@ -362,6 +402,18 @@ export function registerGeoroutes(
       ).rows[0];
       if (tenant?.status !== "active") throw fail(403, "tenant_suspended");
       const current = await get(req, c, true);
+      if (
+        req.tenantContext.role === "MANAGER" &&
+        !req.tenantContext.isSuperAdmin &&
+        !Object.hasOwn(req.body, "deviceIds")
+      )
+        for (const d of (
+          await c.query(
+            "SELECT device_id FROM tc_georoute_devices WHERE route_id=$1",
+            [old.id],
+          )
+        ).rows)
+          await access.device(req, d.device_id, c);
       if (current.revision !== old.revision || !current.active)
         throw fail(409, "georoute_changed");
       const row = (
@@ -389,7 +441,7 @@ export function registerGeoroutes(
       ).rows[0];
       if (!row) throw fail(409, "georoute_changed");
       if (Object.hasOwn(req.body, "deviceIds"))
-        await setDevices(c, row, input.deviceIds);
+        await setDevices(req, c, row, input.deviceIds);
       await audit(req, c, "georoute.edit", row, old, { ...input, ...computed });
       return row;
     });
@@ -414,7 +466,7 @@ export function registerGeoroutes(
       await c.query("SELECT id FROM tc_georoutes WHERE id=$1 FOR UPDATE", [
         row.id,
       ]);
-      await setDevices(c, row, ids);
+      await setDevices(req, c, row, ids);
       await audit(req, c, "georoute.assign", row, null, { deviceIds: ids });
     });
     res.json({ deviceIds: ids });

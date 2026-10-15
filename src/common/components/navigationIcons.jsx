@@ -45,12 +45,12 @@ export const visibleNavigationItems = (role) =>
         role === SUPER_ADMIN ||
         role === ADMIN ||
         item.value === "map" ||
-        (role === MANAGER && item.value === "settings")
+        role === MANAGER
       );
     })
     .map((item) =>
       role === MANAGER && item.value === "settings"
-        ? { ...item, href: "/settings/devices" }
+        ? { ...item, href: "/settings/account" }
         : item,
     );
 

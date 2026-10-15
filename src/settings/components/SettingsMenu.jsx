@@ -64,18 +64,14 @@ export default function SettingsMenu() {
       icon: HistoryOutlined,
     });
   } else if (role === "MANAGER")
-    items.push({
-      title: "Dispositivos",
-      link: "/settings/devices",
-      icon: DirectionsCarOutlined,
-    });
+    items.push({ title: "Geocercas", link: "/geofences", icon: RouteOutlined });
   if (support && !isAdmin)
     items.push({
       title: "Auditoría",
       link: "/settings/audit",
       icon: HistoryOutlined,
     });
-  if (isAdmin)
+  if (isAdmin || role === "MANAGER")
     items.push({
       title: "Georutas",
       link: "/settings/georoutes",

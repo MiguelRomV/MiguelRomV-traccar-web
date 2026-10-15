@@ -53,8 +53,7 @@ export function registerDeviceManagementRoutes(
 ) {
   const authorize = (req, _res, next) =>
     next(
-      req.tenantContext?.isSuperAdmin ||
-        ["ADMIN", "MANAGER"].includes(req.tenantContext?.role)
+      req.tenantContext?.isSuperAdmin || req.tenantContext?.role === "ADMIN"
         ? undefined
         : failure(403, "device_creation_forbidden"),
     );
@@ -91,7 +90,7 @@ export function registerDeviceManagementRoutes(
         await pool.query(
           `SELECT d.id,d.name,d.uniqueid AS "uniqueId",d.category,d.groupid AS "groupId",
       d.lastupdate AS "lastUpdate",COALESCE(NULLIF(d.attributes,''),'{}')::jsonb AS attributes,
-      COALESCE(NULLIF(d.status,''),'unknown') AS status,
+      COALESCE(NULLIF(BTRIM(d.status::text),''),'unknown') AS status,
       json_build_object('tenant_name',t.name,'tenant_id',t.id,'assigned_clients',
         COALESCE((SELECT string_agg(u.name, ', ' ORDER BY u.name) FROM tc_user_device ud JOIN tc_users u ON u.id=ud.userid
           WHERE ud.deviceid=d.id AND NOT u.disabled AND NOT u.administrator AND (t.owner_user_id IS NULL OR u.id<>t.owner_user_id)),''),

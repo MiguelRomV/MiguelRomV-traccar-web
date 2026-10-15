@@ -1,6 +1,6 @@
 import { nativeDeviceRequest } from "./device-scope.js";
 import { createHash } from "node:crypto";
-import { WebSocketServer } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 import { publicMirrorPath } from "./mirror.js";
 import { Buffer } from "node:buffer";
 import { isIP } from "node:net";
@@ -473,10 +473,48 @@ export function createBff({ pool, config, request = fetch }) {
         await authorize(req); // Close the validation/registration revocation race.
         if (
           !socket.destroyed &&
-          req.tenantContext?.isSuperAdmin &&
+          (req.tenantContext?.isSuperAdmin ||
+            req.tenantContext?.role === "MANAGER") &&
           config.globalMapSnapshot
         ) {
           globalWs.handleUpgrade(req, socket, head, (ws) => {
+            const manager =
+              req.tenantContext?.role === "MANAGER" &&
+              !req.tenantContext?.isSuperAdmin;
+            if (manager) {
+              const upstream = new WebSocket(
+                config.traccarUrl.replace(/^http/, "ws").replace(/\/$/, "") +
+                  "/api/socket",
+                { headers: req.auth, maxPayload: 1048576 },
+              );
+              entry.upstream = { destroy: () => upstream.terminate() };
+              upstream.on("error", () =>
+                ws.close(4000, "upstream_unavailable"),
+              );
+              upstream.on("close", () => ws.close(4000, "upstream_closed"));
+              upstream.on("message", async (raw) => {
+                try {
+                  await authorize(req);
+                  if (
+                    req.tenantContext?.role !== "MANAGER" ||
+                    req.tenantContext.isSuperAdmin
+                  )
+                    return ws.close(4000, "scope_changed");
+                  const ids = new Set(
+                    await config.tenantAccess.assignedDeviceIds(req),
+                  );
+                  const data = JSON.parse(raw.toString());
+                  const events = (data.events || []).filter((e) =>
+                    ids.has(e.deviceId),
+                  );
+                  if (events.length && ws.readyState === 1)
+                    ws.send(JSON.stringify({ events }));
+                } catch {
+                  ws.close(4000, "session_or_data_unavailable");
+                }
+              });
+              ws.once("close", () => upstream.terminate());
+            }
             let busy = false;
             const publish = async () => {
               if (busy || ws.readyState !== 1 || ws.bufferedAmount > 1048576)
@@ -484,9 +522,20 @@ export function createBff({ pool, config, request = fetch }) {
               busy = true;
               try {
                 await authorize(req);
-                if (!req.tenantContext?.isSuperAdmin)
+                if (
+                  manager
+                    ? req.tenantContext?.role !== "MANAGER" ||
+                      req.tenantContext.isSuperAdmin
+                    : !req.tenantContext?.isSuperAdmin
+                )
                   return ws.close(4000, "scope_changed");
-                ws.send(JSON.stringify(await config.globalMapSnapshot()));
+                ws.send(
+                  JSON.stringify(
+                    await (manager
+                      ? config.managerMapSnapshot(req)
+                      : config.globalMapSnapshot()),
+                  ),
+                );
               } catch {
                 ws.close(4000, "session_or_data_unavailable");
               } finally {
