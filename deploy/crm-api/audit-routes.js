@@ -79,6 +79,15 @@ export async function verifyChain(db) {
   ).rows[0];
   return row;
 }
+export const auditKpiPredicates = {
+  today: "TRUE",
+  fleet: "e.category='flota'",
+  critical: "e.severity='critico'",
+  failed: "e.result='fallo'",
+  suspensions: "e.action IN('tenant.suspend','user.disable','service.suspend')",
+};
+const auditToday =
+  "(e.occurred_at AT TIME ZONE 'America/Mexico_City')::date=(NOW() AT TIME ZONE 'America/Mexico_City')::date";
 export function registerAuditRoutes(app, { pool, access, authenticate }) {
   const filters = (req) => {
     const q = req.query,
@@ -115,6 +124,11 @@ export function registerAuditRoutes(app, { pool, access, authenticate }) {
         if (!allowed.includes(q[key])) throw failure(400, "invalid_filter");
         add(`e.${column}=?`, q[key]);
       }
+    }
+    if (q.kpi) {
+      if (!Object.hasOwn(auditKpiPredicates, q.kpi))
+        throw failure(400, "invalid_filter");
+      where.push(auditKpiPredicates[q.kpi]);
     }
     if (q.actorId) {
       if (!/^[1-9]\d*$/.test(q.actorId)) throw failure(400, "invalid_filter");
@@ -208,10 +222,9 @@ export function registerAuditRoutes(app, { pool, access, authenticate }) {
       });
       const kpis = (
         await pool.query(
-          `SELECT count(*) FILTER(WHERE (e.occurred_at AT TIME ZONE 'America/Mexico_City')::date=(NOW() AT TIME ZONE 'America/Mexico_City')::date)::int AS today,
+          `SELECT count(*) FILTER(WHERE ${auditToday})::int AS today,
     count(*) FILTER(WHERE e.occurred_at>=date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City'-interval '1 day' AND e.occurred_at<date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City')::int AS previous,
-    count(*) FILTER(WHERE category='flota' AND e.occurred_at>=date_trunc('day',NOW() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City')::int AS fleet,
-    count(*) FILTER(WHERE severity='critico')::int AS critical,count(*) FILTER(WHERE result<>'exito')::int AS failed,count(*) FILTER(WHERE action IN('tenant.suspend','user.disable'))::int AS suspensions
+    ${["fleet", "critical", "failed", "suspensions"].map((key) => `count(*) FILTER(WHERE ${auditToday} AND ${auditKpiPredicates[key]})::int AS ${key}`).join(",")}
     FROM tc_audit_events e ${scope.where}`,
           scope.values,
         )

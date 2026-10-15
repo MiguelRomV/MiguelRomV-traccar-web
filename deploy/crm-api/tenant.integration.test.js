@@ -3535,3 +3535,76 @@ test(
     }
   },
 );
+
+test(
+  "Audit KPI invariant: reset presets match table totals, enum filters and inclusive Mexico dates",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      for (const [action, result] of [
+        ["command.request", "fallo"],
+        ["device.edit", "exito"],
+        ["service.suspend", "exito"],
+      ])
+        await f.app.locals.tenantAccess.run({ isSuperAdmin: true }, () =>
+          writeAuditEvent(f.app.locals.tenantAccess.pool, {
+            action,
+            result,
+            tenant_id: f.a.id,
+            actor_id: f.a.owner.id,
+            entity_type: "qa",
+            entity_id: f.marker,
+          }),
+        );
+      const day = mexicoDay(new Date()),
+        base = "/api/super/audit?from=" + day + "&to=" + day;
+      for (const key of [
+        "today",
+        "fleet",
+        "critical",
+        "failed",
+        "suspensions",
+      ]) {
+        const response = await f.call(
+          f.superTenant.owner.id,
+          base + "&kpi=" + key,
+        );
+        assert.equal(response.status, 200, await response.clone().text());
+        const value = await response.json();
+        assert.equal(
+          value.total,
+          value.kpis[key],
+          key + " must match filtered total",
+        );
+      }
+      for (const [key, value] of [
+        ["category", "flota"],
+        ["severity", "critico"],
+        ["result", "fallo"],
+      ]) {
+        const response = await f.call(
+          f.superTenant.owner.id,
+          base + "&" + key + "=" + value,
+        );
+        assert.equal(response.status, 200);
+        const rows = (await response.json()).items;
+        assert(rows.length > 0);
+        assert(rows.every((r) => r[key] === value));
+      }
+      assert.equal(
+        (await f.call(f.superTenant.owner.id, base + "&severity=Crítico"))
+          .status,
+        400,
+      );
+      const dayResponse = await f.call(
+        f.a.owner.id,
+        "/api/admin/audit?from=" + day + "&to=" + day,
+      );
+      assert.equal(dayResponse.status, 200);
+      assert((await dayResponse.json()).total > 0);
+    } finally {
+      await f.close();
+    }
+  },
+);

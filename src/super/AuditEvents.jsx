@@ -91,6 +91,7 @@ export default function AuditEvents() {
     () =>
       Object.fromEntries(
         [
+          "kpi",
           "tenantId",
           "category",
           "action",
@@ -206,6 +207,20 @@ export default function AuditEvents() {
       { replace: true },
     );
   };
+  const applyKpi = (kind) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const key of [...next.keys()])
+          if (key.startsWith("audit_") && key !== "audit_limit")
+            next.delete(key);
+        next.set("audit_kpi", kind);
+        next.set("audit_from", today());
+        next.set("audit_to", today());
+        return next;
+      },
+      { replace: true },
+    );
   const exportFile = async (format) => {
     setBusy(true);
     try {
@@ -333,8 +348,8 @@ export default function AuditEvents() {
         }}
       >
         {[
-          ["today", "Eventos de hoy", () => preset(1)],
-          ["fleet", "Cambios de flota hoy", () => preset(1, "flota")],
+          ["today", "Eventos de hoy", () => applyKpi("today")],
+          ["fleet", "Cambios de flota hoy", () => applyKpi("fleet")],
         ].map(([key, label, click]) => (
           <Button
             key={key}
@@ -382,7 +397,7 @@ export default function AuditEvents() {
               size="small"
               color="error"
               sx={{ justifyContent: "space-between" }}
-              onClick={() => change("severity", "critico")}
+              onClick={() => applyKpi("critical")}
             >
               Críticos <strong>{data.kpis.critical ?? "—"}</strong>
             </Button>
@@ -390,13 +405,17 @@ export default function AuditEvents() {
               size="small"
               color="warning"
               sx={{ justifyContent: "space-between" }}
-              onClick={() => change("result", "fallo")}
+              onClick={() => applyKpi("failed")}
             >
               Fallidos <strong>{data.kpis.failed ?? "—"}</strong>
             </Button>
-            <Typography variant="caption">
-              Suspensiones: {data.kpis.suspensions ?? "—"}
-            </Typography>
+            <Button
+              size="small"
+              sx={{ justifyContent: "space-between" }}
+              onClick={() => applyKpi("suspensions")}
+            >
+              Suspensiones <strong>{data.kpis.suspensions ?? "—"}</strong>
+            </Button>
           </Stack>
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5, bgcolor: "#F5F8FC" }}>
@@ -426,17 +445,10 @@ export default function AuditEvents() {
               }
             />
           </Box>
-          <Typography variant="caption" color="text.secondary">
+          <Typography component="div" variant="caption" color="text.secondary">
             {data.kpis.integrity
-              ? `${data.kpis.integrity.total} registros · ${data.kpis.integrity.broken} fallos`
+              ? `${data.kpis.integrity.total} registros · ${data.kpis.integrity.broken} fallos · ${data.kpis.integrity.scope === "global_chain" ? "Cadena global verificada" : "Registros de la empresa"}`
               : "Sin verificación disponible"}
-          </Typography>
-          <Typography display="block" variant="caption" color="text.secondary">
-            {data.kpis.integrity?.scope === "global_chain"
-              ? "Cadena global verificada"
-              : data.kpis.integrity?.scope === "visible_records"
-                ? "Registros de la empresa"
-                : "—"}
           </Typography>
         </Paper>
       </Box>
@@ -508,6 +520,20 @@ export default function AuditEvents() {
         </Box>
       </Collapse>
       <Stack direction="row" gap={1} sx={{ flexWrap: "wrap" }}>
+        {filters.kpi && (
+          <Chip
+            label={
+              {
+                today: "Eventos de hoy",
+                fleet: "Cambios de flota",
+                critical: "Críticos",
+                failed: "Fallidos",
+                suspensions: "Suspensiones",
+              }[filters.kpi]
+            }
+            onDelete={() => change("kpi", "")}
+          />
+        )}
         <Button onClick={() => preset(1)}>Hoy</Button>
         <Button onClick={() => preset(7)}>7 días</Button>
         <Button onClick={() => preset(30)}>30 días</Button>
