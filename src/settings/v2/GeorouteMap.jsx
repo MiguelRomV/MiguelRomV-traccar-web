@@ -202,7 +202,7 @@ export default function GeorouteMap(props) {
   return (
     <Stack gap={1}>
       {props.onChange && (
-        <Stack direction="row" gap={1}>
+        <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
           <Button
             disabled={!ready}
             onClick={props.onToggleAdding}
@@ -210,7 +210,7 @@ export default function GeorouteMap(props) {
           >
             {props.adding ? "Haz clic en el mapa" : "Añadir waypoint"}
           </Button>
-          <Typography variant="caption">
+          <Typography variant="caption" sx={{ flex: "1 1 180px", minWidth: 0 }}>
             Arrastra los puntos; haz clic para eliminarlos.
           </Typography>
         </Stack>

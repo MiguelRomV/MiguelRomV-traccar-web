@@ -18,6 +18,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Typography,
+  Tooltip,
 } from "@mui/material";
 import SectionLayout from "../../common/components/v2/SectionLayout";
 import ManagementPanel from "../../common/components/v2/ManagementPanel";
@@ -442,8 +443,14 @@ export default function GeoroutesPage() {
               justifyContent="space-between"
               alignItems="center"
               gap={1}
+              flexWrap="wrap"
             >
-              <Typography fontWeight={600}>Gestión de Georutas</Typography>
+              <Typography
+                fontWeight={600}
+                sx={{ flex: "1 1 160px", minWidth: 0 }}
+              >
+                Gestión de Georutas
+              </Typography>
               <Button
                 size="small"
                 variant="contained"
@@ -528,21 +535,33 @@ export default function GeoroutesPage() {
                       justifyContent="space-between"
                       gap={1}
                     >
-                      <Typography fontWeight={600}>{r.name}</Typography>
+                      <Typography
+                        fontWeight={600}
+                        sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}
+                      >
+                        {r.name}
+                      </Typography>
                       <Chip
                         size="small"
                         color={r.active ? "success" : "default"}
                         label={r.active ? "Activa" : "Inactiva"}
+                        sx={{ flexShrink: 0, alignSelf: "flex-start" }}
                       />
                     </Stack>
                     <Typography variant="caption" color="text.secondary">
                       {r.tenant_name}
                     </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      {r.origin_label || `${r.origin_lat}, ${r.origin_lng}`} →{" "}
-                      {r.destination_label ||
-                        `${r.destination_lat}, ${r.destination_lng}`}
-                    </Typography>
+                    <Tooltip
+                      title={`${r.origin_lat}, ${r.origin_lng} → ${r.destination_lat}, ${r.destination_lng}`}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{ mt: 1, overflowWrap: "anywhere" }}
+                      >
+                        {r.origin_label || "Origen sin etiqueta"} →{" "}
+                        {r.destination_label || "Destino sin etiqueta"}
+                      </Typography>
+                    </Tooltip>
                     <Typography variant="caption">
                       {r.device_count ?? "—"} vehículos ·{" "}
                       {r.last_event
@@ -551,7 +570,7 @@ export default function GeoroutesPage() {
                       {r.last_event?.at &&
                         ` · ${new Date(r.last_event.at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}`}
                     </Typography>
-                    <Stack direction="row" gap={0.5}>
+                    <Stack direction="row" flexWrap="wrap" gap={0.5}>
                       <Button
                         onClick={() => show(r.id)}
                         aria-label={`Ver ${r.name}`}
@@ -617,8 +636,16 @@ export default function GeoroutesPage() {
                   gap={1}
                   alignItems={{ sm: "center" }}
                   justifyContent="space-between"
+                  flexWrap="wrap"
                 >
-                  <Typography variant="h6">
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      flex: "1 1 220px",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     Detalle de Ruta: {detail.route.name}
                   </Typography>
                   <Button
@@ -698,6 +725,8 @@ export default function GeoroutesPage() {
                 <Box hidden={detailTab !== 0}>
                   <DataTable
                     rows={detail.events}
+                    emptyTitle="Sin eventos en los últimos 7 días"
+                    emptySubtitle=""
                     rowSx={(e) => ({
                       bgcolor:
                         e.event_type === "late"
