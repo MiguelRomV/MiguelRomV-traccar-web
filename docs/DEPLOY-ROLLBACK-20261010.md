@@ -482,3 +482,30 @@ Una sola ignición simulada, ejecución 5471 a las 08:53:05 México, WhatsApp ac
 **Pendientes:** confirmar ese WhatsApp; con la cuenta usuaria habilitar los avisos deseados en Notificaciones por Vehículo y validar push en el próximo evento; revisar los siete bloques con sesiones reales Súper Admin/Manager. Cron diario de Cobro permanece inactivo.
 
 Backup y rollback: `E:/VigilaTeh-backups/deploy-seven-fixes-20261015-084735/ROLLBACK-SEVEN-FIXES.ps1`. Reporte: [SEVEN-FIXES-20261015.md](docs/SEVEN-FIXES-20261015.md). Evidencia: [seven-fixes-deploy-validation-20261015.json](docs/seven-fixes-deploy-validation-20261015.json). Capturas y comparativas: [README](docs/screenshots/seven-fixes-20261015/README.md).
+
+
+## Diseño, recordatorios y ayuda — 2026-10-15: rollback por guarda
+
+# Diseño, recordatorios y ayuda — cierre de corrida (2026-10-15)
+
+**Seis commits locales completos; despliegue revertido por guarda n8n 404. Producción sana.** No se reintentó.
+
+| Bloque | Resultado |
+| --- | --- |
+| B1 — Logs 24 h | OK; WhatsApp 08:53 confirmado por Miguel. |
+| B2 — Auditoría | OK local, referencias incorporadas; versión anterior en producción. |
+| B3 — Georutas | OK local, referencias incorporadas; versión anterior en producción. |
+| B4 — Manager | OK local: cuatro tabs y cinco campos con validación estricta. |
+| B5 — Recordatorios/suspensión | OK local; 018 aplicada, runtime/jobs no activos tras rollback. |
+| B6 — Ayuda editable | OK local; 019/34 preguntas en DB, runtime/web no publicados. |
+| Deploy | FALLO de guarda: nuevo webhook firmado devolvió 404. Rollback OK. |
+
+Lint/build verdes; 72 pruebas backend aprobadas (una omitida por entorno), 30 de integración aprobadas. Chrome QA 1440/375/414. Migraciones 018/019 aplicadas juntas y retenidas como esquema aditivo; vencimiento nativo restaurado para compatibilidad con runtime anterior. Sin nuevos mensajes ni comandos GPS.
+
+Smoke tras rollback: web 200, server 200, billing/devices/WhatsApp 401. Web anterior verificado por hash (478 archivos), imagen anterior del sidecar, Traccar mismo PID, workflows/credenciales previos conservados. Nuevo workflow inactivo; tres timers nuevos no instalados. Preservados GPS, membresías, teléfonos y tokens push. No se observaron posiciones nuevas en la ventana, por lo que no se afirma una transmisión real nueva.
+
+**Pendiente P1:** diagnosticar registro/ruta del nuevo webhook n8n y autorizar otro intento con backup fresco; el preflight debe reconocer 018/019 ya instaladas. Validación autenticada productiva y entrega real de recordatorios pendientes. Se conservan las 34 preguntas, incluidas respuestas pendientes de edición.
+
+Reporte completo, commits, comparativas y acciones: [DESIGN-REMINDERS-HELP-20261015.md](DESIGN-REMINDERS-HELP-20261015.md). [Evidencia del rollback](design-deploy-validation-20261015.json).
+
+Backup privado: `E:/VigilaTeh-backups/deploy-design-20261015-132902/`. Sin push. Las secciones siguientes son históricas; la recepción del WhatsApp 08:53 ya está confirmada.

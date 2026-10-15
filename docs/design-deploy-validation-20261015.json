@@ -1,0 +1,46 @@
+{
+  "deployment": "ROLLED_BACK",
+  "guard": "new n8n webhook signed readonly probe returned HTTP 404",
+  "noRetries": true,
+  "smoke": {
+    "/": 200,
+    "/api/server": 200,
+    "/api/billing/kpis": 401,
+    "/api/devices": 401,
+    "/api/admin/whatsapp/status": 401
+  },
+  "checks": {
+    "gpsWorkflowUnchanged": true,
+    "legacyBillingOff": true,
+    "newServiceWorkflowOff": true,
+    "credentialsUnchanged": true,
+    "webMatchesBackup": true,
+    "webFiles": 478
+  },
+  "baselineDevices": [
+    1,
+    262,
+    263
+  ],
+  "membersPreserved": true,
+  "phonesPreserved": true,
+  "pushTokensPreserved": true,
+  "traccarPidUnchanged": true,
+  "positionsBefore": 1187737,
+  "positionsAfter": 1187737,
+  "newTimersNotInstalled": true,
+  "existingTimersActive": true,
+  "schema": {
+    "rls": 22,
+    "reminders": 0,
+    "deliveries": 0,
+    "helpQuestions": 34,
+    "nativeExpiryRestored": 1
+  },
+  "newMigrationsRetained": [
+    "018_reminders_suspension.sql",
+    "019_help_content.sql"
+  ],
+  "noRealTestMessageSent": true,
+  "backup": "E:\\VigilaTeh-backups\\deploy-design-20261015-132902"
+}

@@ -1,3 +1,29 @@
+# Diseño, recordatorios y ayuda — cierre de corrida (2026-10-15)
+
+**Seis commits locales completos; despliegue revertido por guarda n8n 404. Producción sana.** No se reintentó.
+
+| Bloque | Resultado |
+| --- | --- |
+| B1 — Logs 24 h | OK; WhatsApp 08:53 confirmado por Miguel. |
+| B2 — Auditoría | OK local, referencias incorporadas; versión anterior en producción. |
+| B3 — Georutas | OK local, referencias incorporadas; versión anterior en producción. |
+| B4 — Manager | OK local: cuatro tabs y cinco campos con validación estricta. |
+| B5 — Recordatorios/suspensión | OK local; 018 aplicada, runtime/jobs no activos tras rollback. |
+| B6 — Ayuda editable | OK local; 019/34 preguntas en DB, runtime/web no publicados. |
+| Deploy | FALLO de guarda: nuevo webhook firmado devolvió 404. Rollback OK. |
+
+Lint/build verdes; 72 pruebas backend aprobadas (una omitida por entorno), 30 de integración aprobadas. Chrome QA 1440/375/414. Migraciones 018/019 aplicadas juntas y retenidas como esquema aditivo; vencimiento nativo restaurado para compatibilidad con runtime anterior. Sin nuevos mensajes ni comandos GPS.
+
+Smoke tras rollback: web 200, server 200, billing/devices/WhatsApp 401. Web anterior verificado por hash (478 archivos), imagen anterior del sidecar, Traccar mismo PID, workflows/credenciales previos conservados. Nuevo workflow inactivo; tres timers nuevos no instalados. Preservados GPS, membresías, teléfonos y tokens push. No se observaron posiciones nuevas en la ventana, por lo que no se afirma una transmisión real nueva.
+
+**Pendiente P1:** diagnosticar registro/ruta del nuevo webhook n8n y autorizar otro intento con backup fresco; el preflight debe reconocer 018/019 ya instaladas. Validación autenticada productiva y entrega real de recordatorios pendientes. Se conservan las 34 preguntas, incluidas respuestas pendientes de edición.
+
+Reporte completo, commits, comparativas y acciones: [DESIGN-REMINDERS-HELP-20261015.md](docs/DESIGN-REMINDERS-HELP-20261015.md). [Evidencia del rollback](docs/design-deploy-validation-20261015.json).
+
+Backup privado: `E:/VigilaTeh-backups/deploy-design-20261015-132902/`. Sin push. Las secciones siguientes son históricas; la recepción del WhatsApp 08:53 ya está confirmada.
+
+---
+
 # Revisión de notificaciones — B1 (2026-10-15)
 
 125 ejecuciones de notificaciones y 96 de otro workflow exitosas en 24 h; ninguna ejecución fallida. Tres jobs con salida 0 y timers activos. Los dos supuestos timeouts de n8n son avisos de configuración futura. Evolution registra tres errores de conexión/protocolo (stream 503/515 incluidos), recuperados; no equivalen a respuestas HTTP fallidas. Sin incidencia de entrega activa confirmada; Miguel confirma WhatsApp desde 08:53. Se reportan los eventos históricos sin bloquear ni reenviar pruebas. Evidencia: docs/design-notifications-24h-20261015.json.
