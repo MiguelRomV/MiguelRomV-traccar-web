@@ -55,6 +55,7 @@ const TenantWhatsappSettings = lazy(
 );
 const ChatPage = lazy(() => import("./chat/ChatPage"));
 const HelpPage = lazy(() => import("./help/HelpPage"));
+const HelpEditor = lazy(() => import("./super/HelpEditor"));
 const MirrorViewPage = lazy(() => import("./mirror/MirrorViewPage"));
 const VehicleNotificationsPage = lazy(
   () => import("./notifications/NotificationsPage"),
@@ -336,6 +337,16 @@ const Navigation = () => {
               element={
                 <RoleRoute roles={[SUPER_ADMIN]}>
                   <SettingsPage section="users" />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="help"
+              element={
+                <RoleRoute roles={[SUPER_ADMIN]}>
+                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                    <HelpEditor />
+                  </SectionLayout>
                 </RoleRoute>
               }
             />

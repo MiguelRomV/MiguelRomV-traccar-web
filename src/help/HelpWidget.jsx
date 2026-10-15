@@ -26,8 +26,9 @@ import LinkOutlined from "@mui/icons-material/LinkOutlined";
 import BuildOutlined from "@mui/icons-material/BuildOutlined";
 import ChatBubbleOutline from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import NavigationIcon from "../common/components/navigationIcons";
-import bundledContent from "./content.json";
-import { validContent, recordHelpMetric } from "./contentLoader";
+import { cachedHelp, loadHelp } from "./helpSource";
+import SafeMarkdown from "./SafeMarkdown";
+import { recordHelpMetric } from "./contentLoader";
 import { helpIndex, normalize, officeOpen, supportUrl } from "./search";
 import { colors, shadows } from "../common/theme/v2/tokens";
 import "./HelpWidget.css";
@@ -93,14 +94,7 @@ export default function HelpWidget() {
     [now, setNow] = useState(() => new Date());
   const buttonRef = useRef(null),
     searchRef = useRef(null);
-  const [content, setContent] = useState(() => {
-    try {
-      const cached = JSON.parse(localStorage.getItem("vigilateh:help-content"));
-      return validContent(cached) ? cached : bundledContent;
-    } catch {
-      return bundledContent;
-    }
-  });
+  const [content, setContent] = useState(() => cachedHelp().content);
   const [loading, setLoading] = useState(true),
     [offline, setOffline] = useState(!navigator.onLine),
     [visibleHeight, setVisibleHeight] = useState(
@@ -109,26 +103,17 @@ export default function HelpWidget() {
   const index = useMemo(() => helpIndex(content), [content]);
   const [keyboardBottom, setKeyboardBottom] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/help/content.json", {
-      signal: controller.signal,
-      cache: "no-cache",
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error("content unavailable");
-        const value = await r.json();
-        if (!validContent(value)) throw new Error("invalid content");
-        setContent(value);
-        try {
-          localStorage.setItem("vigilateh:help-content", JSON.stringify(value));
-        } catch {
-          /* optional cache */
+    let active = true;
+    const refresh = () =>
+      loadHelp().then((value) => {
+        if (active) {
+          setContent(value);
+          setLoading(false);
         }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
       });
+    refresh();
+    const refreshTimer = setInterval(refresh, 300000);
+    window.addEventListener("vigilateh:help-updated", refresh);
     const connection = () => setOffline(!navigator.onLine),
       resize = () => {
         const viewport = window.visualViewport;
@@ -147,7 +132,9 @@ export default function HelpWidget() {
     window.visualViewport?.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("scroll", resize);
     return () => {
-      controller.abort();
+      active = false;
+      clearInterval(refreshTimer);
+      window.removeEventListener("vigilateh:help-updated", refresh);
       window.removeEventListener("online", connection);
       window.removeEventListener("offline", connection);
       window.visualViewport?.removeEventListener("resize", resize);
@@ -205,6 +192,7 @@ export default function HelpWidget() {
     user.name,
     location.pathname,
     debounced.trim() && !results.length ? debounced : "",
+    content.settings,
   );
   const questionView = (q, matches) => (
     <Accordion
@@ -238,19 +226,10 @@ export default function HelpWidget() {
         </Typography>
       </AccordionSummary>
       <AccordionDetails id={`help-answer-${q.id}`}>
-        <Typography sx={{ whiteSpace: "pre-line" }}>
-          <Highlight
-            text={q.answer}
-            query={debounced}
-            ranges={
-              Array.isArray(matches)
-                ? matches
-                    .filter((m) => m.key === "body")
-                    .flatMap((m) => m.indices)
-                : undefined
-            }
-          />
-        </Typography>
+        <SafeMarkdown
+          text={q.answer}
+          renderText={(text) => <Highlight text={text} query={debounced} />}
+        />
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
           <Typography variant="caption">¿Te sirvió?</Typography>
           <Button
@@ -281,7 +260,8 @@ export default function HelpWidget() {
             component="a"
             target="_blank"
             rel="noopener noreferrer"
-            href={support}
+            href={support || undefined}
+            disabled={!support}
           >
             Hablar con soporte
           </Button>
@@ -510,7 +490,8 @@ export default function HelpWidget() {
               fullWidth
               variant="contained"
               component="a"
-              href={support}
+              href={support || undefined}
+              disabled={!support}
               startIcon={<ChatBubbleOutline />}
               target="_blank"
               rel="noopener noreferrer"
@@ -523,9 +504,10 @@ export default function HelpWidget() {
               display="block"
               sx={{ mt: 1, textAlign: "center" }}
             >
-              {officeOpen(now)
-                ? "Atención de lunes a sábado, 9:00 a 18:00"
-                : "Te responderemos en cuanto abramos"}
+              {officeOpen(now, content.settings?.support_hours) === false
+                ? "Te responderemos en cuanto abramos"
+                : content.settings?.support_hours ||
+                  "Consulta el horario con soporte"}
             </Typography>
           </Box>
         </Paper>

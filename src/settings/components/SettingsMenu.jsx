@@ -6,6 +6,7 @@ import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import WhatsApp from "@mui/icons-material/WhatsApp";
+import HelpOutline from "@mui/icons-material/HelpOutlineOutlined";
 import useCurrentRole from "../../common/auth/useCurrentRole";
 import SectionMenu from "../../common/components/v2/SectionMenu";
 import { useSelector } from "react-redux";
@@ -37,6 +38,7 @@ export default function SettingsMenu() {
       },
       { title: "WhatsApp", link: "/settings/whatsapp", icon: WhatsApp },
       { title: "Auditoría", link: "/settings/audit", icon: HistoryOutlined },
+      { title: "Ayuda", link: "/settings/help", icon: HelpOutline },
     );
   else if (isAdmin) {
     items.push(

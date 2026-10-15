@@ -1,4 +1,44 @@
 export const auditActions = {
+  "help.category.create": {
+    label: "Crear categoría de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.category.edit": {
+    label: "Editar categoría de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.category.delete": {
+    label: "Desactivar o eliminar categoría de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.question.create": {
+    label: "Crear pregunta de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.question.edit": {
+    label: "Editar pregunta de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.question.delete": {
+    label: "Desactivar o eliminar pregunta de ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.settings.edit": {
+    label: "Editar contacto de soporte",
+    category: "configuracion",
+    severity: "info",
+  },
+  "help.reorder": {
+    label: "Ordenar ayuda",
+    category: "configuracion",
+    severity: "info",
+  },
   "service.suspend": {
     label: "Servicio suspendido por vencimiento",
     category: "finanzas",

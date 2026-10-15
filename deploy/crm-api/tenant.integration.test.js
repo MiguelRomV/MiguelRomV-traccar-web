@@ -1027,6 +1027,11 @@ async function fixture() {
           throw new Error("Unexpected real message attempt in tenant fixture");
         },
         tenantWhatsapp: {
+          sendWhatsApp: async (...args) => {
+            control.serviceWhatsappCalls ||= [];
+            control.serviceWhatsappCalls.push(args);
+            return { sent: true };
+          },
           status: async () => ({
             state: "open",
             configured: true,
@@ -1062,6 +1067,15 @@ async function fixture() {
       writes,
       control,
       call,
+      serviceCall: (body, token = "qa-service-key") =>
+        fetch(base + "/api/internal/service-whatsapp", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        }),
       close,
     };
   } catch (error) {
@@ -3222,6 +3236,228 @@ test(
         ).rows[0].count,
         1,
       );
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Help DB: public active content, Super CRUD, RLS, reorder, soft/hard deletion and audit",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    let categoryId, originalSettings;
+    try {
+      const root = f.superTenant.owner.id,
+        path = "/api/super/help/",
+        get = async () =>
+          await (await f.call(root, path + "categories")).json();
+      originalSettings = (await get()).settings;
+      assert.equal(
+        (await f.call(f.a.owner.id, path + "categories")).status,
+        403,
+      );
+      const created = await f.call(root, path + "categories", "POST", {
+        name: f.marker,
+        icon: "commands",
+        active: true,
+        order_index: 200,
+      });
+      assert.equal(created.status, 201, await created.clone().text());
+      categoryId = (await created.json()).id;
+      const question = await f.call(root, path + "questions", "POST", {
+        category_id: categoryId,
+        question: "Pregunta QA",
+        answer: "**Texto** <img src=x onerror=alert(1)>",
+        keywords: ["cortar motor"],
+        order_index: 0,
+        active: true,
+      });
+      assert.equal(question.status, 201, await question.clone().text());
+      const qid = (await question.json()).id;
+      assert.equal(
+        (
+          await f.call(root, path + "reorder", "PATCH", {
+            categories: [{ id: categoryId, order_index: 199 }],
+            questions: [{ id: qid, order_index: 4 }],
+          })
+        ).status,
+        200,
+      );
+      const publicValue = await (
+        await f.call(null, "/api/help/content")
+      ).json();
+      assert(
+        publicValue.categories.some(
+          (c) =>
+            c.name === f.marker &&
+            c.questions.some((q) => q.question === "Pregunta QA"),
+        ),
+      );
+      assert.equal(
+        (
+          await f.call(f.a.owner.id, path + "questions/" + qid, "PATCH", {
+            answer: "no",
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "questions/" + qid, "PATCH", {
+            unexpected: true,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "questions/" + qid, "DELETE", {
+            hard: true,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (await f.call(root, path + "questions/" + qid, "DELETE", {})).status,
+        204,
+      );
+      assert.equal(
+        (
+          await f.db.query("SELECT active FROM tc_help_questions WHERE id=$1", [
+            qid,
+          ])
+        ).rows[0].active,
+        false,
+      );
+      assert(
+        !(
+          await (await f.call(null, "/api/help/content")).json()
+        ).categories.find((c) => c.name === f.marker).questions.length,
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "questions/" + qid, "PATCH", {
+            active: true,
+            answer: "Actualizada",
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "categories/" + categoryId, "PATCH", {
+            active: false,
+          })
+        ).status,
+        200,
+      );
+      assert(
+        !(
+          await (await f.call(null, "/api/help/content")).json()
+        ).categories.some((c) => c.name === f.marker),
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "settings", "PATCH", {
+            support_whatsapp: "invalid",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await f.call(root, path + "settings", "PATCH", {
+            support_hours: "Horario QA",
+          })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (await (await f.call(null, "/api/help/content")).json()).settings
+          .support_hours,
+        "Horario QA",
+      );
+      const context = await f.app.locals.tenantAccess.resolve(f.a.owner);
+      await f.app.locals.tenantAccess.run(context, async () => {
+        const blocked = await f.app.locals.tenantAccess.pool.query(
+          "UPDATE tc_help_settings SET support_hours='BYPASS' WHERE id=1 RETURNING id",
+        );
+        assert.equal(blocked.rowCount, 0);
+      });
+      const records = await f.db.query(
+        "SELECT action FROM tc_audit_events WHERE entity_id=$1 AND action LIKE 'help.%'",
+        [String(categoryId)],
+      );
+      assert(records.rowCount >= 2);
+      assert.equal(
+        (
+          await f.call(root, path + "categories/" + categoryId, "DELETE", {
+            hard: true,
+            confirm: "ELIMINAR",
+          })
+        ).status,
+        204,
+      );
+      categoryId = null;
+      assert.equal(
+        (await f.db.query("SELECT 1 FROM tc_help_questions WHERE id=$1", [qid]))
+          .rowCount,
+        0,
+      );
+    } finally {
+      if (categoryId)
+        await f.db.query("DELETE FROM tc_help_categories WHERE id=$1", [
+          categoryId,
+        ]);
+      if (originalSettings)
+        await f.db.query(
+          "UPDATE tc_help_settings SET support_whatsapp=$1,support_hours=$2,support_email=$3 WHERE id=1",
+          [
+            originalSettings.support_whatsapp,
+            originalSettings.support_hours,
+            originalSettings.support_email,
+          ],
+        );
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Service delivery: signed probe sends nothing, tenant recipient is resolved server-side and retry deduplicates",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    try {
+      assert.equal(
+        (await f.serviceCall({ probe: true }, "invalid")).status,
+        401,
+      );
+      assert.equal((await f.serviceCall({ probe: true })).status, 200);
+      assert.equal(f.control.serviceWhatsappCalls?.length || 0, 0);
+      const row = (
+        await f.db.query(
+          "INSERT INTO tc_service_delivery(user_id,tenant_id,event_type,event_key,payload,status) VALUES($1,$2,'reactivated',$3,$4,'pending_whatsapp') RETURNING id",
+          [
+            f.a.client.id,
+            f.a.id,
+            f.marker,
+            JSON.stringify({ message: "QA no real transmission" }),
+          ],
+        )
+      ).rows[0];
+      assert.equal(
+        (await f.serviceCall({ deliveryId: row.id, phone: "+525550999999" }))
+          .status,
+        200,
+      );
+      assert.equal(f.control.serviceWhatsappCalls.length, 1);
+      assert.equal(f.control.serviceWhatsappCalls[0][0], f.a.id);
+      assert.equal(f.control.serviceWhatsappCalls[0][1], f.a.client.phone);
+      assert.equal((await f.serviceCall({ deliveryId: row.id })).status, 200);
+      assert.equal(f.control.serviceWhatsappCalls.length, 1);
     } finally {
       await f.close();
     }

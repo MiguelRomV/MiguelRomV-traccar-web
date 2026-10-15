@@ -1,3 +1,4 @@
+import { registerHelpContent } from "./help-content.js";
 import {
   registerServiceBilling,
   recordServicePayment,
@@ -129,6 +130,8 @@ export function createApp({ pool, config, request = fetch }) {
   const parseJson = express.json({ limit: "32kb" });
   const parseNotificationJson = express.json({ limit: "256kb" });
   app.use((req, res, next) => {
+    if (req.path.startsWith("/api/super/help/"))
+      return parseNotificationJson(req, res, next);
     if (req.path === "/api/reports/export-audit")
       return parseJson(req, res, next);
     if (req.path === "/api/notification-preferences")
@@ -347,6 +350,13 @@ export function createApp({ pool, config, request = fetch }) {
     config.refreshServiceUser = (uid) =>
       refreshNativeServiceUser(pool, config, uid, request);
     registerManagerScope(app, { pool, access: tenantAccess, traccar });
+    registerHelpContent(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      transaction,
+      rate,
+    });
     registerServiceBilling(app, {
       pool,
       access: tenantAccess,

@@ -2,7 +2,6 @@ export function validContent(value) {
   const ids = new Set();
   return (
     Array.isArray(value?.categories) &&
-    value.categories.length > 0 &&
     value.categories.length <= 30 &&
     value.categories.every(
       (c) =>

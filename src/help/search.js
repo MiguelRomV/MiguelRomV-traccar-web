@@ -30,7 +30,11 @@ export const helpIndex = (content) =>
       includeMatches: true,
     },
   );
-export function officeOpen(date = new Date()) {
+export function officeOpen(
+  date = new Date(),
+  hours = "Lunes a sábado, 9:00 a 18:00",
+) {
+  if (normalize(hours || "") !== "lunes a sabado, 9:00 a 18:00") return null;
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Mexico_City",
     weekday: "short",
@@ -41,8 +45,17 @@ export function officeOpen(date = new Date()) {
     hour = Number(parts.find((p) => p.type === "hour").value);
   return weekday !== "Sun" && hour >= 9 && hour < 18;
 }
-export const supportUrl = (user, section, missingQuery = "") =>
-  "https://wa.me/525612033478?text=" +
-  encodeURIComponent(
-    `Hola, necesito ayuda con VigilaTeh. Usuario: ${user || "Usuario"}. Pantalla: ${section}${missingQuery ? `. Busqué sin encontrar: ${missingQuery.slice(0, 160)}` : ""}`,
+export const supportUrl = (user, section, missingQuery = "", settings) => {
+  const phone = (
+    settings === undefined ? "525612033478" : settings.support_whatsapp || ""
+  ).replace(/[^0-9]/g, "");
+  if (!/^[1-9]\d{7,14}$/.test(phone)) return null;
+  return (
+    "https://wa.me/" +
+    phone +
+    "?text=" +
+    encodeURIComponent(
+      `Hola, necesito ayuda con VigilaTeh. Usuario: ${user || "Usuario"}. Pantalla: ${section}${missingQuery ? `. Busqué sin encontrar: ${missingQuery.slice(0, 160)}` : ""}`,
+    )
   );
+};
