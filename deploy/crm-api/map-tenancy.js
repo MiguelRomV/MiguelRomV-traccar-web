@@ -23,7 +23,8 @@ const native = (row) =>
 export async function globalMapSnapshot(pool) {
   const rows = (
     await pool.query(`SELECT to_jsonb(d) AS device,to_jsonb(p) AS position,t.id AS "tenantId",t.name AS "tenantName",t.owner_user_id AS "ownerUserId",u.name AS "ownerUserName",
- (SELECT string_agg(c.name,', ' ORDER BY c.name) FROM tc_user_device ud JOIN tc_users c ON c.id=ud.userid JOIN tc_tenant_members m ON m.user_id=c.id AND m.tenant_id=t.id WHERE ud.deviceid=d.id AND c.id<>t.owner_user_id AND NOT c.disabled AND m.role='VIEWER') AS "clientName"
+ (SELECT string_agg(c.name,', ' ORDER BY c.name) FROM tc_user_device ud JOIN tc_users c ON c.id=ud.userid JOIN tc_tenant_members m ON m.user_id=c.id AND m.tenant_id=t.id WHERE ud.deviceid=d.id AND c.id<>t.owner_user_id AND NOT c.disabled AND m.role IN ('VIEWER','MANAGER')) AS "clientName",
+ (SELECT min(occurred_at) FROM tc_audit_events a WHERE a.entity_type='device' AND a.entity_id=d.id::text AND a.action='device.create' AND a.result='exito') AS "auditCreatedAt"
  FROM tc_devices d LEFT JOIN tc_positions p ON p.id=d.positionid
  LEFT JOIN tc_tenants t ON t.id::text=COALESCE(COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenant_id',COALESCE(NULLIF(d.attributes,''),'{}')::jsonb->>'tenantId') LEFT JOIN tc_users u ON u.id=t.owner_user_id ORDER BY d.id`)
   ).rows;
@@ -34,7 +35,11 @@ export async function globalMapSnapshot(pool) {
       return {
         ...native(device),
         ...meta,
-        createdAt: parseAttributes(device.attributes).registeredAt || null,
+        createdAt:
+          parseAttributes(device.attributes).registeredAt ||
+          parseAttributes(device.attributes).createdAt ||
+          meta.auditCreatedAt ||
+          null,
       };
     }),
     positions: rows.filter((r) => r.position).map((r) => native(r.position)),

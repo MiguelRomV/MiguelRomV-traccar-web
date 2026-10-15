@@ -187,7 +187,11 @@ const MainToolbar = ({
         })}
       </div>
       <div className={classes.searchRow}>
-        <IconButton size="small" onClick={() => setDevicesOpen(!devicesOpen)}>
+        <IconButton
+          aria-label={devicesOpen ? "Mostrar mapa" : "Mostrar vehículos"}
+          size="small"
+          onClick={() => setDevicesOpen(!devicesOpen)}
+        >
           {devicesOpen ? <MapIcon /> : <DnsIcon />}
         </IconButton>
         <OutlinedInput
