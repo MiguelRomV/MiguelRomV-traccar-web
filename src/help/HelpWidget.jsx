@@ -112,7 +112,6 @@ export default function HelpWidget() {
         }
       });
     refresh();
-    const refreshTimer = setInterval(refresh, 300000);
     window.addEventListener("vigilateh:help-updated", refresh);
     const connection = () => setOffline(!navigator.onLine),
       resize = () => {
@@ -133,7 +132,6 @@ export default function HelpWidget() {
     window.visualViewport?.addEventListener("scroll", resize);
     return () => {
       active = false;
-      clearInterval(refreshTimer);
       window.removeEventListener("vigilateh:help-updated", refresh);
       window.removeEventListener("online", connection);
       window.removeEventListener("offline", connection);
@@ -141,6 +139,19 @@ export default function HelpWidget() {
       window.visualViewport?.removeEventListener("scroll", resize);
     };
   }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    let active = true;
+    loadHelp().then((value) => {
+      if (active) {
+        setContent(value);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
   const results = useMemo(
     () => (debounced.trim() ? index.search(normalize(debounced.trim())) : []),
     [index, debounced],
@@ -385,6 +396,17 @@ export default function HelpWidget() {
                 Sin conexión. Puedes consultar la ayuda guardada; WhatsApp
                 requiere internet.
               </Alert>
+            )}
+            {content.unavailable && (
+              <Alert severity="warning">
+                No pudimos actualizar la ayuda. Vuelve a abrir el panel para
+                intentarlo de nuevo.
+              </Alert>
+            )}
+            {!loading && !content.categories.length && !content.unavailable && (
+              <Typography sx={{ p: 2 }}>
+                Estamos preparando las respuestas. Puedes contactar a un asesor.
+              </Typography>
             )}
             {loading ? (
               <Stack spacing={1} sx={{ p: 2 }}>

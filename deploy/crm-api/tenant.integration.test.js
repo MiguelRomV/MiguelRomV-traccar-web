@@ -3334,7 +3334,7 @@ test(
       assert(
         !(
           await (await f.call(null, "/api/help/content")).json()
-        ).categories.find((c) => c.name === f.marker).questions.length,
+        ).categories.some((c) => c.name === f.marker),
       );
       assert.equal(
         (
@@ -3459,6 +3459,78 @@ test(
       assert.equal((await f.serviceCall({ deliveryId: row.id })).status, 200);
       assert.equal(f.control.serviceWhatsappCalls.length, 1);
     } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "Help live: ETag 304, edits invalidate, blank/pending answers and empty categories stay private",
+  { skip: !enabled },
+  async () => {
+    const f = await fixture();
+    let cid;
+    try {
+      const root = f.superTenant.owner.id,
+        p = "/api/super/help/";
+      const c = await f.call(root, p + "categories", "POST", {
+        name: f.marker,
+        active: true,
+        order_index: 0,
+      });
+      assert.equal(c.status, 201);
+      cid = (await c.json()).id;
+      const q = await f.call(root, p + "questions", "POST", {
+        category_id: cid,
+        question: "Live QA",
+        answer: "[Contenido pendiente — QA]",
+        keywords: [],
+        active: true,
+        order_index: 0,
+      });
+      assert.equal(q.status, 201);
+      const qid = (await q.json()).id;
+      const before = await f.call(null, "/api/help/content");
+      assert.equal(before.headers.get("cache-control"), "no-cache");
+      const etag = before.headers.get("etag");
+      assert(etag);
+      assert(
+        !(await before.json()).categories.some((c) => c.name === f.marker),
+      );
+      assert.equal(
+        (await fetch(before.url, { headers: { "If-None-Match": etag } }))
+          .status,
+        304,
+      );
+      assert.equal(
+        (
+          await f.call(root, p + "questions/" + qid, "PATCH", {
+            answer: "Respuesta real",
+          })
+        ).status,
+        200,
+      );
+      const changed = await fetch(before.url, {
+        headers: { "If-None-Match": etag },
+      });
+      assert.equal(changed.status, 200);
+      assert.notEqual(changed.headers.get("etag"), etag);
+      assert(
+        (await changed.json()).categories.some((c) => c.name === f.marker),
+      );
+      assert.equal(
+        (await f.call(root, p + "questions/" + qid, "PATCH", { answer: "  " }))
+          .status,
+        200,
+      );
+      assert(
+        !(
+          await (await f.call(null, "/api/help/content")).json()
+        ).categories.some((c) => c.name === f.marker),
+      );
+    } finally {
+      if (cid)
+        await f.db.query("DELETE FROM tc_help_categories WHERE id=$1", [cid]);
       await f.close();
     }
   },

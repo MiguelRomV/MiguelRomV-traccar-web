@@ -73,7 +73,7 @@ export function registerHelpContent(
         ).rows,
         questions = (
           await conn.query(
-            "SELECT q.* FROM tc_help_questions q JOIN tc_help_categories c ON c.id=q.category_id WHERE q.active AND c.active ORDER BY q.order_index,q.id",
+            "SELECT q.* FROM tc_help_questions q JOIN tc_help_categories c ON c.id=q.category_id WHERE q.active AND c.active AND NULLIF(btrim(q.answer),'') IS NOT NULL AND btrim(q.answer) NOT ILIKE '[Contenido pendiente%' ORDER BY q.order_index,q.id",
           )
         ).rows,
         settings =
@@ -84,26 +84,35 @@ export function registerHelpContent(
           ).rows[0] || {};
       await conn.query("COMMIT");
       const payload = {
-        categories: categories.map((c) => ({
-          id: c.seed_key || "category-" + c.id,
-          name: c.name,
-          icon: c.icon,
-          order: c.order_index,
-          active: true,
-          questions: questions
-            .filter((q) => q.category_id === c.id)
-            .map((q) => ({
-              id: q.seed_key || "question-" + q.id,
-              question: q.question,
-              answer: q.answer,
-              keywords: q.keywords,
-              order: q.order_index,
-              active: true,
-            })),
-        })),
+        categories: categories
+          .filter((c) => questions.some((q) => q.category_id === c.id))
+          .map((c) => ({
+            id: c.seed_key || "category-" + c.id,
+            name: c.name,
+            icon: c.icon,
+            order: c.order_index,
+            active: true,
+            questions: questions
+              .filter((q) => q.category_id === c.id)
+              .map((q) => ({
+                id: q.seed_key || "question-" + q.id,
+                question: q.question,
+                answer: q.answer,
+                keywords: q.keywords,
+                order: q.order_index,
+                active: true,
+              })),
+          })),
         settings,
       };
-      res.set("Cache-Control", "public, max-age=300").json(payload);
+      const etag =
+        '"' +
+        createHash("sha256").update(JSON.stringify(payload)).digest("hex") +
+        '"';
+      res.set("Cache-Control", "no-cache").set("ETag", etag);
+      if ((req.get("If-None-Match") || "").split(/\s*,\s*/).includes(etag))
+        return res.status(304).end();
+      res.json(payload);
     } catch (e) {
       await conn.query("ROLLBACK");
       throw e;

@@ -254,7 +254,7 @@ export default function HelpEditor() {
         <Typography variant="h6" sx={{ mb: 2 }}>
           Datos de soporte
         </Typography>
-        <Stack direction={{ xs: "column", md: "row" }} gap={2}>
+        <Stack direction="column" gap={2}>
           {[
             ["support_whatsapp", "WhatsApp"],
             ["support_hours", "Horario"],
@@ -341,6 +341,15 @@ export default function HelpEditor() {
                       sx={{ overflowWrap: "anywhere" }}
                     >
                       {q.question}
+                      {(!q.answer?.trim() ||
+                        q.answer.trim().startsWith("[Contenido pendiente")) && (
+                        <Chip
+                          label="Pendiente"
+                          size="small"
+                          color="warning"
+                          sx={{ ml: 1 }}
+                        />
+                      )}
                     </Typography>
                     <Typography
                       color="text.secondary"

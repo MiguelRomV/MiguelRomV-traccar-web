@@ -5,8 +5,7 @@ export const defaultSupport = {
   support_hours: "Lunes a sábado, 9:00 a 18:00",
   support_email: "",
 };
-const key = "vigilateh:help-api-v1",
-  lifetime = 300000;
+const key = "vigilateh:help-api-v2";
 let pending;
 export function cachedHelp() {
   try {
@@ -15,12 +14,28 @@ export function cachedHelp() {
   } catch {
     /* Storage is optional. */
   }
-  return { content: { ...bundledContent, settings: defaultSupport }, at: 0 };
+  return {
+    content: {
+      ...bundledContent,
+      categories: bundledContent.categories
+        .map((c) => ({
+          ...c,
+          questions: c.questions.filter(
+            (q) =>
+              q.answer?.trim() &&
+              !q.answer.trim().startsWith("[Contenido pendiente"),
+          ),
+        }))
+        .filter((c) => c.questions.length),
+      settings: defaultSupport,
+    },
+    etag: null,
+  };
 }
 export function invalidateHelp() {
   try {
     const value = cachedHelp();
-    localStorage.setItem(key, JSON.stringify({ ...value, at: 0 }));
+    localStorage.setItem(key, JSON.stringify({ ...value, etag: null }));
   } catch {
     /* optional cache */
   }
@@ -28,7 +43,6 @@ export function invalidateHelp() {
 }
 export async function loadHelp() {
   const cached = cachedHelp();
-  if (Date.now() - cached.at < lifetime) return cached.content;
   if (pending) return pending;
   pending = (async () => {
     const controller = new AbortController(),
@@ -37,18 +51,32 @@ export async function loadHelp() {
       const response = await fetch("/api/help/content", {
         signal: controller.signal,
         cache: "no-store",
+        headers: cached.etag ? { "If-None-Match": cached.etag } : {},
       });
+      if (response.status === 304) return cached.content;
       if (!response.ok) throw new Error("help_unavailable");
       const content = await response.json();
       if (!validContent(content)) throw new Error("invalid_help_content");
       try {
-        localStorage.setItem(key, JSON.stringify({ content, at: Date.now() }));
+        localStorage.setItem(
+          key,
+          JSON.stringify({ content, etag: response.headers.get("ETag") }),
+        );
       } catch {
         /* optional cache */
       }
       return content;
-    } catch {
-      return cached.content;
+    } catch (error) {
+      if (
+        error instanceof TypeError ||
+        ["AbortError", "TimeoutError"].includes(error.name)
+      )
+        return cached.content;
+      return {
+        categories: [],
+        settings: cached.content.settings,
+        unavailable: true,
+      };
     } finally {
       clearTimeout(timer);
       pending = undefined;
