@@ -1,3 +1,4 @@
+import { formatAuditAlert } from "./audit-message.js";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
@@ -180,6 +181,33 @@ export async function monitorAudit(
       const deadline = Date.now() + 60000;
       for (const alert of pending) {
         if (Date.now() > deadline) break;
+        let source = {};
+        await conn.query("BEGIN");
+        await conn.query("SELECT set_config('app.is_super_admin','true',true)");
+        if (
+          /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+            alert.details.eventId || "",
+          )
+        )
+          source =
+            (
+              await conn.query(
+                "SELECT e.*,t.name AS tenant_name,s.name AS source_name,d.name AS target_name FROM tc_audit_events e LEFT JOIN tc_tenants t ON t.id=e.tenant_id LEFT JOIN tc_tenants s ON s.id=e.source_tenant_id LEFT JOIN tc_tenants d ON d.id=e.target_tenant_id WHERE e.id=$1",
+                [alert.details.eventId],
+              )
+            ).rows[0] || {};
+        if (!source.actor_name && alert.details.actorId)
+          source = {
+            ...source,
+            ...(
+              await conn.query(
+                "SELECT u.name AS actor_name,t.name AS tenant_name FROM tc_users u LEFT JOIN tc_tenant_members m ON m.user_id=u.id LEFT JOIN tc_tenants t ON t.id=m.tenant_id WHERE u.id=$1",
+                [alert.details.actorId],
+              )
+            ).rows[0],
+          };
+        await conn.query("COMMIT");
+        const message = formatAuditAlert(alert, source);
         const channels = { ...alert.channels };
         for (const channel of ["whatsapp", "email"]) {
           if (Date.now() > deadline) {
@@ -201,10 +229,7 @@ export async function monitorAudit(
               await notify({
                 channel,
                 client,
-                message:
-                  "VigilaTeh · Alerta crítica de auditoría: " +
-                  (alert.details.label || alert.details.rule) +
-                  ". Consulta Ajustes → Auditoría.",
+                message,
               });
             }
             channels[channel] = "sent";

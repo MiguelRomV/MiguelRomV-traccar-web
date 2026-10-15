@@ -1251,10 +1251,10 @@ test(
         4,
       );
       for (const label of [
-        "Movimiento de dispositivo",
-        "Eliminación de usuario",
-        "Creación de empresa",
-        "Rotura de cadena",
+        "Se movió el vehículo",
+        "Se eliminó al usuario",
+        "Se creó la empresa",
+        "cadena de hash",
       ])
         assert(
           messages.some((m) => m.includes(label)),

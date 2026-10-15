@@ -10,7 +10,7 @@ COPY map-tenancy.js device-scope.js ./
 COPY geofence-notify.js ./
 COPY georoutes.js georoute-geometry.js georoute-state.js georoute-job.js ./
 COPY super-management.js master-admin.js ./
-COPY audit-actions.js audit-writer.js audit-routes.js audit-verify.js audit-http.js ./
+COPY audit-actions.js audit-writer.js audit-routes.js audit-verify.js audit-message.js audit-http.js ./
 COPY audit-backfill.js ./
 COPY migrations ./migrations
 
