@@ -1,4 +1,14 @@
 export default {
+  MuiDialogContent: {
+    styleOverrides: {
+      root: {
+        paddingTop: 16,
+        ".MuiDialogTitle-root + &": { paddingTop: 16 },
+        "& .MuiStack-root": { rowGap: 16 },
+        "& > .MuiFormControl-root + .MuiFormControl-root": { marginTop: 16 },
+      },
+    },
+  },
   MuiUseMediaQuery: {
     defaultProps: {
       noSsr: true,
