@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button, Stack, Typography } from "@mui/material";
 import { Marker, Popup, LngLatBounds } from "maplibre-gl";
 import turfCircle from "@turf/circle";
-import MapView, { map } from "../../map/core/MapView";
+import MapView, { map, useMapReady } from "../../map/core/MapView";
 import useMapLayer from "../../map/core/useMapLayer";
 import { toMapCoordinates, fromMapCoordinates } from "../../map/core/mapUtil";
 function Contents({
@@ -136,7 +136,7 @@ function Contents({
       add(
         p,
         "P" + (i + 1),
-        "#5e35b1",
+        "#2E7D32",
         Boolean(onChange),
         (p) =>
           latestRef.current.onChange?.(
@@ -187,11 +187,13 @@ function Contents({
   return null;
 }
 export default function GeorouteMap(props) {
+  const ready = useMapReady();
   return (
     <Stack gap={1}>
       {props.onChange && (
         <Stack direction="row" gap={1}>
           <Button
+            disabled={!ready}
             onClick={props.onToggleAdding}
             variant={props.adding ? "contained" : "outlined"}
           >

@@ -228,6 +228,8 @@ export function registerGeoroutes(
     const rows = (
       await pool.query(
         `SELECT r.*,t.name AS tenant_name,(SELECT count(*)::int FROM tc_georoute_devices rd JOIN tc_devices d ON d.id=rd.device_id WHERE rd.route_id=r.id AND d.attributes::jsonb->>'tenant_id'=r.tenant_id::text) AS device_count,
+    (SELECT count(*)::int FROM (SELECT DISTINCT ON(device_id) state FROM tc_georoute_runs WHERE route_id=r.id ORDER BY device_id,updated_at DESC) latest WHERE latest.state->>'status' IN ('on_route','deviated','late') AND NOT COALESCE((latest.state->>'finished')::boolean,false)) AS in_transit_count,
+    (SELECT count(*)::int FROM tc_georoute_events e WHERE e.route_id=r.id AND e.event_type='deviated' AND e.occurred_at>NOW()-interval '7 days' AND COALESCE((e.metadata->>'alertSuppressed')::boolean,false)=false) AS deviation_count,
     (SELECT json_build_object('type',e.event_type,'at',e.occurred_at) FROM tc_georoute_events e WHERE e.route_id=r.id ORDER BY occurred_at DESC,id DESC LIMIT 1) AS last_event
     FROM tc_georoutes r JOIN tc_tenants t ON t.id=r.tenant_id WHERE ($1::int IS NULL OR r.tenant_id=$1) ORDER BY r.active DESC,r.name,r.id`,
         [tid],
