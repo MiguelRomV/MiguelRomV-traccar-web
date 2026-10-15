@@ -1,3 +1,9 @@
+# Revisión de notificaciones — B1 (2026-10-15)
+
+125 ejecuciones de notificaciones y 96 de otro workflow exitosas en 24 h; ninguna ejecución fallida. Tres jobs con salida 0 y timers activos. Los dos supuestos timeouts de n8n son avisos de configuración futura. Evolution registra tres errores de conexión/protocolo (stream 503/515 incluidos), recuperados; no equivalen a respuestas HTTP fallidas. Sin incidencia de entrega activa confirmada; Miguel confirma WhatsApp desde 08:53. Se reportan los eventos históricos sin bloquear ni reenviar pruebas. Evidencia: docs/design-notifications-24h-20261015.json.
+
+---
+
 # Actualización — siete fixes y permisos Manager (2026-10-15)
 
 **Web, sidecar y workflow publicados; smoke verde. Siete commits locales separados, sin push.**

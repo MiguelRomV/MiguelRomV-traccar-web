@@ -1,0 +1,68 @@
+{
+  "at": "2026-10-15T17:41:11.173770+00:00",
+  "n8n24h": [
+    {
+      "workflowId": "ejplnFosQayoi0O3",
+      "status": "success",
+      "count": 125
+    },
+    {
+      "workflowId": "wS5WxUEnnzvMkkkZ",
+      "status": "success",
+      "count": 96
+    }
+  ],
+  "notificationFailures": [],
+  "notificationWorkflow": {
+    "active": 1,
+    "activeVersionId": "0be36537-f6d5-4865-be7c-08a696da9f5b"
+  },
+  "containers": {
+    "n8n": {
+      "linesReviewed": 68,
+      "logTailLimit": 20000,
+      "errorOrTimeoutLines": 2,
+      "http4xx5xxLines": 0,
+      "timeoutLines": 2,
+      "state": "running"
+    },
+    "evolution-api": {
+      "linesReviewed": 7612,
+      "logTailLimit": 20000,
+      "errorOrTimeoutLines": 3,
+      "http4xx5xxLines": 2,
+      "timeoutLines": 0,
+      "state": "running"
+    },
+    "evolution-postgres": {
+      "linesReviewed": 466,
+      "logTailLimit": 20000,
+      "errorOrTimeoutLines": 0,
+      "http4xx5xxLines": 0,
+      "timeoutLines": 0,
+      "state": "running"
+    }
+  },
+  "jobs": {
+    "vigilateh-georoutes": {
+      "Result": "success",
+      "ExecMainStatus": "0",
+      "timer": "active"
+    },
+    "vigilateh-audit-verify": {
+      "Result": "success",
+      "ExecMainStatus": "0",
+      "timer": "active"
+    },
+    "vigilateh-audit-alerts": {
+      "Result": "success",
+      "ExecMainStatus": "0",
+      "timer": "active"
+    }
+  },
+  "classification": {
+    "n8n": "Two configuration deprecation notices mentioning task timeout; no failed execution",
+    "evolution": "Three connection/protocol errors, including stream codes 503/515; not HTTP status responses. Recovered open; Miguel confirms delivery since 08:53.",
+    "deliveryFailureConfirmed": false
+  }
+}
