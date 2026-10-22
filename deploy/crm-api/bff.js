@@ -73,7 +73,7 @@ export function createBff({ pool, config, request = fetch }) {
     } catch {
       throw failure(503, "auth_check_failed");
     }
-    if ([401, 403, 404].includes(response.status)) {
+    if (response.status === 401) {
       cache.delete(key);
       return null;
     }
@@ -388,6 +388,17 @@ export function createBff({ pool, config, request = fetch }) {
             "Denied request audit unavailable; request remains blocked.",
           );
         }
+      }
+      if (error.upstreamStatus) {
+        error.status = error.upstreamStatus;
+        error.message =
+          error.upstreamStatus === 401
+            ? "Invalid session"
+            : error.upstreamStatus === 403
+              ? "Traccar access denied"
+              : error.upstreamStatus === 404
+                ? "Traccar resource not found"
+                : "Traccar request failed";
       }
       sendError(res, error);
     }

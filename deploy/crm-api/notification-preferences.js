@@ -39,7 +39,10 @@ export function registerNotificationPreferences(
   { pool, access, authenticate, traccar, service, rate },
 ) {
   const available = async (req) => {
-    const devices = await traccar("/api/devices", req.auth);
+    const devices = await traccar(
+      "/api/devices",
+      req.tenantContext.isSuperAdmin && service ? service(req) : req.auth,
+    );
     const assigned =
       req.tenantContext.role === "MANAGER" && !req.tenantContext.isSuperAdmin
         ? new Set(await access.assignedDeviceIds(req))

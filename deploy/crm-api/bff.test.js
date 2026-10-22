@@ -350,6 +350,31 @@ test("BFF exposes only public app version; session gates remain on mobile endpoi
   }
 });
 
+test("Upstream data 403/404/500 are preserved as endpoint errors, not session revocation", async () => {
+  for (const [path, expected] of [
+    ["forbidden-data", 403],
+    ["missing-data", 404],
+    ["upstream-server-error", 500],
+  ]) {
+    const f = await bffFixture();
+    try {
+      const cookie = await f.login();
+      const response = await fetch(f.url + "/api/" + path, {
+        headers: { Cookie: cookie },
+      });
+      assert.equal(response.status, expected);
+      assert.notEqual((await response.json()).error, "no_session");
+      assert.equal(
+        (await fetch(f.url + "/api/devices", { headers: { Cookie: cookie } }))
+          .status,
+        200,
+      );
+    } finally {
+      await f.close();
+    }
+  }
+});
+
 test("Super native event proxy elevates after role resolution; regular roles retain their session", async () => {
   let isSuperAdmin = true;
   const f = await bffFixture({

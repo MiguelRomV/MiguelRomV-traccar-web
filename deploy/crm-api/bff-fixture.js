@@ -104,6 +104,12 @@ export async function bffFixture(configOverrides = {}) {
       });
     if (pathname === "/api/devices")
       return reply(200, [{ id: 7, name: "Vehículo BFF QA" }]);
+    if (pathname === "/api/forbidden-data")
+      return reply(403, { error: "device_scope_denied" });
+    if (pathname === "/api/missing-data")
+      return reply(404, { error: "resource_missing" });
+    if (pathname === "/api/upstream-server-error")
+      return reply(500, { error: "internal_failure" });
     if (pathname === "/api/server") return reply(200, { attributes: {} });
     if (pathname === "/api/cookie-refresh") {
       const cookie = req.headers.cookie

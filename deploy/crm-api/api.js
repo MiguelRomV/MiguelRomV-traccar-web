@@ -203,10 +203,8 @@ export function createApp({ pool, config, request = fetch }) {
     if (!response.ok)
       throw Object.assign(
         failure(
-          response.status === 401 || response.status === 403
-            ? response.status
-            : 502,
-          "Traccar request failed",
+          response.status === 401 ? response.status : 502,
+          `Traccar request failed (HTTP ${response.status})`,
         ),
         { upstreamStatus: response.status },
       );
@@ -236,11 +234,7 @@ export function createApp({ pool, config, request = fetch }) {
       else if (req.user.disabled) throw failure(401, "Invalid session");
       next();
     } catch (e) {
-      next(
-        [401, 403, 404].includes(e.upstreamStatus)
-          ? failure(401, "Invalid session")
-          : e,
-      );
+      next(e.upstreamStatus === 401 ? failure(401, "Invalid session") : e);
     }
   };
   const scopeAdmin = (req) =>

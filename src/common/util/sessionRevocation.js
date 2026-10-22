@@ -10,7 +10,7 @@ export function installSessionObserver() {
     if (
       response.status === 401 &&
       url.origin === window.location.origin &&
-      url.pathname.startsWith("/api/")
+      url.pathname === "/api/session"
     ) {
       void response
         .clone()
