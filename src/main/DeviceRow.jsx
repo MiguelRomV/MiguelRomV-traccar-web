@@ -15,9 +15,8 @@ import SignalCellularAltIcon from "@mui/icons-material/SignalCellularAlt";
 import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import dayjs from "dayjs";
 import { devicesActions } from "../store";
-import { formatAlarm, formatSpeed } from "../common/util/formatter";
+import { formatAlarm, formatSpeed, formatTime } from "../common/util/formatter";
 import { useTranslation } from "../common/components/LocalizationProvider";
 import { mapIconKey } from "../map/core/preloadImages";
 import { useAdministrator } from "../common/util/permissions";
@@ -163,7 +162,7 @@ const DeviceRow = ({
           </Typography>
           <Typography noWrap className={classes.timestamp}>
             {item.lastUpdate
-              ? dayjs(item.lastUpdate).format("YYYY-MM-DD HH:mm:ss")
+              ? formatTime(item.lastUpdate, "device")
               : t("sharedNoData")}
           </Typography>
         </div>

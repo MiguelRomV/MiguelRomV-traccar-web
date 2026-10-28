@@ -19,6 +19,18 @@ dayjs.extend(duration);
 dayjs.extend(relativeTime);
 dayjs.extend(localizedFormat);
 
+export const APP_TIME_ZONE = "America/Mexico_City";
+
+const parseUtcTimestamp = (value) => {
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value.trim())
+  ) {
+    return dayjs(`${value.trim().replace(" ", "T")}Z`).toDate();
+  }
+  return dayjs(value).toDate();
+};
+
 export const formatBoolean = (value, t) =>
   value ? t("sharedYes") : t("sharedNo");
 
@@ -37,19 +49,51 @@ export const formatConsumption = (value, t) =>
 
 export const formatTime = (value, format) => {
   if (value) {
-    const d = dayjs(value).toDate();
+    // Traccar/PostgreSQL snapshots may serialize UTC timestamps without a zone.
+    // Treat only those naive date-times as UTC; preserve explicit offsets.
+    const d = parseUtcTimestamp(value);
     const dateConfig = { year: "numeric", month: "2-digit", day: "2-digit" };
     const minuteConfig = { hour: "2-digit", minute: "2-digit" };
-    const secondConfig = { ...minuteConfig, second: "2-digit" };
+    const secondConfig = {
+      ...minuteConfig,
+      second: "2-digit",
+      timeZone: APP_TIME_ZONE,
+    };
     switch (format) {
       case "date":
-        return d.toLocaleDateString(undefined, dateConfig);
+        return d.toLocaleDateString(undefined, {
+          ...dateConfig,
+          timeZone: APP_TIME_ZONE,
+        });
       case "time":
         return d.toLocaleTimeString(undefined, secondConfig);
       case "minutes":
-        return d.toLocaleString(undefined, { ...dateConfig, ...minuteConfig });
+        return d.toLocaleString(undefined, {
+          ...dateConfig,
+          ...minuteConfig,
+          timeZone: APP_TIME_ZONE,
+        });
+      case "device": {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+          timeZone: APP_TIME_ZONE,
+        }).formatToParts(d);
+        const values = Object.fromEntries(
+          parts.map(({ type, value }) => [type, value]),
+        );
+        return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
+      }
       default:
-        return d.toLocaleString(undefined, { ...dateConfig, ...secondConfig });
+        return d.toLocaleString(undefined, {
+          ...dateConfig,
+          ...secondConfig,
+        });
     }
   }
   return "";
