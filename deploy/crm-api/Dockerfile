@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.js api.js bff.js mirror.js whatsapp.js command-service.js accounts.js migrate.js migrate-cli.js notify.js billing-reminders.js billing-delivery.js mobile-app.js app-version.json ./
+COPY server.js api.js bff.js mirror.js whatsapp.js command-service.js accounts.js migrate.js migrate-cli.js notify.js billing-reminders.js billing-delivery.js mobile-app.js emergency-calls.js app-version.json ./
 COPY tenant.js tenant-routes.js tenant-native.js tenant-whatsapp.js manager-scope.js manager-device-editor.js service-policy.js service-billing.js service-job.js manager-geofences.js ./
 COPY device-management.js device-editor.js ./
 COPY help-content.js ./

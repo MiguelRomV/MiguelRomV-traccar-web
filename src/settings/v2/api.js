@@ -37,6 +37,16 @@ const errors = {
   quota_users_exceeded: "Has alcanzado la cuota de usuarios de tu empresa.",
   quota_devices_exceeded: "Has alcanzado la cuota de vehículos de tu empresa.",
   tenant_suspended: "Esta empresa está suspendida. Contacta con tu proveedor.",
+  invalid_emergency_call_phone:
+    "Revisa los teléfonos y usa formato internacional.",
+  invalid_emergency_call_time: "Revisa el horario de vigilancia.",
+  invalid_emergency_call_events: "Selecciona al menos un evento válido.",
+  watch_window_cannot_be_all_day:
+    "El inicio y fin del horario deben ser distintos.",
+  bridge_not_configured: "Guarda primero el número de la SIM emisora.",
+  bridge_offline: "El celular puente está desconectado.",
+  pair_rate_limited: "Espera un minuto antes de intentar vincular otra vez.",
+  pairing_code_invalid_or_expired: "El código venció o ya fue utilizado.",
   smtp_not_configured:
     "La invitación por email está pendiente: el servicio de correo no está configurado.",
   whatsapp_not_configured: "WhatsApp no está configurado para esta empresa.",

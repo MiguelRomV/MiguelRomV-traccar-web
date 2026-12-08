@@ -59,6 +59,7 @@ const runtimeConfig = {
     process.env.TRACCAR_URL || "http://vigilateh-local-traccar:8082"
   ).replace(/\/$/, ""),
   serviceToken: process.env.TRACCAR_SERVICE_TOKEN,
+  emergencyCallsEventToken: process.env.EMERGENCY_CALLS_EVENT_TOKEN,
   serviceAdminEmail: process.env.SERVICE_ADMIN_EMAIL,
   serviceAdminPassword: process.env.SERVICE_ADMIN_PASSWORD,
   allowSessionAdminActions: process.env.ALLOW_SESSION_ADMIN_ACTIONS === "true",
@@ -98,7 +99,7 @@ runtimeConfig.dispatchServiceNotifications = () => {
 const app = createApp({ pool, config: runtimeConfig });
 await app.locals.commandService.warm();
 const server = http.createServer(app);
-app.locals.bff.attach(server);
+app.locals.bff.attach(server, app.locals.emergencyCalls?.handleUpgrade);
 server.listen(Number(process.env.PORT || 8090), "0.0.0.0", () =>
   console.log("VigilaTeh sidecar ready"),
 );

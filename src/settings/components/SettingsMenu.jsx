@@ -6,6 +6,7 @@ import BusinessOutlined from "@mui/icons-material/BusinessOutlined";
 import AccountBalanceWalletOutlined from "@mui/icons-material/AccountBalanceWalletOutlined";
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import WhatsApp from "@mui/icons-material/WhatsApp";
+import PhoneInTalkOutlined from "@mui/icons-material/PhoneInTalkOutlined";
 import HelpOutline from "@mui/icons-material/HelpOutlineOutlined";
 import useCurrentRole from "../../common/auth/useCurrentRole";
 import SectionMenu from "../../common/components/v2/SectionMenu";
@@ -37,6 +38,11 @@ export default function SettingsMenu() {
         icon: AccountBalanceWalletOutlined,
       },
       { title: "WhatsApp", link: "/settings/whatsapp", icon: WhatsApp },
+      {
+        title: "Llamadas emisor",
+        link: "/settings/emergency-calls",
+        icon: PhoneInTalkOutlined,
+      },
       { title: "Auditoría", link: "/settings/audit", icon: HistoryOutlined },
       { title: "Ayuda", link: "/settings/help", icon: HelpOutline },
     );
@@ -54,6 +60,11 @@ export default function SettingsMenu() {
         icon: DirectionsCarOutlined,
       },
     );
+    items.push({
+      title: "Llamadas emisor",
+      link: "/settings/emergency-calls",
+      icon: PhoneInTalkOutlined,
+    });
     if (can("billing"))
       items.push({
         title: "Cobros",

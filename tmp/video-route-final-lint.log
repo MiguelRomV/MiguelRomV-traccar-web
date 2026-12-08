@@ -1,0 +1,3 @@
+npm notice run traccar@6.15.3 lint
+npm notice run node scripts/check-source-encoding.cjs && eslint --max-warnings 0 .
+UTF-8: 461 archivos, 0 errores

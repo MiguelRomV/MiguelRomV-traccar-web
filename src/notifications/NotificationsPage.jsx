@@ -17,8 +17,11 @@ import SystemAlerts, { eventTypes } from "./components/SystemAlerts";
 import ConfigPanel from "./components/ConfigPanel";
 import WhatsAppSettings from "./components/WhatsAppSettings";
 import EventHistory from "./components/EventHistory";
+import EmergencyCallSettings from "./components/EmergencyCallSettings";
+import useCurrentRole from "../common/auth/useCurrentRole";
 
 export default function NotificationsPage() {
+  const { role } = useCurrentRole();
   const devices = useSelector((s) => s.devices.items),
     groups = useSelector((s) => s.groups.items),
     user = useSelector((s) => s.session.user);
@@ -180,6 +183,7 @@ export default function NotificationsPage() {
               >
                 <Tab label="Alertas del sistema" />
                 <Tab label="WhatsApp" />
+                {role === "MANAGER" && <Tab label="Llamada de Emergencia" />}
                 <Tab label="Historial de eventos" />
               </Tabs>
               {tab === 0 && (
@@ -243,7 +247,17 @@ export default function NotificationsPage() {
                 </>
               )}
               {tab === 1 && <WhatsAppSettings />}
-              {tab === 2 && <EventHistory deviceId={active} />}
+              {role === "MANAGER" && tab === 2 && (
+                <EmergencyCallSettings
+                  deviceId={active}
+                  selectedIds={selected}
+                  multiple={multiple}
+                  readOnly={user.readonly}
+                />
+              )}
+              {tab === (role === "MANAGER" ? 3 : 2) && (
+                <EventHistory deviceId={active} />
+              )}
             </ConfigPanel>
           </Paper>
         </Box>

@@ -26,6 +26,7 @@ export async function migrate(pool) {
       "018_reminders_suspension.sql",
       "019_help_content.sql",
       "020_georoute_geofences_copy.sql",
+      "021_emergency_calls.sql",
     ]) {
       const prior = await client.query(
         "SELECT 1 FROM schema_migrations WHERE name=$1",

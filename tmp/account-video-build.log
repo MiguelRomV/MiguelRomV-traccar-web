@@ -1,0 +1,239 @@
+npm notice run traccar@6.15.3 prebuild
+npm notice run node scripts/sync-help-content.js
+npm notice run traccar@6.15.3 build
+npm notice run vite build
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2342 modules transformed.
+rendering chunks...
+[vite-plugin-static-copy] Copied 1 items.
+computing gzip size...
+build/manifest.webmanifest                            0.39 kB
+build/index.html                                      2.52 kB │ gzip:   0.90 kB
+build/assets/alarm-DM0YUa2r.mp3                       4.64 kB
+build/assets/maplibre-gl-worker-5lTrTa-q.js         475.77 kB
+build/assets/logo-vigilateh-DJ2mN1ik.png          1,213.00 kB
+build/assets/index-DRBnUBYH.css                       0.05 kB │ gzip:   0.07 kB
+build/assets/vendor-maps-QeAHT6eo.css                87.09 kB │ gzip:  11.77 kB
+build/assets/BackIcon-DBh6ztZo.js                     0.15 kB │ gzip:   0.14 kB
+build/assets/ChatPage-BjnJaTPj.js                     0.18 kB │ gzip:   0.17 kB
+build/assets/HelpPage-Bw4Rj3h7.js                     0.18 kB │ gzip:   0.17 kB
+build/assets/PhotosPage-BKHLvYU2.js                   0.18 kB │ gzip:   0.17 kB
+build/assets/ExpensesPage-OFDbEFBk.js                 0.19 kB │ gzip:   0.17 kB
+build/assets/ServicesPage-BTL6SeA5.js                 0.19 kB │ gzip:   0.17 kB
+build/assets/DeliveriesPage-TwQ--HMi.js               0.19 kB │ gzip:   0.17 kB
+build/assets/AuditHistoryLink-rv70HBSw.js             0.32 kB │ gzip:   0.25 kB
+build/assets/SectionTitle-BQOFm6sm.js                 0.41 kB │ gzip:   0.30 kB
+build/assets/ModulePlaceholder-DmZFvSyI.js            0.46 kB │ gzip:   0.32 kB
+build/assets/MapCurrentLocation-DcDOvYTA.js           0.50 kB │ gzip:   0.33 kB
+build/assets/PasswordStrength-B6qM2EzP.js             0.50 kB │ gzip:   0.36 kB
+build/assets/usePersistedState-oMTu34V6.js            0.54 kB │ gzip:   0.33 kB
+build/assets/Card-CRtLX7zh.js                         0.58 kB │ gzip:   0.37 kB
+build/assets/MapScale-CYlKiUAk.js                     0.61 kB │ gzip:   0.37 kB
+build/assets/MapCamera-B1wKTi3v.js                    0.62 kB │ gzip:   0.41 kB
+build/assets/roles-CbWercQp.js                        0.75 kB │ gzip:   0.42 kB
+build/assets/PageHeader-ejO9rFt1.js                   0.76 kB │ gzip:   0.44 kB
+build/assets/WizardStepper-CI7IfM5T.js                0.83 kB │ gzip:   0.48 kB
+build/assets/useMapLayer-CJaMapah.js                  0.84 kB │ gzip:   0.48 kB
+build/assets/ManagementPanel-2I4p75Jn.js              0.98 kB │ gzip:   0.54 kB
+build/assets/MapGeofence-DJaQpELy.js                  1.02 kB │ gzip:   0.52 kB
+build/assets/FilterBar-C3hT8Npq.js                    1.02 kB │ gzip:   0.59 kB
+build/assets/rolldown-runtime-Dd_uD5pT.js             1.10 kB │ gzip:   0.62 kB
+build/assets/ms-B9QKd450.js                           1.18 kB │ gzip:   0.67 kB
+build/assets/EmptyState-D-BbCvrM.js                   1.19 kB │ gzip:   0.65 kB
+build/assets/scheduleReport-7IoLPRUV.js               1.19 kB │ gzip:   0.61 kB
+build/assets/tr-B2UFDawC.js                           1.20 kB │ gzip:   0.71 kB
+build/assets/id-CWaQw85c.js                           1.20 kB │ gzip:   0.69 kB
+build/assets/af-fclxVjaE.js                           1.20 kB │ gzip:   0.68 kB
+build/assets/ro-Bb5xrrPQ.js                           1.20 kB │ gzip:   0.70 kB
+build/assets/sq-Bc9sgTVf.js                           1.20 kB │ gzip:   0.70 kB
+build/assets/it-B_4wGBJG.js                           1.21 kB │ gzip:   0.69 kB
+build/assets/nn-Dqgzb7vy.js                           1.21 kB │ gzip:   0.68 kB
+build/assets/es-BMYcPtHS.js                           1.23 kB │ gzip:   0.70 kB
+build/assets/nb-D1eaB_QZ.js                           1.24 kB │ gzip:   0.69 kB
+build/assets/gl-B59vm_c6.js                           1.24 kB │ gzip:   0.71 kB
+build/assets/az-DCMOTzxG.js                           1.24 kB │ gzip:   0.71 kB
+build/assets/da-t40YT0QK.js                           1.25 kB │ gzip:   0.70 kB
+build/assets/fr-BglVznsL.js                           1.25 kB │ gzip:   0.71 kB
+build/assets/nl-ClH51POa.js                           1.26 kB │ gzip:   0.72 kB
+build/assets/lv-B4doh-Mo.js                           1.26 kB │ gzip:   0.71 kB
+build/assets/pt-br-B3-BetbN.js                        1.27 kB │ gzip:   0.72 kB
+build/assets/pt-C2T3ojjM.js                           1.28 kB │ gzip:   0.73 kB
+build/assets/sv-BQNj6xut.js                           1.32 kB │ gzip:   0.74 kB
+build/assets/ja-DXvKAAbz.js                           1.33 kB │ gzip:   0.69 kB
+build/assets/ca-CLKTs6KJ.js                           1.34 kB │ gzip:   0.75 kB
+build/assets/ko-DPFufrpw.js                           1.36 kB │ gzip:   0.69 kB
+build/assets/vi-CBWlo0nB.js                           1.36 kB │ gzip:   0.73 kB
+build/assets/uz-CGvV15Ke.js                           1.41 kB │ gzip:   0.77 kB
+build/assets/mk-BkxMMtPw.js                           1.43 kB │ gzip:   0.79 kB
+build/assets/hr-CA5OxDPj.js                           1.44 kB │ gzip:   0.81 kB
+build/assets/kk-B2Y5scEI.js                           1.45 kB │ gzip:   0.79 kB
+build/assets/fa-DbTVQN7L.js                           1.47 kB │ gzip:   0.73 kB
+build/assets/zh-tw-BS2FYkoF.js                        1.49 kB │ gzip:   0.83 kB
+build/assets/de-DF6Xqqsg.js                           1.50 kB │ gzip:   0.81 kB
+build/assets/MapRoutePath-B1rc5oWV.js                 1.51 kB │ gzip:   0.87 kB
+build/assets/zh-Bc9WnYzA.js                           1.52 kB │ gzip:   0.85 kB
+build/assets/el-Ch6uE4dC.js                           1.54 kB │ gzip:   0.84 kB
+build/assets/mn-C2qsCuEg.js                           1.55 kB │ gzip:   0.79 kB
+build/assets/bg-DAKgb26z.js                           1.55 kB │ gzip:   0.85 kB
+build/assets/SpeedChart-bIQM3AFS.js                   1.63 kB │ gzip:   0.88 kB
+build/assets/si-DMH13yMM.js                           1.65 kB │ gzip:   0.80 kB
+build/assets/VehicleList-BUQohWYY.js                  1.69 kB │ gzip:   0.91 kB
+build/assets/tokens-DYIXLKeM.js                       1.69 kB │ gzip:   0.91 kB
+build/assets/lo-BNet3f7j.js                           1.70 kB │ gzip:   0.77 kB
+build/assets/hu-BqDQ0xi7.js                           1.71 kB │ gzip:   0.76 kB
+build/assets/hi-BFEhyVdB.js                           1.72 kB │ gzip:   0.81 kB
+build/assets/pl-Bf2-IQbp.js                           1.72 kB │ gzip:   0.94 kB
+build/assets/km-CEmkV7tA.js                           1.74 kB │ gzip:   0.81 kB
+build/assets/sk-D2w8I4vB.js                           1.76 kB │ gzip:   0.87 kB
+build/assets/ka-B3rewOTm.js                           1.76 kB │ gzip:   0.79 kB
+build/assets/cs-CXCGKR2w.js                           1.77 kB │ gzip:   0.88 kB
+build/assets/th-DwT_qv-c.js                           1.77 kB │ gzip:   0.85 kB
+build/assets/ar-sTWCFkZe.js                           1.79 kB │ gzip:   1.01 kB
+build/assets/EventPage-Ii0q-HCO.js                    1.83 kB │ gzip:   0.92 kB
+build/assets/he-DsZk3BpQ.js                           1.85 kB │ gzip:   0.86 kB
+build/assets/ne-HwOoSNjj.js                           1.89 kB │ gzip:   0.88 kB
+build/assets/fi-LqtTcWN2.js                           1.93 kB │ gzip:   0.92 kB
+build/assets/ResetPasswordPage-ULUcVhbC.js            1.94 kB │ gzip:   0.96 kB
+build/assets/ResponsiveModal-BBHzMcRv.js              1.96 kB │ gzip:   1.03 kB
+build/assets/ml-ZpOlUglz.js                           1.96 kB │ gzip:   0.88 kB
+build/assets/PositionPage-ClB4KheM.js                 1.98 kB │ gzip:   0.87 kB
+build/assets/sl-C_9m3A_p.js                           1.99 kB │ gzip:   0.91 kB
+build/assets/lt-BfCGXfz4.js                           2.00 kB │ gzip:   0.89 kB
+build/assets/sr-AMihIsh7.js                           2.03 kB │ gzip:   0.95 kB
+build/assets/PasswordField-Ct2vSKD3.js                2.03 kB │ gzip:   0.93 kB
+build/assets/ForcedPasswordPage-B7GYkoHx.js           2.08 kB │ gzip:   1.04 kB
+build/assets/ta-CTPRqShF.js                           2.11 kB │ gzip:   0.84 kB
+build/assets/NetworkPage-CBqIZlGd.js                  2.15 kB │ gzip:   0.88 kB
+build/assets/bn-C4M-MfCs.js                           2.22 kB │ gzip:   0.99 kB
+build/assets/deviceEquality-DCVinK3U.js               2.22 kB │ gzip:   1.16 kB
+build/assets/uk-Ddz1LKQx.js                           2.29 kB │ gzip:   1.13 kB
+build/assets/ru-DCYu0aeP.js                           2.37 kB │ gzip:   1.18 kB
+build/assets/RegisterPage-B0GStX6m.js                 2.40 kB │ gzip:   1.18 kB
+build/assets/TenantMoveModal-D8UJwFND.js              2.41 kB │ gzip:   1.20 kB
+build/assets/MapMarkers-DLFdsofR.js                   2.58 kB │ gzip:   1.15 kB
+build/assets/MapGeocoder-CuzwSmby.js                  2.60 kB │ gzip:   1.39 kB
+build/assets/EmulatorPage-ZoJZhi-0.js                 2.60 kB │ gzip:   1.22 kB
+build/assets/ChangeServerPage-D2EeXmKl.js             2.74 kB │ gzip:   1.28 kB
+build/assets/MapPositionMarkers-CohYlnek.js           2.86 kB │ gzip:   1.38 kB
+build/assets/GeofenceReportPage-Da6YdoXp.js           3.13 kB │ gzip:   1.58 kB
+build/assets/MapOverlay-BluLxVh4.js                   3.34 kB │ gzip:   1.39 kB
+build/assets/theme-CFz_kIwP.js                        3.44 kB │ gzip:   0.54 kB
+build/assets/store--DTMQUwg.js                        3.76 kB │ gzip:   1.36 kB
+build/assets/GeofencePage-DKdj2IQr.js                 3.94 kB │ gzip:   1.75 kB
+build/assets/TenantWhatsappCard-CMU8TzUO.js           5.25 kB │ gzip:   2.21 kB
+build/assets/TripReportPage-CkyEy6-q.js               5.26 kB │ gzip:   2.26 kB
+build/assets/workbox-window.prod.es5-Bd17z0YL.js      5.65 kB │ gzip:   2.20 kB
+build/assets/DeviceCreateModal-BecHp1gC.js            6.16 kB │ gzip:   2.68 kB
+build/assets/LoginPage-Amy8cH29.js                    6.57 kB │ gzip:   2.66 kB
+build/assets/NotificationsPage-CkoxgEs3.js            6.67 kB │ gzip:   2.84 kB
+build/assets/EventReportPage-BzEtmkLT.js              6.84 kB │ gzip:   3.00 kB
+build/assets/dayjs.min-BEt9nRqS.js                    7.18 kB │ gzip:   3.09 kB
+build/assets/GeofencesPage-CnlpIU9C.js                7.35 kB │ gzip:   2.90 kB
+build/assets/WhatsAppConfig-f06-oTsG.js               7.99 kB │ gzip:   3.04 kB
+build/assets/CommandsPage-Cq6IHwpH.js                 8.58 kB │ gzip:   3.57 kB
+build/assets/HelpEditor-C-XfaMVl.js                   8.76 kB │ gzip:   3.23 kB
+build/assets/ReplayChart-C-dlJY7d.js                  8.95 kB │ gzip:   3.86 kB
+build/assets/AccountPage-X9huOp9o.js                  9.13 kB │ gzip:   3.50 kB
+build/assets/VideoPage-cvqvtOOt.js                   11.56 kB │ gzip:   4.19 kB
+build/assets/TenantsPage-BoqpKXEn.js                 12.46 kB │ gzip:   4.49 kB
+build/assets/DevicesPage-HaNL0CEF.js                 13.83 kB │ gzip:   5.03 kB
+build/assets/UsersPage-WAltY9LP.js                   14.09 kB │ gzip:   5.41 kB
+build/assets/BillingPage-Ctt1YCJX.js                 16.25 kB │ gzip:   5.94 kB
+build/assets/ReplayPage-BsDi6P0D.js                  18.51 kB │ gzip:   6.85 kB
+build/assets/MirrorViewPage-QAahjF-k.js              19.03 kB │ gzip:   7.43 kB
+build/assets/exportPDF-CMxGkYRf.js                   19.99 kB │ gzip:   8.07 kB
+build/assets/GeoroutesPage-DBuG1hDZ.js               25.67 kB │ gzip:   9.02 kB
+build/assets/purify.es-7fJ1DZ6H.js                   26.92 kB │ gzip:  10.69 kB
+build/assets/MainMap-BhB8h9K9.js                     27.10 kB │ gzip:   9.57 kB
+build/assets/SettingsPage-CkZ5TqYC.js                34.45 kB │ gzip:  10.72 kB
+build/assets/ms-C7wLxlx4.js                          40.25 kB │ gzip:  13.10 kB
+build/assets/tk-C0uVaI7X.js                          40.26 kB │ gzip:  13.01 kB
+build/assets/sq-T1W-L0I0.js                          40.33 kB │ gzip:  13.22 kB
+build/assets/id-8o1ixj6d.js                          40.48 kB │ gzip:  13.37 kB
+build/assets/nb-CY9rfUsR.js                          40.62 kB │ gzip:  13.65 kB
+build/assets/nn-du7OaEwj.js                          40.63 kB │ gzip:  13.66 kB
+build/assets/da-DFGIz-E7.js                          40.65 kB │ gzip:  13.66 kB
+build/assets/zh_TW-BJnbF4fG.js                       40.69 kB │ gzip:  14.68 kB
+build/assets/zh-C7KQGOam.js                          40.75 kB │ gzip:  14.57 kB
+build/assets/af-DEc9l3UJ.js                          40.75 kB │ gzip:  13.61 kB
+build/assets/sv-DqeW-PS5.js                          40.87 kB │ gzip:  13.75 kB
+build/assets/et-mEcQ_mMW.js                          41.09 kB │ gzip:  13.86 kB
+build/assets/ko-DhCg93oc.js                          41.13 kB │ gzip:  14.35 kB
+build/assets/sl-DW8co_En.js                          41.20 kB │ gzip:  13.92 kB
+build/assets/hy-D1M0p0uS.js                          41.26 kB │ gzip:  13.72 kB
+build/assets/nl-CY8ypGgT.js                          41.32 kB │ gzip:  13.79 kB
+build/assets/sr-CAK_XiG4.js                          41.46 kB │ gzip:  14.10 kB
+build/assets/vi-3hPHhy3W.js                          41.50 kB │ gzip:  13.97 kB
+build/assets/de-BL2BNzzR.js                          41.56 kB │ gzip:  13.93 kB
+build/assets/az-CStv2oTX.js                          41.58 kB │ gzip:  14.14 kB
+build/assets/hr-Ce__QmlC.js                          41.62 kB │ gzip:  14.06 kB
+build/assets/fi-B74rbipc.js                          41.75 kB │ gzip:  14.03 kB
+build/assets/hu-BHoVDMnG.js                          41.79 kB │ gzip:  14.22 kB
+build/assets/pt-KpBh8yZn.js                          41.81 kB │ gzip:  13.82 kB
+build/assets/mn-DJOr1qVd.js                          41.84 kB │ gzip:  13.95 kB
+build/assets/cs-DHSWU_Eh.js                          41.91 kB │ gzip:  14.35 kB
+build/assets/tr-uU5jTWPS.js                          41.96 kB │ gzip:  14.13 kB
+build/assets/ro-BWhjkWfc.js                          41.96 kB │ gzip:  13.98 kB
+build/assets/gl-D4Dep0DT.js                          41.98 kB │ gzip:  13.89 kB
+build/assets/ca-KlHY8uCD.js                          42.07 kB │ gzip:  13.98 kB
+build/assets/it-BviQb5jO.js                          42.21 kB │ gzip:  13.85 kB
+build/assets/sk-HeuI0ggS.js                          42.24 kB │ gzip:  14.50 kB
+build/assets/pt_BR-C2ESPbEF.js                       42.27 kB │ gzip:  14.11 kB
+build/assets/pl-DxBtt0ub.js                          42.31 kB │ gzip:  14.40 kB
+build/assets/lt-gvs2TI-5.js                          42.47 kB │ gzip:  14.28 kB
+build/assets/uz-Kc61LC8M.js                          42.49 kB │ gzip:  14.20 kB
+build/assets/lo-Dk0anm9F.js                          42.49 kB │ gzip:  13.84 kB
+build/assets/sw-DrnIyR2O.js                          42.50 kB │ gzip:  14.44 kB
+build/assets/lv-C4U4gDy9.js                          42.52 kB │ gzip:  14.52 kB
+build/assets/ml-BApGJSO5.js                          42.52 kB │ gzip:  13.80 kB
+build/assets/fr-BHiomJdf.js                          42.54 kB │ gzip:  14.05 kB
+build/assets/ja-BVL01wJF.js                          42.80 kB │ gzip:  14.95 kB
+build/assets/kk-BBRUrG6M.js                          42.86 kB │ gzip:  14.42 kB
+build/assets/bn-CVb3C9eI.js                          44.12 kB │ gzip:  14.20 kB
+build/assets/he-CtEP4Lic.js                          44.17 kB │ gzip:  14.32 kB
+build/assets/km-BjMf1p06.js                          44.26 kB │ gzip:  14.18 kB
+build/assets/uk-CvOtlSBv.js                          44.83 kB │ gzip:  14.79 kB
+build/assets/fa-6Iti85FZ.js                          44.86 kB │ gzip:  14.69 kB
+build/assets/bg-BYIx89pE.js                          45.04 kB │ gzip:  14.74 kB
+build/assets/hi-Cp9RLcvP.js                          46.92 kB │ gzip:  14.90 kB
+build/assets/ar-BXW6Ol06.js                          47.51 kB │ gzip:  15.00 kB
+build/assets/mk-CFJXmLhK.js                          48.04 kB │ gzip:  15.07 kB
+build/assets/si-CcdNHOCV.js                          50.16 kB │ gzip:  15.23 kB
+build/assets/ru-D1ZNImBw.js                          50.26 kB │ gzip:  15.62 kB
+build/assets/ta-DxDQPOdF.js                          50.32 kB │ gzip:  14.92 kB
+build/assets/ne-fhm7NJ-X.js                          50.56 kB │ gzip:  15.15 kB
+build/assets/el--LZGPIWY.js                          51.40 kB │ gzip:  15.80 kB
+build/assets/ka-jWW6UdfV.js                          54.91 kB │ gzip:  15.22 kB
+build/assets/th-CxG1xkss.js                          55.21 kB │ gzip:  15.37 kB
+build/assets/es-BVZ6pVOx.js                          58.10 kB │ gzip:  18.66 kB
+build/assets/index.es-C9p5c_TU.js                   151.44 kB │ gzip:  48.92 kB
+build/assets/html2canvas-CI5GuChk.js                199.50 kB │ gzip:  46.78 kB
+build/assets/StreamPage-DgKaJu7l.js                 361.19 kB │ gzip: 114.98 kB
+build/assets/vendor-react-BdC4gcPr.js               386.78 kB │ gzip: 135.31 kB
+build/assets/vendor-charts-DNWVgmQe.js              391.47 kB │ gzip: 110.93 kB
+build/assets/vendor-pdf-DgR2dk6H.js                 433.89 kB │ gzip: 141.29 kB
+build/assets/vendor-mui-D7k7PbBQ.js                 506.06 kB │ gzip: 152.93 kB
+build/assets/index-D6h57-rb.js                      671.51 kB │ gzip: 191.03 kB
+build/assets/exceljs.min-k4g3VOjf.js                929.58 kB │ gzip: 256.44 kB
+build/assets/vendor-maps--o0DdOn4.js              1,041.81 kB │ gzip: 270.48 kB
+
+✓ built in 15.17s
+
+PWA v1.3.0
+mode      generateSW
+precache  214 entries (8560.21 KiB)
+files generated
+  build/sw.js
+  build/workbox-2fbc6a65.js
+[PLUGIN_TIMINGS] Your build spent 100% of 15.1s inside plugin hooks (18.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vite-plugin-pwa:build closeBundle (76%, 11.5s, 1 call)
+  - vite:worker load (26%, 3.9s, 1 call)
+  - vite:prepare-out-dir renderStart (11%, 1.7s, 1 call)
+Those rows are 100% of the build; the rest of the 100% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:asset load (61 calls)
+  - vite-plugin-svgr load (2341 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+

@@ -53,6 +53,9 @@ const VideoPage = lazy(() => import("./video/VideoPage"));
 const TenantWhatsappSettings = lazy(
   () => import("./settings/v2/TenantWhatsappCard"),
 );
+const EmergencyCallBridges = lazy(
+  () => import("./settings/v2/EmergencyCallBridges"),
+);
 const ChatPage = lazy(() => import("./chat/ChatPage"));
 const HelpPage = lazy(() => import("./help/HelpPage"));
 const HelpEditor = lazy(() => import("./super/HelpEditor"));
@@ -327,6 +330,18 @@ const Navigation = () => {
                   <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
                     <div style={{ padding: 24 }}>
                       <TenantWhatsappSettings />
+                    </div>
+                  </SectionLayout>
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="emergency-calls"
+              element={
+                <AdminRoute>
+                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
+                    <div style={{ padding: 24 }}>
+                      <EmergencyCallBridges />
                     </div>
                   </SectionLayout>
                 </AdminRoute>

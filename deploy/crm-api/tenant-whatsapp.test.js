@@ -57,6 +57,7 @@ const rows = () =>
 function fixture() {
   const tenants = rows();
   const calls = [];
+  const emergencyEvents = [];
   const state = {
     upstreamStatus: 200,
     connection: "close",
@@ -71,6 +72,9 @@ function fixture() {
     evolutionApiKey: "principal-global-secret",
     dryRun: false,
     serviceToken: "internal-service-token",
+    emergencyCalls: {
+      enqueueEvent: async (event) => emergencyEvents.push(event),
+    },
   };
   const pool = {
     query: async (sql, values) => {
@@ -139,6 +143,7 @@ function fixture() {
   return {
     tenants,
     calls,
+    emergencyEvents,
     state,
     config,
     pool,
@@ -388,6 +393,38 @@ test("Internal notifications require exact service token and server relationship
     assert.equal(f.calls.length, 1);
     assert(f.calls[0].url.endsWith("sendText/tenant-2-wa"));
     assert.equal(JSON.parse(f.calls[0].options.body).number, "525550100121");
+    assert.equal(f.emergencyEvents.at(-1).type, "ignitionOn");
+
+    const alarm = {
+      ...body,
+      type: "alarm",
+      rawType: "alarm",
+      alarm: "powerCut",
+      eventId: 902,
+      deviceName: "Vehículo QA",
+      eventTime: "2026-12-08T05:30:00Z",
+    };
+    assert.equal((await post(alarm)).status, 403);
+    assert.deepEqual(f.emergencyEvents.at(-1), {
+      eventId: 902,
+      deviceId: 201,
+      deviceName: "Vehículo QA",
+      type: "alarm",
+      eventTime: "2026-12-08T05:30:00Z",
+      attributes: { alarm: "powerCut" },
+    });
+    assert.equal(
+      (
+        await post({
+          ...body,
+          type: "batteryDisconnect",
+          rawType: "batteryDisconnect",
+          eventId: 903,
+        })
+      ).status,
+      403,
+    );
+    assert.equal(f.emergencyEvents.at(-1).type, "batteryDisconnect");
   } finally {
     await f.close();
   }

@@ -356,6 +356,37 @@ export function registerTenantWhatsappRoutes(
       )
     ).rows[0];
     if (!user) throw failure(403, "Notification access denied");
+    const eventType = req.body.rawType || req.body.type;
+    if (
+      config.emergencyCalls &&
+      ["ignitionOn", "batteryDisconnect", "alarm"].includes(eventType)
+    ) {
+      const attributes =
+        req.body.attributes &&
+        typeof req.body.attributes === "object" &&
+        !Array.isArray(req.body.attributes)
+          ? { ...req.body.attributes }
+          : {};
+      if (typeof req.body.alarm === "string")
+        attributes.alarm = req.body.alarm.slice(0, 100);
+      try {
+        await config.emergencyCalls.enqueueEvent({
+          eventId: req.body.eventId,
+          deviceId,
+          deviceName:
+            typeof req.body.deviceName === "string"
+              ? req.body.deviceName.slice(0, 150)
+              : undefined,
+          type: eventType,
+          eventTime: req.body.eventTime,
+          attributes,
+        });
+      } catch {
+        config.onServiceWarning?.(
+          "Emergency call event dispatch requires review.",
+        );
+      }
+    }
     if (["geofenceEnter", "geofenceExit"].includes(req.body.type)) {
       const gid = tenantIdOf(req.body.geofenceId);
       const managed = (

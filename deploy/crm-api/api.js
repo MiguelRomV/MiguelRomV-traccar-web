@@ -13,6 +13,10 @@ import { registerManagerDeviceEditor } from "./manager-device-editor.js";
 import { registerManagerGeofences } from "./manager-geofences.js";
 import { registerManagerScope, managerQuickTypes } from "./manager-scope.js";
 import { registerNotificationPreferences } from "./notification-preferences.js";
+import {
+  createEmergencyCallService,
+  registerEmergencyCallRoutes,
+} from "./emergency-calls.js";
 import { nativeDeviceRequest } from "./device-scope.js";
 import { createTenantAccess } from "./tenant.js";
 import { registerGeoroutes } from "./georoutes.js";
@@ -137,7 +141,7 @@ export function createApp({ pool, config, request = fetch }) {
     if (req.path === "/api/notification-preferences")
       return parseNotificationJson(req, res, next);
     if (
-      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|emergency-calls|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -152,7 +156,7 @@ export function createApp({ pool, config, request = fetch }) {
       return next(failure(400, "Invalid body"));
     // Leave unparsed proxy/upload streams untouched.
     if (
-      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
+      /^\/api\/(billing|commands|account|admin|manager|me|help|video|geofences|georoutes|notification-preferences|emergency-calls|mirror|app|super|internal|devices|users|groups|permissions)(?:\/|$)/.test(
         req.path,
       )
     )
@@ -316,6 +320,8 @@ export function createApp({ pool, config, request = fetch }) {
         "/api/billing/health",
         "/api/billing/auth/check",
         "/api/app/send-push",
+        "/api/emergency-calls/pair",
+        "/api/internal/emergency-calls/event",
         "/api/internal/tenant-whatsapp",
         "/api/internal/service-whatsapp",
       ];
@@ -371,6 +377,17 @@ export function createApp({ pool, config, request = fetch }) {
       traccar,
       service,
       rate,
+    });
+    const emergencyCalls = createEmergencyCallService({ pool, rate });
+    app.locals.emergencyCalls = emergencyCalls;
+    config.emergencyCalls = emergencyCalls;
+    registerEmergencyCallRoutes(app, {
+      pool,
+      access: tenantAccess,
+      authenticate,
+      rate,
+      config,
+      emergencyCalls,
     });
     registerManagerDeviceEditor(app, {
       pool,

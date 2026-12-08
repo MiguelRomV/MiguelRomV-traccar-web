@@ -301,6 +301,8 @@ export function createBff({ pool, config, request = fetch }) {
         req.method === "POST" &&
         [
           "/api/app/send-push",
+          "/api/emergency-calls/pair",
+          "/api/internal/emergency-calls/event",
           "/api/internal/tenant-whatsapp",
           "/api/internal/service-whatsapp",
         ].includes(req.path)
@@ -457,7 +459,7 @@ export function createBff({ pool, config, request = fetch }) {
       },
     },
   });
-  const attach = (server) => {
+  const attach = (server, emergencyBridgeUpgrade) => {
     const globalWs = new WebSocketServer({ noServer: true, maxPayload: 4096 });
     const wsProxy = httpProxy.createProxyServer({
       target: config.traccarUrl,
@@ -473,8 +475,16 @@ export function createBff({ pool, config, request = fetch }) {
     );
     server.on("upgrade", async (req, socket, head) => {
       try {
-        if (new URL(req.url, "http://bff.local").pathname !== "/api/socket")
-          throw failure(404, "not_found");
+        const pathname = new URL(req.url, "http://bff.local").pathname;
+        if (pathname === "/api/emergency-calls/bridge/socket") {
+          if (
+            !emergencyBridgeUpgrade ||
+            emergencyBridgeUpgrade(req, socket, head) === false
+          )
+            throw failure(404, "not_found");
+          return;
+        }
+        if (pathname !== "/api/socket") throw failure(404, "not_found");
         if (!sameOrigin(req)) throw failure(403, "invalid_origin");
         await authorize(req);
         const set = activeSockets.get(req.user.id) || new Set();

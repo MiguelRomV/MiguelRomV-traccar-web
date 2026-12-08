@@ -100,6 +100,32 @@ export function registerMobileAppRoutes(app, { pool, authenticate, config }) {
       ) > 3500
     )
       throw fail(400, "push_payload_too_large");
+    const eventType = payload.rawType || payload.type;
+    if (
+      deviceId &&
+      config.emergencyCalls &&
+      ["ignitionOn", "batteryDisconnect", "alarm"].includes(eventType)
+    ) {
+      let attributes = { alarm: payload.alarm || "" };
+      try {
+        if (payload.attributes) attributes = JSON.parse(payload.attributes);
+      } catch {
+        // Keep the bounded alarm field; malformed optional attributes are ignored.
+      }
+      try {
+        await config.emergencyCalls.enqueueEvent({
+          eventId: payload.eventId,
+          deviceId,
+          type: eventType,
+          eventTime: payload.eventTime || payload.serverTime,
+          attributes,
+        });
+      } catch {
+        config.onServiceWarning?.(
+          "Emergency call event dispatch requires review.",
+        );
+      }
+    }
     const users = deviceId
       ? (
           await pool.query(
