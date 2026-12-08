@@ -1,0 +1,938 @@
+npm notice run vigilateh-crm-api@1.0.0 test
+npm notice run node --test *.test.js
+TAP version 13
+# Subtest: Account permissions use authoritative role and fail closed for Viewer
+ok 1 - Account permissions use authoritative role and fail closed for Viewer
+  ---
+  duration_ms: 4.9788
+  type: 'test'
+  ...
+# Subtest: Native user API denies Manager identity/password bypasses and all Viewer writes before DB access
+ok 2 - Native user API denies Manager identity/password bypasses and all Viewer writes before DB access
+  ---
+  duration_ms: 4.1162
+  type: 'test'
+  ...
+# (node:9192) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+# Subtest: Manager revokes other sessions through account API while Viewer is rejected on both aliases
+ok 3 - Manager revokes other sessions through account API while Viewer is rejected on both aliases
+  ---
+  duration_ms: 697.7521
+  type: 'test'
+  ...
+# Subtest: Account routes reject Manager profile edits and Viewer password changes before native writes
+ok 4 - Account routes reject Manager profile edits and Viewer password changes before native writes
+  ---
+  duration_ms: 360.7279
+  type: 'test'
+  ...
+# Subtest: Tenant user list is scoped, omits retired mobile registration, and blocks other tenant edits before native access
+ok 5 - Tenant user list is scoped, omits retired mobile registration, and blocks other tenant edits before native access
+  ---
+  duration_ms: 102.402
+  type: 'test'
+  ...
+# Subtest: Creation locks quota before native write, forces role/tenant without global admin, and grants group only to ADMIN
+ok 6 - Creation locks quota before native write, forces role/tenant without global admin, and grants group only to ADMIN
+  ---
+  duration_ms: 85.8096
+  type: 'test'
+  ...
+# Subtest: Quota or database failure never leaves an unmanaged newly created account
+ok 7 - Quota or database failure never leaves an unmanaged newly created account
+  ---
+  duration_ms: 28.9471
+  type: 'test'
+  ...
+# Subtest: Owner/self/super cannot be deleted, suspended, or demoted; Miguel retains native administrator fields
+ok 8 - Owner/self/super cannot be deleted, suspended, or demoted; Miguel retains native administrator fields
+  ---
+  duration_ms: 57.3049
+  type: 'test'
+  ...
+# Subtest: Demoting additional ADMIN removes root group; cross-tenant vehicle sharing is denied even for super
+ok 9 - Demoting additional ADMIN removes root group; cross-tenant vehicle sharing is denied even for super
+  ---
+  duration_ms: 54.9292
+  type: 'test'
+  ...
+# Subtest: Own password change clears only the required-change flag and preserves tenant role
+ok 10 - Own password change clears only the required-change flag and preserves tenant role
+  ---
+  duration_ms: 34.8565
+  type: 'test'
+  ...
+# Subtest: User contacts: admin only, unique email, optional reset, phone validation and own profile
+ok 11 - User contacts: admin only, unique email, optional reset, phone validation and own profile
+  ---
+  duration_ms: 646.34
+  type: 'test'
+  ...
+# Traccar GET /api/session returned HTTP 401 (auth=Bearer)
+# Subtest: Admin authorization: anonymous 401, client 403, admin 200, invalid 401
+ok 12 - Admin authorization: anonymous 401, client 403, admin 200, invalid 401
+  ---
+  duration_ms: 498.106
+  type: 'test'
+  ...
+# Subtest: Client IP uses the nearest untrusted hop and ignores forged Cloudflare headers
+ok 13 - Client IP uses the nearest untrusted hop and ignores forged Cloudflare headers
+  ---
+  duration_ms: 140.0876
+  type: 'test'
+  ...
+# Subtest: Forwarding headers from an untrusted peer or disabled proxy are ignored
+ok 14 - Forwarding headers from an untrusted peer or disabled proxy are ignored
+  ---
+  duration_ms: 65.5694
+  type: 'test'
+  ...
+# Subtest: Traccar service calls prefer allowed admin sessions or configured Basic auth
+ok 15 - Traccar service calls prefer allowed admin sessions or configured Basic auth
+  ---
+  duration_ms: 40.6621
+  type: 'test'
+  ...
+# Subtest: Session admin fallback includes tenant ADMIN, and excludes lower roles
+ok 16 - Session admin fallback includes tenant ADMIN, and excludes lower roles
+  ---
+  duration_ms: 0.6222
+  type: 'test'
+  ...
+# Subtest: Audit identity comes from validated session, body cannot impersonate
+ok 17 - Audit identity comes from validated session, body cannot impersonate
+  ---
+  duration_ms: 59.0119
+  type: 'test'
+  ...
+# Subtest: Command history enforces device access and RAW admin role
+ok 18 - Command history enforces device access and RAW admin role
+  ---
+  duration_ms: 50.9258
+  type: 'test'
+  ...
+# Subtest: Device parser identifies common platforms
+ok 19 - Device parser identifies common platforms
+  ---
+  duration_ms: 0.5587
+  type: 'test'
+  ...
+# Subtest: DRY_RUN suppresses transport; configured transport uses fake adapter and client rate limit
+ok 20 - DRY_RUN suppresses transport; configured transport uses fake adapter and client rate limit
+  ---
+  duration_ms: 171.5859
+  type: 'test'
+  ...
+# Subtest: Malformed bodies and fractional offsets rejected
+ok 21 - Malformed bodies and fractional offsets rejected
+  ---
+  duration_ms: 29.7479
+  type: 'test'
+  ...
+# Subtest: Audit masking preserves SQL timestamps while masking contacts
+ok 22 - Audit masking preserves SQL timestamps while masking contacts
+  ---
+  duration_ms: 8.1853
+  type: 'test'
+  ...
+# Subtest: Critical and failed audit requests return synthetic rows with inclusive Mexico dates
+ok 23 - Critical and failed audit requests return synthetic rows with inclusive Mexico dates
+  ---
+  duration_ms: 90.4101
+  type: 'test'
+  ...
+# Subtest: Audit alerts describe business events and severity without exposing opaque rule codes
+ok 24 - Audit alerts describe business events and severity without exposing opaque rule codes
+  ---
+  duration_ms: 79.1697
+  type: 'test'
+  ...
+# Subtest: Audit session correlation ignores cookie order and revocation epoch without storing credentials
+ok 25 - Audit session correlation ignores cookie order and revocation epoch without storing credentials
+  ---
+  duration_ms: 19.9596
+  type: 'test'
+  ...
+# Subtest: Audit flattens nested attributes and aligns SQL/native names for before/after
+ok 26 - Audit flattens nested attributes and aligns SQL/native names for before/after
+  ---
+  duration_ms: 6.6018
+  type: 'test'
+  ...
+# Subtest: Audit redacts nested credentials, custom command bodies and bearer URLs
+ok 27 - Audit redacts nested credentials, custom command bodies and bearer URLs
+  ---
+  duration_ms: 3.4584
+  type: 'test'
+  ...
+# Subtest: Audit alert thresholds, timezone, reason and financial requirements
+ok 28 - Audit alert thresholds, timezone, reason and financial requirements
+  ---
+  duration_ms: 76.0326
+  type: 'test'
+  ...
+# Subtest: Super map WebSocket sends global snapshots and closes when Super scope is revoked
+ok 29 - Super map WebSocket sends global snapshots and closes when Super scope is revoked
+  ---
+  duration_ms: 4469.1057
+  type: 'test'
+  ...
+# (node:15096) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+# Subtest: BFF epoch binds credentials, rejects missing/stale/forged cookies and cannot refresh revoked session
+ok 30 - BFF epoch binds credentials, rejects missing/stale/forged cookies and cannot refresh revoked session
+  ---
+  duration_ms: 493.1086
+  type: 'test'
+  ...
+# Subtest: WebSocket upgrade rejects missing/old epoch; revoke closes active sockets and current caller reconnects
+ok 31 - WebSocket upgrade rejects missing/old epoch; revoke closes active sockets and current caller reconnects
+  ---
+  duration_ms: 170.345
+  type: 'test'
+  ...
+# Subtest: Transparent REST, XLSX integrity, HLS first chunk, segment and binary/multipart/JSON uploads
+ok 32 - Transparent REST, XLSX integrity, HLS first chunk, segment and binary/multipart/JSON uploads
+  ---
+  duration_ms: 206.703
+  type: 'test'
+  ...
+# Subtest: DB/Traccar outages fail closed with 503, exact public routes and origin guard
+ok 33 - DB/Traccar outages fail closed with 503, exact public routes and origin guard
+  ---
+  duration_ms: 93.2662
+  type: 'test'
+  ...
+# Subtest: Concurrent revocation only accepts the still-current session; cookie ambiguity and public-method bypass rejected
+ok 34 - Concurrent revocation only accepts the still-current session; cookie ambiguity and public-method bypass rejected
+  ---
+  duration_ms: 153.6279
+  type: 'test'
+  ...
+# Subtest: BFF exposes only public app version; session gates remain on mobile endpoints
+ok 35 - BFF exposes only public app version; session gates remain on mobile endpoints
+  ---
+  duration_ms: 198.2774
+  type: 'test'
+  ...
+# Subtest: Upstream data 403/404/500 are preserved as endpoint errors, not session revocation
+ok 36 - Upstream data 403/404/500 are preserved as endpoint errors, not session revocation
+  ---
+  duration_ms: 249.4167
+  type: 'test'
+  ...
+# Subtest: Super native event proxy elevates after role resolution; regular roles retain their session
+ok 37 - Super native event proxy elevates after role resolution; regular roles retain their session
+  ---
+  duration_ms: 102.7067
+  type: 'test'
+  ...
+# Subtest: Super history proxy honors the configured native admin session
+ok 38 - Super history proxy honors the configured native admin session
+  ---
+  duration_ms: 61.6687
+  type: 'test'
+  ...
+# Subtest: Manager WebSocket filters native events and removes revoked devices from snapshots
+ok 39 - Manager WebSocket filters native events and removes revoked devices from snapshots
+  ---
+  duration_ms: 4061.8896
+  type: 'test'
+  ...
+# Subtest: Admin WebSocket keeps vehicle updates and strips movement alerts
+ok 40 - Admin WebSocket keeps vehicle updates and strips movement alerts
+  ---
+  duration_ms: 38.5479
+  type: 'test'
+  ...
+# Subtest: Suspended users can authenticate but the BFF rejects protected APIs with SUSPENDED
+ok 41 - Suspended users can authenticate but the BFF rejects protected APIs with SUSPENDED
+  ---
+  duration_ms: 65.1498
+  type: 'test'
+  ...
+# Subtest: Connected Manager websocket masks immediately on expiry and restores content after payment without reconnecting
+ok 42 - Connected Manager websocket masks immediately on expiry and restores content after payment without reconnecting
+  ---
+  duration_ms: 2117.7322
+  type: 'test'
+  ...
+# Subtest: Delivery status distinguishes missing config, simulation, connection state and outages without secrets
+ok 43 - Delivery status distinguishes missing config, simulation, connection state and outages without secrets
+  ---
+  duration_ms: 80.1417
+  type: 'test'
+  ...
+# Subtest: Missing client phone and missing current admin phone return actionable errors, never call transport
+ok 44 - Missing client phone and missing current admin phone return actionable errors, never call transport
+  ---
+  duration_ms: 235.2424
+  type: 'test'
+  ...
+# Subtest: Tenant reminders settings never fall back to global configuration; disabled daily run stays inactive
+ok 45 - Tenant reminders settings never fall back to global configuration; disabled daily run stays inactive
+  ---
+  duration_ms: 7.9556
+  type: 'test'
+  ...
+# Subtest: Tenant daily run locks independently, scopes candidates/membership/reservation, and passes tenant to sender
+ok 46 - Tenant daily run locks independently, scopes candidates/membership/reservation, and passes tenant to sender
+  ---
+  duration_ms: 2.7896
+  type: 'test'
+  ...
+# Subtest: Tenant mismatch, foreign member, suspended tenant and ambiguous delivery do not cause cross-tenant or duplicate sends
+ok 47 - Tenant mismatch, foreign member, suspended tenant and ambiguous delivery do not cause cross-tenant or duplicate sends
+  ---
+  duration_ms: 1.7568
+  type: 'test'
+  ...
+# Subtest: Tenant reminder routes scope settings/history and test sends to the logged-in user's DB phone
+ok 48 - Tenant reminder routes scope settings/history and test sends to the logged-in user's DB phone
+  ---
+  duration_ms: 303.4291
+  type: 'test'
+  ...
+# Subtest: Configured calendar rules, phone normalization and safe placeholders
+ok 49 - Configured calendar rules, phone normalization and safe placeholders
+  ---
+  duration_ms: 7.9963
+  type: 'test'
+  ...
+# Subtest: Real PostgreSQL: disabled guard, four rules, concurrency, cycles, rate limit, failures and authorization
+ok 50 - Real PostgreSQL: disabled guard, four rules, concurrency, cycles, rate limit, failures and authorization # SKIP
+  ---
+  duration_ms: 0.4215
+  type: 'test'
+  ...
+# Subtest: Service login is shared, cached and refreshed only after authentication rejection
+ok 51 - Service login is shared, cached and refreshed only after authentication rejection
+  ---
+  duration_ms: 117.2117
+  type: 'test'
+  ...
+# Subtest: Missing service configuration uses explicit caller fallback; invalid configured service fails closed
+ok 52 - Missing service configuration uses explicit caller fallback; invalid configured service fails closed
+  ---
+  duration_ms: 2.5853
+  type: 'test'
+  ...
+# command_service_fallback: service account absent; using validated caller credentials
+# Subtest: Commands gateway rejects advanced client / offline / foreign device and records accepted send
+ok 53 - Commands gateway rejects advanced client / offline / foreign device and records accepted send
+  ---
+  duration_ms: 601.6818
+  type: 'test'
+  ...
+# Subtest: Super access uses privileged native credentials only for device routes
+ok 54 - Super access uses privileged native credentials only for device routes
+  ---
+  duration_ms: 6.0407
+  type: 'test'
+  ...
+# Subtest: Global SQL map snapshot normalizes CHAR status padding
+ok 55 - Global SQL map snapshot normalizes CHAR status padding
+  ---
+  duration_ms: 1.1152
+  type: 'test'
+  ...
+# Subtest: Docker image includes every relative JavaScript module used at runtime
+ok 56 - Docker image includes every relative JavaScript module used at runtime
+  ---
+  duration_ms: 62.2444
+  type: 'test'
+  ...
+# Subtest: Search fallback restricts Mexico, hides keys and caches; Nominatim requires explicit action
+ok 57 - Search fallback restricts Mexico, hides keys and caches; Nominatim requires explicit action
+  ---
+  duration_ms: 90.1656
+  type: 'test'
+  ...
+# Subtest: Nominatim is serial and starts at most one request per second
+ok 58 - Nominatim is serial and starts at most one request per second
+  ---
+  duration_ms: 2028.2753
+  type: 'test'
+  ...
+# Subtest: Traccar circle, polygon centroid and polyline corridor are supported
+ok 59 - Traccar circle, polygon centroid and polyline corridor are supported
+  ---
+  duration_ms: 3.8384
+  type: 'test'
+  ...
+# Subtest: Route start and arrival use fence entry/departure instead of center radius
+ok 60 - Route start and arrival use fence entry/departure instead of center radius
+  ---
+  duration_ms: 64.5497
+  type: 'test'
+  ...
+# Subtest: Address search falls back on a rejected key, caches results and does not keep retrying it
+ok 61 - Address search falls back on a rejected key, caches results and does not keep retrying it
+  ---
+  duration_ms: 91.6181
+  type: 'test'
+  ...
+# Subtest: Deviation cooldown persists through resume; another alert is allowed after ten minutes
+ok 62 - Deviation cooldown persists through resume; another alert is allowed after ten minutes
+  ---
+  duration_ms: 98.898
+  type: 'test'
+  ...
+# Subtest: Georoute geometry: distances, nearest segment and five checkpoints by accumulated distance
+ok 63 - Georoute geometry: distances, nearest segment and five checkpoints by accumulated distance
+  ---
+  duration_ms: 0.5448
+  type: 'test'
+  ...
+# Subtest: Schedules use Mexico City ISO weekdays, midnight windows and excluded days
+ok 64 - Schedules use Mexico City ISO weekdays, midnight windows and excluded days
+  ---
+  duration_ms: 2.4394
+  type: 'test'
+  ...
+# Subtest: Simulated route starts, suppresses repeated deviations, resumes and arrives with checkpoints
+ok 65 - Simulated route starts, suppresses repeated deviations, resumes and arrives with checkpoints
+  ---
+  duration_ms: 7.99
+  type: 'test'
+  ...
+# Subtest: Late and timeout events occur once; stale data cannot start a route or cause deviation
+ok 66 - Late and timeout events occur once; stale data cannot start a route or cause deviation
+  ---
+  duration_ms: 3.6533
+  type: 'test'
+  ...
+# Subtest: OSRM validates geometry, uses GeoJSON and fails clearly without inventing a route
+ok 67 - OSRM validates geometry, uses GeoJSON and fails clearly without inventing a route
+  ---
+  duration_ms: 8.8181
+  type: 'test'
+  ...
+# Subtest: Manager presentation accepts only the five editable fields
+ok 68 - Manager presentation accepts only the five editable fields
+  ---
+  duration_ms: 4.9232
+  type: 'test'
+  ...
+# Subtest: Manager batch checks every tenant and assignment with one request scope
+ok 69 - Manager batch checks every tenant and assignment with one request scope
+  ---
+  duration_ms: 8.0135
+  type: 'test'
+  ...
+# Subtest: Manager request scope is isolated and permissions are refreshed for the next request
+ok 70 - Manager request scope is isolated and permissions are refreshed for the next request
+  ---
+  duration_ms: 1.2955
+  type: 'test'
+  ...
+# Subtest: Report selected and group devices are authorized in one batch
+ok 71 - Report selected and group devices are authorized in one batch
+  ---
+  duration_ms: 4.7746
+  type: 'test'
+  ...
+# Subtest: Manager geofence listing batches links and preserves foreign-tenant and shared-write checks
+ok 72 - Manager geofence listing batches links and preserves foreign-tenant and shared-write checks
+  ---
+  duration_ms: 5.3994
+  type: 'test'
+  ...
+# Subtest: Manager empty scope and empty geofence list avoid unnecessary link queries
+ok 73 - Manager empty scope and empty geofence list avoid unnecessary link queries
+  ---
+  duration_ms: 1.2924
+  type: 'test'
+  ...
+# Subtest: Manager native scope filters results and rejects group reports containing an unassigned GPS
+ok 74 - Manager native scope filters results and rejects group reports containing an unassigned GPS
+  ---
+  duration_ms: 19.0562
+  type: 'test'
+  ...
+# Subtest: Tenant Manager role overrides native administrator UI and exposes only operational sections
+ok 75 - Tenant Manager role overrides native administrator UI and exposes only operational sections
+  ---
+  duration_ms: 0.7541
+  type: 'test'
+  ...
+# Subtest: Manager support may read audit but cannot export CSV or PDF
+ok 76 - Manager support may read audit but cannot export CSV or PDF
+  ---
+  duration_ms: 0.9348
+  type: 'test'
+  ...
+# Subtest: map shares concurrent loads only inside the same scope, expires and retries failures
+ok 77 - map shares concurrent loads only inside the same scope, expires and retries failures
+  ---
+  duration_ms: 42.1689
+  type: 'test'
+  ...
+# Subtest: map cache bounds retained scopes
+ok 78 - map cache bounds retained scopes
+  ---
+  duration_ms: 0.739
+  type: 'test'
+  ...
+# Subtest: map sends full first snapshot, changed rows only and refreshes removals
+ok 79 - map sends full first snapshot, changed rows only and refreshes removals
+  ---
+  duration_ms: 2.9587
+  type: 'test'
+  ...
+# Subtest: BFF shares snapshots across authorized sockets and publishes native incremental frames
+ok 80 - BFF shares snapshots across authorized sockets and publishes native incremental frames
+  ---
+  duration_ms: 4557.1982
+  type: 'test'
+  ...
+# Subtest: Mirror create authenticates, rejects foreign scopes, persists selection and only creator may revoke/list
+ok 81 - Mirror create authenticates, rejects foreign scopes, persists selection and only creator may revoke/list
+  ---
+  duration_ms: 482.3135
+  type: 'test'
+  ...
+# Subtest: Mirror public is reusable without cookies, audits accesses, filters fields and enforces expiry/history/events/device scope
+ok 82 - Mirror public is reusable without cookies, audits accesses, filters fields and enforces expiry/history/events/device scope
+  ---
+  duration_ms: 757.9845
+  type: 'test'
+  ...
+# Subtest: Mirror Super bypass requires current boolean flag, never legacy administrator or string flags
+ok 83 - Mirror Super bypass requires current boolean flag, never legacy administrator or string flags
+  ---
+  duration_ms: 44.3545
+  type: 'test'
+  ...
+# Subtest: mobile endpoints require cookie; unregister cannot delete another user's token
+ok 84 - mobile endpoints require cookie; unregister cannot delete another user's token
+  ---
+  duration_ms: 254.5004
+  type: 'test'
+  ...
+# Subtest: legacy self-registration route is absent
+ok 85 - legacy self-registration route is absent
+  ---
+  duration_ms: 37.8343
+  type: 'test'
+  ...
+# Subtest: internal push rejects session credentials and ambiguous targets
+ok 86 - internal push rejects session credentials and ambiguous targets
+  ---
+  duration_ms: 44.8206
+  type: 'test'
+  ...
+# Subtest: push resolves device recipients, honors muted preference and invalidates dead tokens
+ok 87 - push resolves device recipients, honors muted preference and invalidates dead tokens
+  ---
+  duration_ms: 108.23
+  type: 'test'
+  ...
+# Subtest: Push masks title/body/all data and Android event tag by recipient; Admin retains original content
+ok 88 - Push masks title/body/all data and Android event tag by recipient; Admin retains original content
+  ---
+  duration_ms: 59.3992
+  type: 'test'
+  ...
+# Subtest: missing Firebase account degrades without failing requests
+ok 89 - missing Firebase account degrades without failing requests
+  ---
+  duration_ms: 39.481
+  type: 'test'
+  ...
+# Subtest: Push never reaches the provider if the recipient policy cannot be resolved
+ok 90 - Push never reaches the provider if the recipient policy cannot be resolved
+  ---
+  duration_ms: 22.3286
+  type: 'test'
+  ...
+# Subtest: Retired tracking routes are absent while push remains available
+ok 91 - Retired tracking routes are absent while push remains available
+  ---
+  duration_ms: 72.3644
+  type: 'test'
+  ...
+# Subtest: Notification policy covers expiry/grace, explicit and subscription suspension, owner and tenant; Admin/Super unchanged
+ok 92 - Notification policy covers expiry/grace, explicit and subscription suspension, owner and tenant; Admin/Super unchanged
+  ---
+  duration_ms: 105.5441
+  type: 'test'
+  ...
+# Subtest: Tenant resolution refreshes restriction on every call; payment restores access; missing policy fails closed
+ok 93 - Tenant resolution refreshes restriction on every call; payment restores access; missing policy fails closed
+  ---
+  duration_ms: 8.2423
+  type: 'test'
+  ...
+# Subtest: HTTP history/detail/export accept only assigned events, hide all content, remove inference filters, restore original history
+ok 94 - HTTP history/detail/export accept only assigned events, hide all content, remove inference filters, restore original history
+  ---
+  duration_ms: 250.4161
+  type: 'test'
+  ...
+# Subtest: Georoute direct push and WhatsApp reach assigned Managers only
+ok 95 - Georoute direct push and WhatsApp reach assigned Managers only
+  ---
+  duration_ms: 10.3498
+  type: 'test'
+  ...
+# Subtest: an orphaned system notification is recreated instead of updated without Traccar permission
+ok 96 - an orphaned system notification is recreated instead of updated without Traccar permission
+  ---
+  duration_ms: 2.8234
+  type: 'test'
+  ...
+# Subtest: notification updates omit nullable primitive fields rejected by Traccar
+ok 97 - notification updates omit nullable primitive fields rejected by Traccar
+  ---
+  duration_ms: 0.7487
+  type: 'test'
+  ...
+# Subtest: Tenant-aware notification transport never falls back to a different sender
+ok 98 - Tenant-aware notification transport never falls back to a different sender
+  ---
+  duration_ms: 5.6347
+  type: 'test'
+  ...
+# Subtest: Integrity cache coalesces readers, separates scopes, exposes age and refreshes tampering
+ok 99 - Integrity cache coalesces readers, separates scopes, exposes age and refreshes tampering
+  ---
+  duration_ms: 13.1018
+  type: 'test'
+  ...
+# Subtest: Audit listing always records audit.read and checks page tampering while chain is cached
+ok 100 - Audit listing always records audit.read and checks page tampering while chain is cached
+  ---
+  duration_ms: 19.1655
+  type: 'test'
+  ...
+# Subtest: Admin pagination validates limits and preserves the complete legacy device contract
+ok 101 - Admin pagination validates limits and preserves the complete legacy device contract
+  ---
+  duration_ms: 3.4303
+  type: 'test'
+  ...
+# Subtest: Billing device counts enrich only the selected page and preserve native results
+ok 102 - Billing device counts enrich only the selected page and preserve native results
+  ---
+  duration_ms: 2.1806
+  type: 'test'
+  ...
+# Subtest: Admin users applies tenant/native permissions, search, state and page at origin
+ok 103 - Admin users applies tenant/native permissions, search, state and page at origin
+  ---
+  duration_ms: 1.6379
+  type: 'test'
+  ...
+# Subtest: Device page fetches only authorized IDs and enriches only its page
+ok 104 - Device page fetches only authorized IDs and enriches only its page
+  ---
+  duration_ms: 3.1908
+  type: 'test'
+  ...
+# Subtest: Dry-run only reads, lists due users, excludes already suspended and never creates a transport
+ok 105 - Dry-run only reads, lists due users, excludes already suspended and never creates a transport
+  ---
+  duration_ms: 204.118
+  type: 'test'
+  ...
+# Subtest: Manager masks notifications from D+1 while suspension begins D+2; messages describe both
+ok 106 - Manager masks notifications from D+1 while suspension begins D+2; messages describe both
+  ---
+  duration_ms: 71.8829
+  type: 'test'
+  ...
+# Subtest: Service timeline uses Mexico dates, full grace day and suspension at D+2 midnight
+ok 107 - Service timeline uses Mexico dates, full grace day and suspension at D+2 midnight
+  ---
+  duration_ms: 9.1536
+  type: 'test'
+  ...
+# Subtest: Suspended sessions may read me/help/logout only and cannot clear billing fields through native payload
+ok 108 - Suspended sessions may read me/help/logout only and cannot clear billing fields through native payload
+  ---
+  duration_ms: 11.0352
+  type: 'test'
+  ...
+# Subtest: Billing excludes Super, any tenant owner, service user 15 and missing logical expiry
+ok 109 - Billing excludes Super, any tenant owner, service user 15 and missing logical expiry
+  ---
+  duration_ms: 5.1471
+  type: 'test'
+  ...
+# Subtest: Geofence fallback uses principal only when tenant has no configured instance
+ok 110 - Geofence fallback uses principal only when tenant has no configured instance
+  ---
+  duration_ms: 87.118
+  type: 'test'
+  ...
+# Subtest: Tenant WhatsApp sender isolates instance keys, preserves principal environment credentials, and fails closed
+ok 111 - Tenant WhatsApp sender isolates instance keys, preserves principal environment credentials, and fails closed
+  ---
+  duration_ms: 5.6212
+  type: 'test'
+  ...
+# Subtest: Existing connected instance never gets restarted or recreated; normalized status never discloses keys
+ok 112 - Existing connected instance never gets restarted or recreated; normalized status never discloses keys
+  ---
+  duration_ms: 5.9313
+  type: 'test'
+  ...
+# Subtest: Missing instance gets an independent random key, one concurrent creation, and valid QR; unauthorized is never recreated
+ok 113 - Missing instance gets an independent random key, one concurrent creation, and valid QR; unauthorized is never recreated
+  ---
+  duration_ms: 5.8253
+  type: 'test'
+  ...
+# Subtest: QR accepts only PNG, QR read never provisions, logout uses only its tenant key and rate limits are sanitized
+ok 114 - QR accepts only PNG, QR read never provisions, logout uses only its tenant key and rate limits are sanitized
+  ---
+  duration_ms: 3.4611
+  type: 'test'
+  ...
+# Subtest: Super Admin can enable and revoke WhatsApp permission, with an audit record and scoped access
+ok 115 - Super Admin can enable and revoke WhatsApp permission, with an audit record and scoped access
+  ---
+  duration_ms: 545.752
+  type: 'test'
+  ...
+# Subtest: Only the tenant Admin may connect its WhatsApp sender
+ok 116 - Only the tenant Admin may connect its WhatsApp sender
+  ---
+  duration_ms: 77.1473
+  type: 'test'
+  ...
+# Subtest: Tenant WhatsApp routes enforce admin context, never accept a test destination, and audit no secrets
+ok 117 - Tenant WhatsApp routes enforce admin context, never accept a test destination, and audit no secrets
+  ---
+  duration_ms: 77.8738
+  type: 'test'
+  ...
+# Subtest: Super admin permission disables sender login and manager event delivery
+ok 118 - Super admin permission disables sender login and manager event delivery
+  ---
+  duration_ms: 38.7664
+  type: 'test'
+  ...
+# Subtest: Internal notifications require exact service token and server relationships/preferences, never trust tenant or phone payload
+ok 119 - Internal notifications require exact service token and server relationships/preferences, never trust tenant or phone payload
+  ---
+  duration_ms: 200.3946
+  type: 'test'
+  ...
+# Subtest: n8n/Evolution WhatsApp masks current Manager/owner suspension and restores message after payment
+ok 120 - n8n/Evolution WhatsApp masks current Manager/owner suspension and restores message after payment
+  ---
+  duration_ms: 99.6155
+  type: 'test'
+  ...
+# Subtest: A suspended tenant may send only the exact renewal notice through the internal transport option
+ok 121 - A suspended tenant may send only the exact renewal notice through the internal transport option
+  ---
+  duration_ms: 1.6378
+  type: 'test'
+  ...
+# Subtest: Audit v2: concurrent chain, append-only RLS, masked export and preflight failure blocks mutation
+ok 122 - Audit v2: concurrent chain, append-only RLS, masked export and preflight failure blocks mutation # SKIP
+  ---
+  duration_ms: 2.9686
+  type: 'test'
+  ...
+# Subtest: Global devices includes other tenants and orphan GPS without map session permissions
+ok 123 - Global devices includes other tenants and orphan GPS without map session permissions # SKIP
+  ---
+  duration_ms: 0.4896
+  type: 'test'
+  ...
+# Subtest: Global users spans tenants; soft delete revokes access without deleting GPS
+ok 124 - Global users spans tenants; soft delete revokes access without deleting GPS # SKIP
+  ---
+  duration_ms: 0.2643
+  type: 'test'
+  ...
+# Subtest: Georoutes: tenant CRUD, forced RLS, assignments, OSRM errors and durable simulation
+ok 125 - Georoutes: tenant CRUD, forced RLS, assignments, OSRM errors and durable simulation # SKIP
+  ---
+  duration_ms: 0.2606
+  type: 'test'
+  ...
+# Subtest: Audit critical alerts: four simulated events persist and dispatch to Super recipients locally
+ok 126 - Audit critical alerts: four simulated events persist and dispatch to Super recipients locally # SKIP
+  ---
+  duration_ms: 0.2719
+  type: 'test'
+  ...
+# Subtest: Geofence notifications: scope, native geofence filter, device/direction permissions and compensation
+ok 127 - Geofence notifications: scope, native geofence filter, device/direction permissions and compensation # SKIP
+  ---
+  duration_ms: 0.2843
+  type: 'test'
+  ...
+# Subtest: Real PostgreSQL and HTTP: multi-tenant isolation, quotas, suspension, manual onboarding and native escalation
+ok 128 - Real PostgreSQL and HTTP: multi-tenant isolation, quotas, suspension, manual onboarding and native escalation # SKIP
+  ---
+  duration_ms: 0.2797
+  type: 'test'
+  ...
+# Subtest: Super Admin changes WhatsApp permission atomically and within the selected company
+ok 129 - Super Admin changes WhatsApp permission atomically and within the selected company # SKIP
+  ---
+  duration_ms: 0.2457
+  type: 'test'
+  ...
+# Subtest: Manager cannot create or edit devices, even for managed users
+ok 130 - Manager cannot create or edit devices, even for managed users # SKIP
+  ---
+  duration_ms: 0.9872
+  type: 'test'
+  ...
+# Subtest: Super management: scoped users, protected owners, device moves, quotas and compensating rollback
+ok 131 - Super management: scoped users, protected owners, device moves, quotas and compensating rollback # SKIP
+  ---
+  duration_ms: 2.8307
+  type: 'test'
+  ...
+# Subtest: Moving user preserves assigned devices and billing, removes old access and records audit
+ok 132 - Moving user preserves assigned devices and billing, removes old access and records audit # SKIP
+  ---
+  duration_ms: 0.4111
+  type: 'test'
+  ...
+# Subtest: Super can move legacy device without tenant; audit preserves null source
+ok 133 - Super can move legacy device without tenant; audit preserves null source # SKIP
+  ---
+  duration_ms: 0.2028
+  type: 'test'
+  ...
+# Subtest: Master settings: scoped audit, reset password, client assignment and company billing
+ok 134 - Master settings: scoped audit, reset password, client assignment and company billing # SKIP
+  ---
+  duration_ms: 0.1569
+  type: 'test'
+  ...
+# Subtest: Mobile cleanup migration removes only mobile devices and retains FCM alert tokens
+ok 135 - Mobile cleanup migration removes only mobile devices and retains FCM alert tokens # SKIP
+  ---
+  duration_ms: 0.138
+  type: 'test'
+  ...
+# Subtest: Concurrent user move and password reset keep native attributes and membership aligned
+ok 136 - Concurrent user move and password reset keep native attributes and membership aligned # SKIP
+  ---
+  duration_ms: 0.1745
+  type: 'test'
+  ...
+# Subtest: Device editor: full fields, immutable IMEI, tenant scope and audit
+ok 137 - Device editor: full fields, immutable IMEI, tenant scope and audit # SKIP
+  ---
+  duration_ms: 0.1398
+  type: 'test'
+  ...
+# Subtest: Notification preferences: all eight events, exact native permissions, tenant scope and compensation
+ok 138 - Notification preferences: all eight events, exact native permissions, tenant scope and compensation # SKIP
+  ---
+  duration_ms: 0.1506
+  type: 'test'
+  ...
+# Subtest: Manager permissions: own device scope, own georoutes, geofences, quick commands, mirrors and audited export
+ok 139 - Manager permissions: own device scope, own georoutes, geofences, quick commands, mirrors and audited export # SKIP
+  ---
+  duration_ms: 0.1622
+  type: 'test'
+  ...
+# Subtest: Manager limited editor: assigned-only presentation, strict extras, audit and native writes blocked
+ok 140 - Manager limited editor: assigned-only presentation, strict extras, audit and native writes blocked # SKIP
+  ---
+  duration_ms: 0.1727
+  type: 'test'
+  ...
+# Subtest: Service billing: daily dedup, own acknowledgement, D+2 suspension, atomic payment and push fallback
+ok 141 - Service billing: daily dedup, own acknowledgement, D+2 suspension, atomic payment and push fallback # SKIP
+  ---
+  duration_ms: 0.2255
+  type: 'test'
+  ...
+# Subtest: Help DB: public active content, Super CRUD, RLS, reorder, soft/hard deletion and audit
+ok 142 - Help DB: public active content, Super CRUD, RLS, reorder, soft/hard deletion and audit # SKIP
+  ---
+  duration_ms: 0.1464
+  type: 'test'
+  ...
+# Subtest: Service delivery: signed probe sends nothing, tenant recipient is resolved server-side and retry deduplicates
+ok 143 - Service delivery: signed probe sends nothing, tenant recipient is resolved server-side and retry deduplicates # SKIP
+  ---
+  duration_ms: 0.1474
+  type: 'test'
+  ...
+# Subtest: Help live: ETag 304, edits invalidate, blank/pending answers and empty categories stay private
+ok 144 - Help live: ETag 304, edits invalidate, blank/pending answers and empty categories stay private # SKIP
+  ---
+  duration_ms: 0.1455
+  type: 'test'
+  ...
+# Subtest: Audit KPI invariant: reset presets match table totals, enum filters and inclusive Mexico dates
+ok 145 - Audit KPI invariant: reset presets match table totals, enum filters and inclusive Mexico dates # SKIP
+  ---
+  duration_ms: 0.1512
+  type: 'test'
+  ...
+# Subtest: Georoute final: scoped geofences, inactive copies without vehicles, forbidden cross-tenant Admin and RLS
+ok 146 - Georoute final: scoped geofences, inactive copies without vehicles, forbidden cross-tenant Admin and RLS # SKIP
+  ---
+  duration_ms: 0.1313
+  type: 'test'
+  ...
+# Subtest: tenant Manager and Admin user updates discard push tokens while preserving other attributes
+ok 147 - tenant Manager and Admin user updates discard push tokens while preserving other attributes
+  ---
+  duration_ms: 4.1195
+  type: 'test'
+  ...
+# Subtest: Super Admin and other roles retain their current behavior
+ok 148 - Super Admin and other roles retain their current behavior
+  ---
+  duration_ms: 0.4868
+  type: 'test'
+  ...
+# Subtest: proxy filters only user PUT requests
+ok 149 - proxy filters only user PUT requests
+  ---
+  duration_ms: 0.9717
+  type: 'test'
+  ...
+# (node:26260) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+# (Use `node --trace-deprecation ...` to show where the warning was created)
+# Subtest: authenticated user PUT reaches Traccar proxy with role-based filtering
+ok 150 - authenticated user PUT reaches Traccar proxy with role-based filtering
+  ---
+  duration_ms: 548.7361
+  type: 'test'
+  ...
+# Subtest: Video preview reads allow every authenticated role and never report footage available
+ok 151 - Video preview reads allow every authenticated role and never report footage available
+  ---
+  duration_ms: 543.1807
+  type: 'test'
+  ...
+# Subtest: WhatsApp requires admin, normalizes states, fails closed without disclosing upstream secrets
+ok 152 - WhatsApp requires admin, normalizes states, fails closed without disclosing upstream secrets
+  ---
+  duration_ms: 387.6177
+  type: 'test'
+  ...
+# Subtest: WhatsApp reconnect handles QR, already connected, GET compatibility, malformed payload and outage
+ok 153 - WhatsApp reconnect handles QR, already connected, GET compatibility, malformed payload and outage
+  ---
+  duration_ms: 110.1586
+  type: 'test'
+  ...
+1..153
+# tests 153
+# suites 0
+# pass 127
+# fail 0
+# cancelled 0
+# skipped 26
+# todo 0
+# duration_ms 16731.6327

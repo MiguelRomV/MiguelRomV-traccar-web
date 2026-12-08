@@ -1,0 +1,16 @@
+[
+  {
+    "width": 1440,
+    "adminEdit": true,
+    "padding": 16,
+    "gap": 16,
+    "labelsVisible": true
+  },
+  {
+    "width": 375,
+    "adminEdit": true,
+    "padding": 16,
+    "gap": 16,
+    "labelsVisible": true
+  }
+]

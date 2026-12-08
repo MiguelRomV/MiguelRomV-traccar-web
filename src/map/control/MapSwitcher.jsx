@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   useTheme,
   Menu,
@@ -8,19 +8,20 @@ import {
   ListItemText,
   Switch,
   Divider,
-} from '@mui/material';
-import { makeStyles } from 'tss-react/mui';
-import { createRoot } from 'react-dom/client';
-import LayersIcon from '@mui/icons-material/Layers';
-import TuneIcon from '@mui/icons-material/Tune';
-import { map } from '../core/MapView';
-import usePersistedState from '../../common/util/usePersistedState';
-import { useTranslation } from '../../common/components/LocalizationProvider';
+} from "@mui/material";
+import { makeStyles } from "tss-react/mui";
+import { mapControlButtonStyles } from "./MapControlStyles";
+import { createRoot } from "react-dom/client";
+import LayersIcon from "@mui/icons-material/LayersOutlined";
+import TuneIcon from "@mui/icons-material/Tune";
+import { map } from "../core/MapView";
+import usePersistedState from "../../common/util/usePersistedState";
+import { useTranslation } from "../../common/components/LocalizationProvider";
 
 const collectTitles = () => {
   const titles = [];
   map.getStyle()?.layers?.forEach((layer) => {
-    const title = layer.metadata?.['traccar:title'];
+    const title = layer.metadata?.["traccar:title"];
     if (title && !titles.includes(title)) {
       titles.push(title);
     }
@@ -30,11 +31,14 @@ const collectTitles = () => {
 
 const applyVisibility = (hidden) => {
   map.getStyle()?.layers?.forEach((layer) => {
-    const title = layer.metadata?.['traccar:title'];
+    const title = layer.metadata?.["traccar:title"];
     if (title) {
-      const visibility = hidden.includes(title) ? 'none' : 'visible';
-      if ((map.getLayoutProperty(layer.id, 'visibility') || 'visible') !== visibility) {
-        map.setLayoutProperty(layer.id, 'visibility', visibility);
+      const visibility = hidden.includes(title) ? "none" : "visible";
+      if (
+        (map.getLayoutProperty(layer.id, "visibility") || "visible") !==
+        visibility
+      ) {
+        map.setLayoutProperty(layer.id, "visibility", visibility);
       }
     }
   });
@@ -42,11 +46,12 @@ const applyVisibility = (hidden) => {
 
 const useStyles = makeStyles()(() => ({
   button: {
-    '&&': {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#333',
+    ...mapControlButtonStyles,
+    "&&": {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      color: "inherit",
     },
   },
 }));
@@ -58,7 +63,7 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
   const { classes } = useStyles();
   const [anchorEl, setAnchorEl] = useState(null);
 
-  const [hidden, setHidden] = usePersistedState('hiddenMapLayers', []);
+  const [hidden, setHidden] = usePersistedState("hiddenMapLayers", []);
   const [titles, setTitles] = useState(collectTitles);
 
   const hiddenRef = useRef(hidden);
@@ -69,9 +74,9 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
       setTitles(collectTitles());
       applyVisibility(hiddenRef.current);
     };
-    map.on('styledata', update);
+    map.on("styledata", update);
     update();
-    return () => map.off('styledata', update);
+    return () => map.off("styledata", update);
   }, []);
 
   useEffect(() => applyVisibility(hidden), [hidden]);
@@ -81,10 +86,13 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
     let iconRoot;
     const control = {
       onAdd: () => {
-        element = document.createElement('div');
-        element.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-        const button = document.createElement('button');
-        button.type = 'button';
+        element = document.createElement("div");
+        element.className = "maplibregl-ctrl maplibregl-ctrl-group";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.title = t("mapLayer");
+        button.setAttribute("aria-label", t("mapLayer"));
+        button.setAttribute("aria-haspopup", "menu");
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => setAnchorEl(button);
         element.appendChild(button);
@@ -97,17 +105,20 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
         element.remove();
       },
     };
-    map.addControl(control, theme.direction === 'rtl' ? 'top-left' : 'top-right');
+    map.addControl(
+      control,
+      theme.direction === "rtl" ? "top-left" : "top-right",
+    );
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button]);
+  }, [theme.direction, classes.button, t]);
 
   return (
     <Menu
       anchorEl={anchorEl}
       open={Boolean(anchorEl)}
       onClose={() => setAnchorEl(null)}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      transformOrigin={{ vertical: "top", horizontal: "right" }}
     >
       {styles.map((style) => (
         <MenuItem
@@ -134,20 +145,25 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
           }
         >
           <ListItemText>{title}</ListItemText>
-          <Switch edge="end" size="small" checked={!hidden.includes(title)} onChange={() => {}} />
+          <Switch
+            edge="end"
+            size="small"
+            checked={!hidden.includes(title)}
+            onChange={() => {}}
+          />
         </MenuItem>
       ))}
       <Divider />
       <MenuItem
         onClick={() => {
           setAnchorEl(null);
-          navigate('/settings/preferences');
+          navigate("/settings/preferences");
         }}
       >
         <ListItemIcon>
           <TuneIcon fontSize="small" />
         </ListItemIcon>
-        <ListItemText>{t('sharedPreferences')}</ListItemText>
+        <ListItemText>{t("sharedPreferences")}</ListItemText>
       </MenuItem>
     </Menu>
   );

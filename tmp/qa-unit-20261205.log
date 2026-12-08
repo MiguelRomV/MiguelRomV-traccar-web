@@ -1,0 +1,377 @@
+TAP version 13
+# Subtest: Audit initial dates include history and preserve explicit date filters
+ok 1 - Audit initial dates include history and preserve explicit date filters
+  ---
+  duration_ms: 4.2597
+  type: 'test'
+  ...
+# Subtest: Critical and failed KPI filters clear conflicts and select one Mexico day at midnight
+ok 2 - Critical and failed KPI filters clear conflicts and select one Mexico day at midnight
+  ---
+  duration_ms: 129.3478
+  type: 'test'
+  ...
+# Subtest: Altitude uses real elevations, cumulative ascent/descent and missing readings
+ok 3 - Altitude uses real elevations, cumulative ascent/descent and missing readings
+  ---
+  duration_ms: 13.2647
+  type: 'test'
+  ...
+# Subtest: Reduction preserves narrow peaks and valleys across large routes
+ok 4 - Reduction preserves narrow peaks and valleys across large routes
+  ---
+  duration_ms: 149.376
+  type: 'test'
+  ...
+# Subtest: Speed average excludes unknown and ignition duration follows prior state
+ok 5 - Speed average excludes unknown and ignition duration follows prior state
+  ---
+  duration_ms: 0.9877
+  type: 'test'
+  ...
+# Subtest: Zero altitude is missing; negative elevations remain valid and gaps do not add climbing
+ok 6 - Zero altitude is missing; negative elevations remain valid and gaps do not add climbing
+  ---
+  duration_ms: 0.6643
+  type: 'test'
+  ...
+# Subtest: accepts accented Spanish and legitimate Portuguese, French and emoji
+ok 7 - accepts accented Spanish and legitimate Portuguese, French and emoji
+  ---
+  duration_ms: 11.4624
+  type: 'test'
+  ...
+# Subtest: rejects invalid UTF-8, BOM, replacement characters and C1 controls
+ok 8 - rejects invalid UTF-8, BOM, replacement characters and C1 controls
+  ---
+  duration_ms: 2.1607
+  type: 'test'
+  ...
+# Subtest: rejects Latin-1 and Windows-1252 corruption, including lost mirror accent
+ok 9 - rejects Latin-1 and Windows-1252 corruption, including lost mirror accent
+  ---
+  duration_ms: 2.1866
+  type: 'test'
+  ...
+# Subtest: a positive GPS result is required
+ok 10 - a positive GPS result is required
+  ---
+  duration_ms: 4.576
+  type: 'test'
+  ...
+# Subtest: Event KPIs count the exported events and do not expose masked event types
+ok 11 - Event KPIs count the exported events and do not expose masked event types
+  ---
+  duration_ms: 12.9599
+  type: 'test'
+  ...
+# Subtest: Reverse geocoding deduplicates coordinates, reuses addresses and handles failure
+ok 12 - Reverse geocoding deduplicates coordinates, reuses addresses and handles failure
+  ---
+  duration_ms: 23.9373
+  type: 'test'
+  ...
+# Subtest: Event PDF keeps identically named vehicles separate and hides masked locations
+ok 13 - Event PDF keeps identically named vehicles separate and hides masked locations
+  ---
+  duration_ms: 412.7142
+  type: 'test'
+  ...
+# Subtest: direct text uses the platform mapping for the validated phone
+ok 14 - direct text uses the platform mapping for the validated phone
+  ---
+  duration_ms: 20.7677
+  type: 'test'
+  ...
+# Subtest: own number and non-phone addresses bypass the lookup
+ok 15 - own number and non-phone addresses bypass the lookup
+  ---
+  duration_ms: 3.5848
+  type: 'test'
+  ...
+# Subtest: Mexican mobile alias is used only for a LID that maps back to the same phone
+ok 16 - Mexican mobile alias is used only for a LID that maps back to the same phone
+  ---
+  duration_ms: 6.9587
+  type: 'test'
+  ...
+# Subtest: absent, invalid, or failed lookups preserve the validated phone
+ok 17 - absent, invalid, or failed lookups preserve the validated phone
+  ---
+  duration_ms: 3.9601
+  type: 'test'
+  ...
+# Subtest: fails the build if the pinned text route is missing or ambiguous
+ok 18 - fails the build if the pinned text route is missing or ambiguous
+  ---
+  duration_ms: 1.7179
+  type: 'test'
+  ...
+# Subtest: global user actions require membership and active tenant for account endpoints
+ok 19 - global user actions require membership and active tenant for account endpoints
+  ---
+  duration_ms: 5.9237
+  type: 'test'
+  ...
+# Subtest: super and internal accounts expose no unsupported management actions
+ok 20 - super and internal accounts expose no unsupported management actions
+  ---
+  duration_ms: 2.9005
+  type: 'test'
+  ...
+# Subtest: GPX without trkseg, invalid XML or insufficient points rejects before import
+ok 21 - GPX without trkseg, invalid XML or insufficient points rejects before import
+  ---
+  duration_ms: 7.1667
+  type: 'test'
+  ...
+# Subtest: GPX validates coordinates and preserves the existing latitude longitude order
+ok 22 - GPX validates coordinates and preserves the existing latitude longitude order
+  ---
+  duration_ms: 2.6592
+  type: 'test'
+  ...
+# Subtest: Help search handles accents, case, keywords and typos across active content
+ok 23 - Help search handles accents, case, keywords and typos across active content
+  ---
+  duration_ms: 155.9984
+  type: 'test'
+  ...
+# Subtest: Support URL includes only current user/screen and office hours use Mexico City
+ok 24 - Support URL includes only current user/screen and office hours use Mexico City
+  ---
+  duration_ms: 85.6875
+  type: 'test'
+  ...
+# Subtest: live map retains the last valid GPS fix across invalid and older updates
+ok 25 - live map retains the last valid GPS fix across invalid and older updates
+  ---
+  duration_ms: 16.18
+  type: 'test'
+  ...
+# Subtest: live trail tracks movements on either axis and respects a forced opt-out
+ok 26 - live trail tracks movements on either axis and respects a forced opt-out
+  ---
+  duration_ms: 3.8947
+  type: 'test'
+  ...
+# Subtest: synthetic map benchmark accounts for every scope load and serialized frame
+ok 27 - synthetic map benchmark accounts for every scope load and serialized frame
+  ---
+  duration_ms: 389.6022
+  type: 'test'
+  ...
+# Subtest: Legacy geofence without attributes and theme still produces a usable feature
+ok 28 - Legacy geofence without attributes and theme still produces a usable feature
+  ---
+  duration_ms: 6.6692
+  type: 'test'
+  ...
+# Subtest: Theme fallback and explicit styles preserve zero opacity/width
+ok 29 - Theme fallback and explicit styles preserve zero opacity/width
+  ---
+  duration_ms: 2.8982
+  type: 'test'
+  ...
+# Subtest: Missing or malformed areas are rejected before they reach MapLibre
+ok 30 - Missing or malformed areas are rejected before they reach MapLibre
+  ---
+  duration_ms: 2.0346
+  type: 'test'
+  ...
+# Subtest: Legacy polygon coordinates retain latitude/longitude conversion
+ok 31 - Legacy polygon coordinates retain latitude/longitude conversion
+  ---
+  duration_ms: 7.2116
+  type: 'test'
+  ...
+# Subtest: Public map uses the main map's server provider and origin-only requests
+ok 32 - Public map uses the main map's server provider and origin-only requests
+  ---
+  duration_ms: 12.6221
+  type: 'test'
+  ...
+# Subtest: Public map handles server still loading
+ok 33 - Public map handles server still loading
+  ---
+  duration_ms: 1.7742
+  type: 'test'
+  ...
+# Subtest: native push registers and unregisters only its own token through the sidecar
+ok 34 - native push registers and unregisters only its own token through the sidecar
+  ---
+  duration_ms: 11.461
+  type: 'test'
+  ...
+# Subtest: failed registration does not remember a token
+ok 35 - failed registration does not remember a token
+  ---
+  duration_ms: 1.6563
+  type: 'test'
+  ...
+# Subtest: descending order before pagination and stable ties
+ok 36 - descending order before pagination and stable ties
+  ---
+  duration_ms: 12.5543
+  type: 'test'
+  ...
+# Subtest: failed or pending preferences load cannot submit an empty matrix
+ok 37 - failed or pending preferences load cannot submit an empty matrix
+  ---
+  duration_ms: 4.2414
+  type: 'test'
+  ...
+# Subtest: successful retry permits only selected devices and intentional empty choices
+ok 38 - successful retry permits only selected devices and intentional empty choices
+  ---
+  duration_ms: 5.9864
+  type: 'test'
+  ...
+# Subtest: prepared bigint migration preserves data, references, sequence and constraints in local PostgreSQL
+ok 39 - prepared bigint migration preserves data, references, sequence and constraints in local PostgreSQL
+  ---
+  duration_ms: 3769.911
+  type: 'test'
+  ...
+# Subtest: Replay metrics track progress, movement time and stop entries
+ok 40 - Replay metrics track progress, movement time and stop entries
+  ---
+  duration_ms: 9.9722
+  type: 'test'
+  ...
+# Subtest: Timeline includes alerts and deduplicates ignition from telemetry and events
+ok 41 - Timeline includes alerts and deduplicates ignition from telemetry and events
+  ---
+  duration_ms: 1.2574
+  type: 'test'
+  ...
+# Subtest: Nearest index supports sparse data spanning more than 120 days
+ok 42 - Nearest index supports sparse data spanning more than 120 days
+  ---
+  duration_ms: 0.7918
+  type: 'test'
+  ...
+# Subtest: Unknown and connectivity events are excluded; relevant alerts remain
+ok 43 - Unknown and connectivity events are excluded; relevant alerts remain
+  ---
+  duration_ms: 1.7613
+  type: 'test'
+  ...
+# Subtest: super privileges require an explicit trusted boolean super flag
+ok 44 - super privileges require an explicit trusted boolean super flag
+  ---
+  duration_ms: 3.6568
+  type: 'test'
+  ...
+# Subtest: tenant admins retain normal management without gaining the super panel
+ok 45 - tenant admins retain normal management without gaining the super panel
+  ---
+  duration_ms: 0.7557
+  type: 'test'
+  ...
+# Subtest: manager cannot create devices or manage billing/users; viewer cannot either
+ok 46 - manager cannot create devices or manage billing/users; viewer cannot either
+  ---
+  duration_ms: 0.5504
+  type: 'test'
+  ...
+# Subtest: only managers can access movement alerts and command controls
+ok 47 - only managers can access movement alerts and command controls
+  ---
+  duration_ms: 0.4561
+  type: 'test'
+  ...
+# Subtest: admin operational permissions match available routes and audit export excludes Manager support
+ok 48 - admin operational permissions match available routes and audit export excludes Manager support
+  ---
+  duration_ms: 0.5071
+  type: 'test'
+  ...
+# Subtest: frontend and backend agree that legacy administrator does not grant Super
+ok 49 - frontend and backend agree that legacy administrator does not grant Super
+  ---
+  duration_ms: 81.6992
+  type: 'test'
+  ...
+# Subtest: routes redirected by App do not declare Manager access
+ok 50 - routes redirected by App do not declare Manager access
+  ---
+  duration_ms: 4.6976
+  type: 'test'
+  ...
+# Subtest: Street View passes selected coordinates including zero to Google without an API key
+ok 51 - Street View passes selected coordinates including zero to Google without an API key
+  ---
+  duration_ms: 3.4327
+  type: 'test'
+  ...
+# Subtest: Missing, nonnumeric and out-of-range coordinates cannot open Street View
+ok 52 - Missing, nonnumeric and out-of-range coordinates cannot open Street View
+  ---
+  duration_ms: 0.6159
+  type: 'test'
+  ...
+# Subtest: Satellite sources stop requesting unavailable native zooms and hybrid remains available
+ok 53 - Satellite sources stop requesting unavailable native zooms and hybrid remains available
+  ---
+  duration_ms: 4.9327
+  type: 'test'
+  ...
+# Subtest: successful WhatsApp refresh clears the previous error and updates connection
+ok 54 - successful WhatsApp refresh clears the previous error and updates connection
+  ---
+  duration_ms: 6.5517
+  type: 'test'
+  ...
+# Subtest: all WhatsApp actions explicitly target the selected company
+ok 55 - all WhatsApp actions explicitly target the selected company
+  ---
+  duration_ms: 0.6514
+  type: 'test'
+  ...
+# Subtest: Ignition workflow sends through tenant service; no provider key or principal instance is embedded
+ok 56 - Ignition workflow sends through tenant service; no provider key or principal instance is embedded
+  ---
+  duration_ms: 9.6336
+  type: 'test'
+  ...
+# Subtest: Existing ignition parse, paid recipient preferences, phone, push branch and activation remain intact
+ok 57 - Existing ignition parse, paid recipient preferences, phone, push branch and activation remain intact
+  ---
+  duration_ms: 103.8873
+  type: 'test'
+  ...
+# Subtest: shared theme text and contained action colors meet WCAG AA
+ok 58 - shared theme text and contained action colors meet WCAG AA
+  ---
+  duration_ms: 6.0202
+  type: 'test'
+  ...
+# Subtest: vehicle save requires a successful load for the current ID
+ok 59 - vehicle save requires a successful load for the current ID
+  ---
+  duration_ms: 4.4693
+  type: 'test'
+  ...
+# Subtest: new vehicle forms contain no values from the previous vehicle
+ok 60 - new vehicle forms contain no values from the previous vehicle
+  ---
+  duration_ms: 2.9139
+  type: 'test'
+  ...
+# Workflow: nested payload, device/event filtering, phone normalization and negative results OK
+# Subtest: scripts\\qa\\whatsapp-workflow.test.js
+ok 25 - scripts\\qa\\whatsapp-workflow.test.js
+  ---
+  duration_ms: 435.2149
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6136.1599

@@ -1,42 +1,47 @@
-import { makeStyles } from 'tss-react/mui';
+import { makeStyles } from "tss-react/mui";
 
 export default makeStyles()((theme) => ({
   container: {
-    height: '100%',
-    display: 'flex',
-    flexDirection: 'column',
+    height: "100%",
+    display: "flex",
+    flexDirection: "column",
   },
   containerMap: {
-    flexBasis: 'var(--report-map-height, 40%)',
+    flexBasis: "var(--report-map-height, 40%)",
     flexShrink: 0,
   },
   containerMain: {
-    overflow: 'auto',
+    overflow: "auto",
+    padding: theme.spacing(4),
   },
   header: {
-    position: 'sticky',
+    padding: theme.spacing(2),
+    backgroundColor: theme.palette.background.paper,
+    borderRadius: 12,
+    marginBottom: theme.spacing(3),
+    position: "sticky",
     left: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
   },
   columnAction: {
-    width: '1%',
+    width: "1%",
     paddingLeft: theme.spacing(1),
-    '@media print': {
-      display: 'none',
+    "@media print": {
+      display: "none",
     },
   },
   columnActionContainer: {
-    display: 'flex',
+    display: "flex",
   },
   filter: {
-    display: 'inline-flex',
-    flexWrap: 'wrap',
+    display: "inline-flex",
+    flexWrap: "wrap",
     gap: theme.spacing(2),
     padding: theme.spacing(3, 2, 2),
-    '@media print': {
-      display: 'none !important',
+    "@media print": {
+      display: "none !important",
     },
   },
   filterItem: {
@@ -44,7 +49,7 @@ export default makeStyles()((theme) => ({
     flex: `1 1 ${theme.dimensions.filterFormWidth}`,
   },
   filterButtons: {
-    display: 'flex',
+    display: "flex",
     gap: theme.spacing(1),
     flex: `1 1 ${theme.dimensions.filterFormWidth}`,
   },
@@ -53,15 +58,15 @@ export default makeStyles()((theme) => ({
   },
   chart: {
     flexGrow: 1,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   actionCellPadding: {
-    '&.MuiTableCell-body': {
+    "&.MuiTableCell-body": {
       paddingTop: 0,
       paddingBottom: 0,
     },
-    '@media print': {
-      display: 'none',
+    "@media print": {
+      display: "none",
     },
   },
 }));

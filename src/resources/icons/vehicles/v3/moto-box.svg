@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg data-body-color="#DF873D" xmlns="http://www.w3.org/2000/svg" viewBox="-59.4 -50 103.5 103.5" width="100" height="100" role="img" aria-labelledby="title description">
+<style>
+.paint-light{fill:#F6B36B}
+.paint-mid{fill:currentColor}
+.paint-dark{fill:#AC5C2A}
+.paint-deep{fill:#6C3A24}
+.paint-shine{fill:#FFDCAB}
+.glass-light{fill:#8CABBA}
+.glass-mid{fill:#597B8E}
+.glass-dark{fill:#354F63}
+.tire{fill:#252D39}
+.tire-wall{fill:#3B4554}
+.rim{fill:#AFBCC8}
+.rim-dark{fill:#6E7D8C}
+.metal-light{fill:#E1E7EB}
+.metal-mid{fill:#B7C3CB}
+.metal-dark{fill:#7C8C9A}
+.cargo-light{fill:#E4EAEE}
+.cargo-mid{fill:#C2CDD5}
+.cargo-dark{fill:#96A7B4}
+.light{fill:#FFF3CA}
+.red-light{fill:#D44B52}
+.amber{fill:#F3AA47}
+.shadow-fill{fill:#D5D8DF}
+.glass-deep{fill:#1A2A3C}
+.glass-shine{fill:#BDD7E2}
+.metal-deep{fill:#445366}
+.metal-shine{fill:#F6FAFC}
+.cargo-deep{fill:#687C8E}
+.cargo-shine{fill:#F8FAFC}
+.tire-deep{fill:#141C28}
+.tire-shine{fill:#535F70}
+.track-light{fill:#758292}
+.track-mid{fill:#596777}
+.track-dark{fill:#394858}
+.track-deep{fill:#26323F}
+.track-shine{fill:#9CABB8}
+.reflection{fill:#DEF3FA;fill-opacity:0.26}
+.outline{stroke:#263442;stroke-width:0.8;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none}
+</style>
+<title id="title">Motocicleta de reparto con caja trasera</title>
+<desc id="description">Moto de reparto sin piloto ni letras con caja posterior, asiento, depósito, motor aleteado, cadena, amortiguadores, escape, horquilla, discos, espejos, faro y luces. Frente inferior izquierdo. Escala veinticuatro píxeles por metro.</desc>
+<g id="shadow">
+<path class="shadow-fill" d="M-36.1,26.9 -33.6,24.4 -1.9,6.2 2.3,4.7 7.2,4.7 11.5,6.2 18.2,10 20.7,12.5 20.7,15.3 18.2,17.8 -13.4,36.1 -17.7,37.5 -22.6,37.5 -26.9,36.1 -33.6,32.2 -36.1,29.7Z"/>
+</g>
+<g id="wheels">
+<path class="tire-deep" d="M4.1,-7.1L6.8,-5.5A8.8,5.1 -60 0 1 -2,9.7L-4.7,8.1A8.8,5.1 -60 0 1 4.1,-7.1Z"/>
+<path class="tire" d="M6.8,-5.3A8.6,5 -60 1 1 -1.8,9.5A8.6,5 -60 1 1 6.8,-5.3Z"/>
+<path class="tire-wall" d="M6.5,-4.8A8,4.6 -60 1 1 -1.5,9A8,4.6 -60 1 1 6.5,-4.8Z"/>
+<path class="tire-shine" d="M-1.6,-0.2 1.6,-3.9 5.1,-5.3 7.7,-3.9 7.3,-3.4 4.9,-4.8 1.7,-3.5 -1.3,0Z"/>
+<path class="rim" d="M5.5,-3.1A6.1,3.5 -60 1 1 -0.5,7.5A6.1,3.5 -60 1 1 5.5,-3.1Z"/>
+<path class="metal-deep" d="M5.2,-2.5A5.4,3.1 -60 1 1 -0.2,6.9A5.4,3.1 -60 1 1 5.2,-2.5Z"/>
+<path class="metal-light" d="M1.5,3.1 -1.1,5 -1.1,3.8 1.5,2.5Z"/>
+<path class="metal-deep" d="M1.8,2.4A0.3,0.2 -60 1 1 1.6,3A0.3,0.2 -60 1 1 1.8,2.4Z"/>
+<path class="metal-light" d="M1.9,1.5 0.9,-0.6 1.8,-1.5 2.5,1Z"/>
+<path class="metal-deep" d="M2.4,1.1A0.3,0.2 -60 1 1 2.2,1.7A0.3,0.2 -60 1 1 2.4,1.1Z"/>
+<path class="metal-light" d="M3.2,0.8 5.2,-2.3 5.8,-1.8 3.5,1.2Z"/>
+<path class="metal-deep" d="M3.4,0.9A0.3,0.2 -60 1 1 3.2,1.5A0.3,0.2 -60 1 1 3.4,0.9Z"/>
+<path class="metal-light" d="M3.6,2 5.8,2.2 5.3,3.5 3.2,2.7Z"/>
+<path class="metal-deep" d="M3.4,2.1A0.3,0.2 -60 1 1 3.2,2.7A0.3,0.2 -60 1 1 3.4,2.1Z"/>
+<path class="metal-light" d="M2.5,3.4 2,6.7 1,6.9 2,3.6Z"/>
+<path class="metal-deep" d="M2.4,3A0.3,0.2 -60 1 1 2.2,3.6A0.3,0.2 -60 1 1 2.4,3Z"/>
+<path class="metal-shine" d="M3,1.5A0.8,0.5 -60 1 1 2.2,2.9A0.8,0.5 -60 1 1 3,1.5Z"/>
+<path class="tire-deep" d="M-23.8,9L-21.1,10.6A8.8,5.1 -60 0 1 -29.9,25.8L-32.6,24.2A8.8,5.1 -60 0 1 -23.8,9Z"/>
+<path class="tire" d="M-21.1,10.8A8.6,5 -60 1 1 -29.7,25.6A8.6,5 -60 1 1 -21.1,10.8Z"/>
+<path class="tire-wall" d="M-21.4,11.3A8,4.6 -60 1 1 -29.4,25.1A8,4.6 -60 1 1 -21.4,11.3Z"/>
+<path class="tire-shine" d="M-29.5,15.9 -26.3,12.2 -22.7,10.8 -20.2,12.2 -20.6,12.7 -22.9,11.3 -26.2,12.6 -29.1,16.1Z"/>
+<path class="rim" d="M-22.3,13A6.1,3.5 -60 1 1 -28.3,23.6A6.1,3.5 -60 1 1 -22.3,13Z"/>
+<path class="metal-deep" d="M-22.6,13.6A5.4,3.1 -60 1 1 -28,23A5.4,3.1 -60 1 1 -22.6,13.6Z"/>
+<path class="metal-light" d="M-26.3,19.2 -28.9,21 -29,19.9 -26.3,18.6Z"/>
+<path class="metal-deep" d="M-26,18.5A0.3,0.2 -60 1 1 -26.2,19.1A0.3,0.2 -60 1 1 -26,18.5Z"/>
+<path class="metal-light" d="M-25.9,17.6 -27,15.5 -26,14.5 -25.4,17.1Z"/>
+<path class="metal-deep" d="M-25.4,17.2A0.3,0.2 -60 1 1 -25.6,17.8A0.3,0.2 -60 1 1 -25.4,17.2Z"/>
+<path class="metal-light" d="M-24.7,16.9 -22.7,13.8 -22.1,14.3 -24.3,17.3Z"/>
+<path class="metal-deep" d="M-24.4,17A0.3,0.2 -60 1 1 -24.6,17.6A0.3,0.2 -60 1 1 -24.4,17Z"/>
+<path class="metal-light" d="M-24.3,18.1 -22,18.3 -22.6,19.6 -24.6,18.8Z"/>
+<path class="metal-deep" d="M-24.4,18.2A0.3,0.2 -60 1 1 -24.6,18.8A0.3,0.2 -60 1 1 -24.4,18.2Z"/>
+<path class="metal-light" d="M-25.3,19.5 -25.9,22.8 -26.8,23 -25.9,19.6Z"/>
+<path class="metal-deep" d="M-25.4,19.1A0.3,0.2 -60 1 1 -25.6,19.7A0.3,0.2 -60 1 1 -25.4,19.1Z"/>
+<path class="metal-shine" d="M-24.8,17.6A0.8,0.5 -60 1 1 -25.6,19A0.8,0.5 -60 1 1 -24.8,17.6Z"/>
+<path class="metal-mid" d="M-23.3,15A3.8,2.2 -60 1 1 -27.1,21.6A3.8,2.2 -60 1 1 -23.3,15Z"/>
+<path class="rim-dark" d="M-23.8,16.1A2.6,1.5 -60 1 1 -26.4,20.7A2.6,1.5 -60 1 1 -23.8,16.1Z"/>
+<path class="metal-deep" d="M-27.3,19.5A0.3,0.2 -60 1 1 -27.5,20.1A0.3,0.2 -60 1 1 -27.3,19.5Z"/>
+<path class="metal-deep" d="M-26.6,17.2A0.3,0.2 -60 1 1 -26.8,17.8A0.3,0.2 -60 1 1 -26.6,17.2Z"/>
+<path class="metal-deep" d="M-25,15.4A0.3,0.2 -60 1 1 -25.2,16A0.3,0.2 -60 1 1 -25,15.4Z"/>
+<path class="metal-deep" d="M-23.3,15.3A0.3,0.2 -60 1 1 -23.5,15.9A0.3,0.2 -60 1 1 -23.3,15.3Z"/>
+<path class="metal-deep" d="M-22.6,16.8A0.3,0.2 -60 1 1 -22.8,17.4A0.3,0.2 -60 1 1 -22.6,16.8Z"/>
+<path class="metal-deep" d="M-23.3,19.1A0.3,0.2 -60 1 1 -23.5,19.7A0.3,0.2 -60 1 1 -23.3,19.1Z"/>
+<path class="metal-deep" d="M-25,20.8A0.3,0.2 -60 1 1 -25.2,21.4A0.3,0.2 -60 1 1 -25,20.8Z"/>
+<path class="metal-deep" d="M-26.6,21A0.3,0.2 -60 1 1 -26.8,21.6A0.3,0.2 -60 1 1 -26.6,21Z"/>
+<path class="metal-deep" d="M4.7,-1.2A4,2.3 -60 1 1 0.7,5.8A4,2.3 -60 1 1 4.7,-1.2Z"/>
+<path class="metal-mid" d="M4.4,-0.4A3.1,1.8 -60 1 1 1.2,5A3.1,1.8 -60 1 1 4.4,-0.4Z"/>
+</g>
+<g id="body-fill" fill="currentColor">
+<path class="metal-mid" d="M-9.9,7.6 -8.8,8.2 -8.4,5.9 -9.5,5.2Z"/>
+<path class="metal-light" d="M-9.5,5.2 -8.4,5.9 4.1,1.9 2.9,1.3Z"/>
+<path class="metal-dark" d="M4.1,1.9 3.7,4 -8.8,8.2 -8.4,5.9Z"/>
+<path class="metal-mid" d="M-14.9,4.7 -13.8,5.3 -13.4,3 -14.5,2.3Z"/>
+<path class="metal-light" d="M-14.5,2.3 -13.4,3 -0.9,-0.9 -2.1,-1.6Z"/>
+<path class="metal-dark" d="M-0.9,-0.9 -1.3,1.1 -13.8,5.3 -13.4,3Z"/>
+<path class="metal-mid" d="M-30.2,15.8 -29.2,16.4 -23.3,-3.7 -24.4,-4.3Z"/>
+<path class="metal-light" d="M-24.4,-4.3 -23.3,-3.7 -22.2,-3.8 -23.2,-4.4Z"/>
+<path class="metal-dark" d="M-28,16.3 -29.2,16.4 -23.3,-3.7 -22.2,-3.8Z"/>
+<path class="metal-mid" d="M-4.9,0.6 -3.9,1.2 -7.6,-5.8 -8.7,-6.4Z"/>
+<path class="metal-light" d="M-8.7,-6.4 -7.6,-5.8 -6.7,-6.8 -7.7,-7.4Z"/>
+<path class="metal-dark" d="M-3,0.1 -3.9,1.2 -7.6,-5.8 -6.7,-6.8Z"/>
+<path class="metal-shine" d="M-3.3,-0.8 -5.2,0 -5.2,-0.5 -3.3,-1.3Z"/>
+<path class="metal-shine" d="M-3.8,-1.7 -5.7,-0.9 -5.7,-1.3 -3.8,-2.1Z"/>
+<path class="metal-shine" d="M-4.2,-2.5 -6.1,-1.7 -6.1,-2.2 -4.2,-3Z"/>
+<path class="metal-shine" d="M-4.7,-3.4 -6.6,-2.6 -6.6,-3 -4.7,-3.8Z"/>
+<path class="metal-shine" d="M-5.2,-4.2 -7,-3.4 -7,-3.8 -5.2,-4.6Z"/>
+<path class="metal-shine" d="M-5.6,-5 -7.5,-4.2 -7.5,-4.7 -5.6,-5.5Z"/>
+<path class="metal-mid" d="M-25.6,18.5 -24.6,19.1 -18.8,-1.1 -19.8,-1.7Z"/>
+<path class="metal-light" d="M-19.8,-1.7 -18.8,-1.1 -17.6,-1.2 -18.6,-1.8Z"/>
+<path class="metal-dark" d="M-23.4,19 -24.6,19.1 -18.8,-1.1 -17.6,-1.2Z"/>
+<path class="metal-mid" d="M-0.4,3.2 0.7,3.8 -3.1,-3.1 -4.1,-3.7Z"/>
+<path class="metal-light" d="M-4.1,-3.7 -3.1,-3.1 -2.1,-4.2 -3.2,-4.8Z"/>
+<path class="metal-dark" d="M1.6,2.8 0.7,3.8 -3.1,-3.1 -2.1,-4.2Z"/>
+<path class="metal-shine" d="M1.2,1.8 -0.6,2.6 -0.6,2.2 1.2,1.4Z"/>
+<path class="metal-shine" d="M0.8,1 -1.1,1.8 -1.1,1.3 0.8,0.5Z"/>
+<path class="metal-shine" d="M0.3,0.1 -1.5,0.9 -1.5,0.5 0.3,-0.3Z"/>
+<path class="metal-shine" d="M-0.1,-0.7 -2,0.1 -2,-0.4 -0.1,-1.2Z"/>
+<path class="metal-shine" d="M-0.6,-1.6 -2.5,-0.8 -2.5,-1.2 -0.6,-2Z"/>
+<path class="metal-shine" d="M-1,-2.4 -2.9,-1.6 -2.9,-2 -1,-2.8Z"/>
+<path class="metal-mid" d="M-16.2,7.7 -13.7,9.2 -14.2,7.9 -16.7,6.4Z"/>
+<path class="metal-light" d="M-16.7,6.4 -14.2,7.9 -3.2,-3.3 -5.7,-4.7Z"/>
+<path class="metal-dark" d="M-3.2,-3.3 -2.7,-2 -13.7,9.2 -14.2,7.9Z"/>
+<path class="metal-mid" d="M-17,7.8 -14.5,9.2 -19.9,0.6 -22.4,-0.8Z"/>
+<path class="metal-light" d="M-22.4,-0.8 -19.9,0.6 -18.7,-0.8 -21.2,-2.3Z"/>
+<path class="metal-dark" d="M-13.3,7.8 -14.5,9.2 -19.9,0.6 -18.7,-0.8Z"/>
+<path class="metal-mid" d="M-22.1,-0.7 -19.6,0.7 -19.1,-1 -21.6,-2.4Z"/>
+<path class="metal-light" d="M-21.6,-2.4 -19.1,-1 -2.7,-3.5 -5.2,-4.9Z"/>
+<path class="metal-dark" d="M-2.7,-3.5 -3.1,-1.8 -19.6,0.7 -19.1,-1Z"/>
+<path id="rear-fender" class="paint-light outline" d="M4.2,-11.3C-0.4,-12.2 -6.7,-8.9 -7.7,-3.7L-2.9,-0.2C1.9,-4.9 7.5,-9.4 8.5,-9.5Z"/>
+<path id="front-fender" class="paint-light outline" d="M-24.5,4.6C-28.1,3.2 -34.3,8.3 -33.3,13.7L-29.1,15.4C-23.9,9.5 -20,6 -20.4,6.5Z"/>
+<path class="paint-mid" d="M-21,7.1Q-24.3,9.7 -29.1,15.4L-30.1,14Q-25.6,9.7 -22,6.7Z"/>
+<path id="fuel-tank" class="paint-light outline" d="M-16.4,-5.6C-19.1,-8.6 -22.2,-5.6 -20.4,-3.4C-18.3,-1.7 -13.9,0.6 -11.8,2L-8.9,-0.4Q-11.2,-3.6 -16.4,-5.6Z"/>
+<path class="paint-dark outline" d="M-8.9,-0.4Q-8.3,1.9 -14.1,-0.5L-16,3L-14.1,3.6Z"/>
+<path class="paint-shine" d="M-17.9,-7Q-21.8,-5.6 -19.5,-3.1L-18.3,-3.1Q-19.5,-5.3 -16.4,-6.8Z"/>
+<path id="side-cover" class="paint-dark outline" d="M-2.3,-2.3Q-1.9,-1.8 -7.7,0.6L-9.6,5.5L-4.8,2Z"/>
+<path class="paint-mid" d="M-3.9,-0.6L-3.7,-0.2L-7.1,1.4L-7.3,1.3Z"/>
+</g>
+<g id="cabin">
+<path id="empty-seat" class="tire-deep outline" d="M-7.7,-10.7Q-3.3,-11 -1.2,-5.3L-7.9,-0.2Q-12.7,-2.5 -13.7,-7.2Z"/>
+<path class="tire-shine" d="M-7.9,-10.1Q-4.2,-9.4 -3.3,-5.5L-4.6,-5Q-6,-8.5 -9.1,-9.6Z"/>
+<path class="metal-mid" d="M-11.2,-10.1 0.4,-3.4 0.4,-5.5 -11.2,-12.2Z"/>
+<path class="metal-dark" d="M13.1,-10.7 0.4,-3.4 0.4,-5.5 13.1,-12.8Z"/>
+<path class="metal-light" d="M1.5,-19.6 13.1,-12.8 0.4,-5.5 -11.2,-12.2Z"/>
+<path class="paint-mid" d="M-13.2,-13.1 1.6,-4.6 1.6,-17.3 -13.2,-25.9Z"/>
+<path class="paint-dark" d="M15,-12.4 1.6,-4.6 1.6,-17.3 15,-25.1Z"/>
+<path class="paint-light" d="M0.2,-33.6 15,-25.1 1.6,-17.3 -13.2,-25.9Z"/>
+<path id="cargo-outline" class="line outline" d="M-13.2,-13.1L1.6,-4.6L1.6,-17.3L-13.2,-25.9L0.2,-33.6L15,-25.1L1.6,-17.3M15,-25.1L15,-12.4L1.6,-4.6"/>
+<path class="paint-deep" d="M14.9,-19.9 1.8,-12.4 1.8,-13.3 14.9,-20.9Z"/>
+<path class="paint-deep" d="M-13.2,-20.7 1.4,-12.3 1.4,-13.3 -13.2,-21.7Z"/>
+<path class="paint-shine" d="M0.2,-32.9 1.5,-32.2 -10,-25.6 -11.2,-26.3Z"/>
+<path class="paint-mid" d="M14.3,-12.6 2.7,-5.9 2.7,-7.1 14.3,-13.8Z"/>
+<path class="metal-deep" d="M-7.2,-15.1 -4.9,-13.7 -4.9,-17.1 -7.2,-18.4Z"/>
+<path class="metal-shine" d="M-6.7,-15.4 -5.6,-14.8 -5.6,-16.7 -6.7,-17.3Z"/>
+</g>
+<g id="details">
+<path class="metal-mid" d="M-20.2,6.4 -14.3,9.7 -14.3,5.6 -20.2,2.3Z"/>
+<path class="metal-dark" d="M-10.2,7.3 -14.3,9.7 -14.3,5.6 -10.2,3.2Z"/>
+<path class="metal-light" d="M-16,-0.1 -10.2,3.2 -14.3,5.6 -20.2,2.3Z"/>
+<path class="metal-deep" d="M-9.9,6.9 -14.7,9.7 -14.7,9.4 -9.9,6.6Z"/>
+<path class="metal-deep" d="M-9.9,6.3 -14.7,9 -14.7,8.7 -9.9,6Z"/>
+<path class="metal-deep" d="M-9.9,5.6 -14.7,8.4 -14.7,8.1 -9.9,5.3Z"/>
+<path class="metal-deep" d="M-9.9,5 -14.7,7.7 -14.7,7.4 -9.9,4.7Z"/>
+<path class="metal-deep" d="M-9.9,4.3 -14.7,7.1 -14.7,6.8 -9.9,4Z"/>
+<path class="metal-deep" d="M-9.9,3.7 -14.7,6.4 -14.7,6.1 -9.9,3.4Z"/>
+<path class="metal-dark" d="M-6.9,4.3A4,2.3 -60 1 1 -10.9,11.3A4,2.3 -60 1 1 -6.9,4.3Z"/>
+<path class="metal-light" d="M-7.4,5.4A2.9,1.7 -60 1 1 -10.2,10.4A2.9,1.7 -60 1 1 -7.4,5.4Z"/>
+<path class="metal-deep" d="M-8,6.8A1.3,0.8 -60 1 1 -9.4,9A1.3,0.8 -60 1 1 -8,6.8Z"/>
+<path class="metal-deep" d="M-10.2,8.6A0.3,0.2 -60 1 1 -10.4,9.2A0.3,0.2 -60 1 1 -10.2,8.6Z"/>
+<path class="metal-deep" d="M-9,6.2A0.3,0.2 -60 1 1 -9.2,6.8A0.3,0.2 -60 1 1 -9,6.2Z"/>
+<path class="metal-deep" d="M-7.2,5.8A0.3,0.2 -60 1 1 -7.4,6.4A0.3,0.2 -60 1 1 -7.2,5.8Z"/>
+<path class="metal-deep" d="M-7.2,8A0.3,0.2 -60 1 1 -7.4,8.6A0.3,0.2 -60 1 1 -7.2,8Z"/>
+<path class="metal-deep" d="M-9,9.7A0.3,0.2 -60 1 1 -9.2,10.3A0.3,0.2 -60 1 1 -9,9.7Z"/>
+<path class="metal-dark outline" d="M-13.5,10.7C-15.4,15.8 -13.3,16.3 -8.5,14L2.7,5.9L2.9,4.6L-8.7,13Q-14.5,15.8 -13.5,9.5Z"/>
+<path id="exhaust" class="metal-mid outline" d="M8.9,2Q10.8,1 6.4,1.1L-5.2,10.4L-6.2,12.2Z"/>
+<path class="metal-shine" d="M6.4,1.1L-5,10.1L-5.8,8.9L6,-0.4Z"/>
+<path class="metal-deep" d="M9.8,2.3Q10.4,2.2 8.1,1.1Q8.1,1.1 9.8,2.3Z"/>
+<path id="chain-guard" class="metal-deep outline" d="M2.7,0.4Q-4.4,3.5 -9.4,5.6L-9.4,6.8Q-3.9,5.2 2.7,2.8Z"/>
+<path class="metal-mid" d="M-7.1,5.6 -4.6,7.1 -4.6,6.4 -7.1,4.9Z"/>
+<path class="metal-light" d="M-7.1,4.9 -4.6,6.4 -1.7,4.7 -4.2,3.2Z"/>
+<path class="metal-dark" d="M-1.7,4.7 -1.7,5.4 -4.6,7.1 -4.6,6.4Z"/>
+<path class="metal-light" d="M-10.7,6.1 -10,6.5 -9.3,5.9 -10,5.5Z"/>
+<path class="metal-mid" d="M-9.2,13.2 -8.5,13.6 -10,6.5 -10.7,6.1Z"/>
+<path class="metal-dark" d="M-10,6.5 -9.3,5.9 -7.8,13 -8.5,13.6Z"/>
+<path class="metal-dark" d="M-18.3,-5.5 -18.2,-5.8 -17.9,-6.1 -17.4,-6.3 -16.8,-6.4 -16.3,-6.3 -15.8,-6.1 -15.5,-5.8 -15.4,-5.5 -15.4,-5.2 -15.5,-4.9 -15.8,-4.6 -16.3,-4.4 -16.8,-4.3 -17.4,-4.4 -17.9,-4.6 -18.2,-4.9 -18.3,-5.2Z"/>
+<path class="metal-light" d="M-15.8,-4.9 -16.3,-4.7 -16.8,-4.7 -17.4,-4.7 -17.9,-4.9 -18.2,-5.2 -18.3,-5.5 -18.2,-5.8 -17.9,-6.1 -17.4,-6.3 -16.8,-6.4 -16.3,-6.3 -15.8,-6.1 -15.5,-5.8 -15.4,-5.5 -15.5,-5.2Z"/>
+<path class="metal-light" d="M-25.6,-6.1 -14.8,0.1 -12.9,-1 -24.9,-7.9Z"/>
+<path class="tire-deep" d="M-24.7,-7.3 -25.4,-9.4 -24.7,-10.4 -23.7,-8.4Z"/>
+<path class="metal-deep" d="M-24.5,-7.7 -28.5,-11.9 -28.7,-12.7 -23.9,-7.8Z"/>
+<path class="tire-deep" d="M-13.9,-1.1 -10.4,-0.7 -8.9,-1.3 -12.9,-2.2Z"/>
+<path class="metal-deep" d="M-13.7,-1.4 -12.7,-2.8 -12.1,-3.1 -13.1,-1.6Z"/>
+<path id="headlight-housing" class="metal-mid outline" d="M-26.2,1Q-26,4.7 -20.6,4.7L-20.6,0.1Q-25.8,-2.2 -26.2,-3.6Z"/>
+</g>
+<g id="glass">
+<path class="glass-mid outline" d="M-27,-12.2C-28.7,-15.4 -31.8,-14.3 -31.4,-11.2Q-29.5,-9.6 -27,-12.2Z"/>
+<path class="reflection" d="M-28.1,-12.8 -28.7,-13.4 -30.1,-11.2 -29.1,-10.8Z"/>
+<path class="glass-mid outline" d="M-12.1,-3.6C-9.6,-4.3 -11,-2.3 -13.5,-0.8Q-14.5,-1 -12.1,-3.6Z"/>
+<path class="reflection" d="M-11.8,-3.5 -11.2,-3.4 -13.5,-1.6 -13.7,-1.9Z"/>
+</g>
+<g id="lights">
+<path class="glass-deep outline" d="M-26.4,-0.6C-26.4,-3.8 -21,-0.7 -21,2.5C-21,5.5 -26.4,2.4 -26.4,-0.6Z"/>
+<path class="light" d="M-26.2,-0.2C-26.2,-2.8 -21.6,-0.1 -21.6,2.4C-21.6,4.7 -26.2,2 -26.2,-0.2Z"/>
+<path class="metal-shine" d="M-25.5,-1.6 -24.7,-1.6 -25.5,1.3 -25.9,1.1Z"/>
+<path class="amber" d="M-29.5,-1.9 -27.9,-1 -27.9,-2.4 -29.5,-3.4Z"/>
+<path class="amber" d="M-17.9,4.8 -16.2,5.8 -16.2,4.3 -17.9,3.4Z"/>
+<path class="red-light" d="M9.4,-8.3 6.7,-6.7 6.7,-8.4 9.4,-10Z"/>
+<path class="light" d="M8.5,-8 7.3,-7.3 7.3,-8 8.5,-8.8Z"/>
+</g>
+</svg>

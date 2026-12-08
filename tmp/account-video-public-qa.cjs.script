@@ -1,0 +1,15 @@
+const fs=require('node:fs'); const crypto=require('node:crypto'); const assert=require('node:assert/strict');
+(async()=>{
+ const manifest=fs.readFileSync('tmp/vigilateh-account-video-20261205.sha256','utf8').trim().split('\n').map(line=>({hash:line.slice(0,64),path:line.slice(66)}));
+ const files=manifest.filter(f=>['index.html','sw.js'].includes(f.path)||/^assets\/(AccountPage-|VideoPage-|index-).*\.js$/.test(f.path));
+ for(const f of files){
+  const r=await fetch('https://vigilateh.duckdns.org/'+f.path,{headers:{'Cache-Control':'no-cache'}});assert.equal(r.status,200);
+  if(f.path==='index.html'){
+   const html=await r.text();const local=fs.readFileSync('build/index.html','utf8');const pattern=/src="(\/assets\/index-[^"]+)"/;
+   assert.equal(html.match(pattern)[1],local.match(pattern)[1]);
+  }else{assert.equal(crypto.createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex'),f.hash,f.path);}
+ }
+ console.log(`Producción: índice referencia bundle final; ${files.length-1} assets/SW coinciden con SHA256 local`);
+ for(const [path,status] of [['/api/health',200],['/api/server',200],['/api/account',401],['/api/video/devices',401],['/settings/video',200]]){assert.equal((await fetch('https://vigilateh.duckdns.org'+path)).status,status,path);}
+ console.log('Producción: health, servidor, rutas SPA y autenticación requerida OK');
+})().catch(e=>{console.error(e.message);process.exitCode=1;});

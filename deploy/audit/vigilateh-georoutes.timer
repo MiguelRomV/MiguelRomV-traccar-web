@@ -1,0 +1,10 @@
+[Unit]
+Description=VigilaTeh georoutes every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+Unit=vigilateh-georoutes.service
+
+[Install]
+WantedBy=timers.target

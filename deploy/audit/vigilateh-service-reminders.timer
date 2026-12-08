@@ -1,0 +1,10 @@
+[Unit]
+Description=VigilaTeh daily service reminders
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 America/Mexico_City
+Persistent=true
+Unit=vigilateh-service-reminders.service
+
+[Install]
+WantedBy=timers.target

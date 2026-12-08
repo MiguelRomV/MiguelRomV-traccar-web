@@ -1,0 +1,121 @@
+{
+  "id": "vigilatehBillingReminders",
+  "name": "VigilaTeh - Recordatorios de pago (inactivo)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "reminder-schedule",
+      "name": "Diario 10 AM México",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "reminder-session",
+      "name": "Sesión BFF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "url": "http://127.0.0.1:8090/api/session",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "vigilatehBillingBearer",
+          "name": "VigilaTeh Billing Service Bearer"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "reminder-run",
+      "name": "Ejecutar recordatorios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8090/api/billing/reminders/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ [].concat($json.headers['set-cookie'] || []).map(value => value.split(';')[0]).join('; ') }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "vigilatehBillingBearer",
+          "name": "VigilaTeh Billing Service Bearer"
+        }
+      },
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Diario 10 AM México": {
+      "main": [
+        [
+          {
+            "node": "Sesión BFF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sesión BFF": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar recordatorios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Mexico_City",
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false
+  },
+  "pinData": {}
+}

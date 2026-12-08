@@ -1,0 +1,32 @@
+{
+  "status": "accepted",
+  "results": [
+    {
+      "action": "device.move",
+      "accepted": true,
+      "phoneEnding": "3478",
+      "receipt": "pending_operator"
+    },
+    {
+      "action": "user.delete",
+      "accepted": true,
+      "phoneEnding": "3478",
+      "receipt": "pending_operator"
+    },
+    {
+      "action": "tenant.create",
+      "accepted": true,
+      "phoneEnding": "3478",
+      "receipt": "pending_operator"
+    },
+    {
+      "action": "audit.chain.broken",
+      "accepted": true,
+      "phoneEnding": "3478",
+      "receipt": "pending_operator"
+    }
+  ],
+  "oneAttempt": true,
+  "productionEntitiesChanged": false,
+  "receipt": "pending_operator"
+}

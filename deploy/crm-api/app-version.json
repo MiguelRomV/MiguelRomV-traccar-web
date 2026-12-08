@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.0.3",
+  "apkUrl": "https://vigilateh.duckdns.org/apk/vigilateh-latest.apk",
+  "sha256": "45924594c3269fe270f144c17976421d649275057ff58b99034eb536365a18a2",
+  "changelog": "Ajustes por rol y navegación reorganizada. WebView y alertas push de vehículos GPS; sin rastreo del celular ni permisos de ubicación.",
+  "mandatory": false,
+  "minAndroidVersion": 26
+}

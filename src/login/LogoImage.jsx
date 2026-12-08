@@ -1,16 +1,21 @@
-import { useTheme, useMediaQuery } from '@mui/material';
-import { useSelector } from 'react-redux';
-import { makeStyles } from 'tss-react/mui';
-import Logo from '../resources/images/logo.svg?react';
+import { useTheme, useMediaQuery } from "@mui/material";
+import { useSelector } from "react-redux";
+import { makeStyles } from "tss-react/mui";
+import LogoFallback from "../resources/images/logo.svg?react";
+import LogoVigilateh from "../resources/images/logo-vigilateh.png";
 
 const useStyles = makeStyles()((theme) => ({
   image: {
-    alignSelf: 'center',
-    maxWidth: '240px',
-    maxHeight: '120px',
-    width: 'auto',
-    height: 'auto',
+    alignSelf: "center",
+    maxWidth: "200px",
+    maxHeight: "260px",
+    width: "auto",
+    height: "auto",
     margin: theme.spacing(2),
+    [theme.breakpoints.down("lg")]: {
+      maxWidth: "160px",
+      maxHeight: "200px",
+    },
   },
 }));
 
@@ -18,10 +23,12 @@ const LogoImage = ({ color }) => {
   const theme = useTheme();
   const { classes } = useStyles();
 
-  const expanded = !useMediaQuery(theme.breakpoints.down('lg'));
+  const expanded = !useMediaQuery(theme.breakpoints.down("lg"));
 
   const logo = useSelector((state) => state.session.server.attributes?.logo);
-  const logoInverted = useSelector((state) => state.session.server.attributes?.logoInverted);
+  const logoInverted = useSelector(
+    (state) => state.session.server.attributes?.logoInverted,
+  );
 
   if (logo) {
     if (expanded && logoInverted) {
@@ -29,7 +36,12 @@ const LogoImage = ({ color }) => {
     }
     return <img className={classes.image} src={logo} alt="" />;
   }
-  return <Logo className={classes.image} style={{ color }} />;
+  if (LogoVigilateh) {
+    return (
+      <img className={classes.image} src={LogoVigilateh} alt="VigilaTeh" />
+    );
+  }
+  return <LogoFallback className={classes.image} style={{ color }} />;
 };
 
 export default LogoImage;

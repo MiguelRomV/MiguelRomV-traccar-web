@@ -1,9 +1,9 @@
-import { useSelector } from 'react-redux';
+import { useSelector } from "react-redux";
+import { ADMIN, SUPER_ADMIN, MANAGER, getUserRole } from "../auth/roles";
 
 export const useAdministrator = () =>
   useSelector((state) => {
-    const admin = state.session.user.administrator;
-    return admin;
+    return [SUPER_ADMIN, ADMIN].includes(getUserRole(state.session.user));
   });
 
 export const useManager = () =>
@@ -15,12 +15,19 @@ export const useManager = () =>
 
 export const useDeviceReadonly = () =>
   useSelector((state) => {
+    if (getUserRole(state.session.user) === MANAGER) return true;
     const admin = state.session.user.administrator;
     const serverReadonly = state.session.server.readonly;
     const userReadonly = state.session.user.readonly;
     const serverDeviceReadonly = state.session.server.deviceReadonly;
     const userDeviceReadonly = state.session.user.deviceReadonly;
-    return !admin && (serverReadonly || userReadonly || serverDeviceReadonly || userDeviceReadonly);
+    return (
+      !admin &&
+      (serverReadonly ||
+        userReadonly ||
+        serverDeviceReadonly ||
+        userDeviceReadonly)
+    );
   });
 
 export const useRestriction = (key) =>

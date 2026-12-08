@@ -1,0 +1,11 @@
+{
+  "evolutionHttp": 200,
+  "evolutionState": "open",
+  "firebaseFile": true,
+  "devices": 3,
+  "baselineDevices": 3,
+  "rls": 10,
+  "phonesPreserved": true,
+  "apkVersion": "1.0.2",
+  "apkSha": "1f4b938adf11fbf474745aecc3b18e37ba6c092f96d211c4e60774d08576a199"
+}

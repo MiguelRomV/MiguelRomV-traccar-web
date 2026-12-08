@@ -1,0 +1,38 @@
+[
+  {
+    "width": 1440,
+    "button": true,
+    "form": true,
+    "created": true,
+    "duplicate": true,
+    "quota": true,
+    "manager": true,
+    "viewerDenied": true,
+    "mobilePrefix": true,
+    "runtimeErrors": []
+  },
+  {
+    "width": 375,
+    "button": true,
+    "form": true,
+    "created": true,
+    "duplicate": true,
+    "quota": true,
+    "manager": true,
+    "viewerDenied": true,
+    "mobilePrefix": true,
+    "runtimeErrors": []
+  },
+  {
+    "width": 414,
+    "button": true,
+    "form": true,
+    "created": true,
+    "duplicate": true,
+    "quota": true,
+    "manager": true,
+    "viewerDenied": true,
+    "mobilePrefix": true,
+    "runtimeErrors": []
+  }
+]

@@ -19,3 +19,25 @@ node_modules
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Backups locales VigilaTeh
+*.bak
+*.bak-*
+*.dump
+*.bundle
+whatsapp-qr-*.png
+work/test-fixture.json
+.backup-original/
+.env.local~
+vigilateh-build.tar.gz
+
+# VigilaTeh — secretos y handoffs
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.handoff.txt
+HANDOFF*.txt
+deploy/n8n/docker-compose.yml
+deploy/n8n/*.bak-*
+firebase-service-account.json

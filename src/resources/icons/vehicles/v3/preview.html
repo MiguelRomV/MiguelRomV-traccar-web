@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><link rel="icon" href="data:," /><title>
+    VigilaTeh · iconos v5
+  </title>
+  <style>
+    body {
+      margin: 0;
+      padding: 32px;
+      font: 14px system-ui;
+      background: #f5f7fa;
+      color: #0a192f;
+    }
+    h1 {
+      margin: 0 0 8px;
+    }
+    p {
+      color: #64748b;
+    }
+    #grid {
+      display: grid;
+      gap: 24px;
+    }
+    .row {
+      background: #fff;
+      padding: 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px #0a192f0f;
+    }
+    .row h2 {
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+    .cells {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tile {
+      text-align: center;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .tile img {
+      width: 160px;
+      height: 160px;
+      max-width: 100%;
+    }
+    .tile .small {
+      width: 40px;
+      height: 40px;
+      display: block;
+      margin: auto;
+    }
+    .tile span {
+      display: block;
+      font-size: 12px;
+      color: #64748b;
+    }
+    #selected {
+      width: 160px;
+      height: 160px;
+    }
+    button,
+    select {
+      font: inherit;
+      padding: 8px;
+      margin: 4px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      outline: 2px solid #1e88ff;
+    }
+  </style>
+  <h1>Vehículos · 13 siluetas / 7 colores</h1>
+  <p>
+    Vector isométrico recolorable · detalle a 160 px y lectura a 40 px · 91
+    combinaciones
+  </p>
+  <header>
+    <label
+      >Vehículo
+      <select id="type"></select
+    ></label>
+    <div id="colors"></div>
+    <img id="selected" alt="Vista seleccionada" />
+  </header>
+  <div id="grid"></div>
+  <script type="module">
+    import { applyVehicleColor } from "/src/map/core/vehicleColor.js";
+    const types = [
+        "sedan",
+        "pickup",
+        "moto-sport",
+        "moto-box",
+        "truck-box",
+        "truck-dump",
+        "bus",
+        "truck-trailer",
+        "crane",
+        "excavator",
+        "bulldozer",
+        "grader",
+        "mining-truck",
+      ],
+      colors = [
+        "#0A76C4",
+        "#E53935",
+        "#43A047",
+        "#FB8C00",
+        "#546E7A",
+        "#212121",
+        "#ECEFF1",
+      ],
+      svg = {};
+    let selectedColor = colors[0];
+    const url = (t, c) =>
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(applyVehicleColor(svg[t], c));
+    const update = () => {
+      document.querySelector("#selected").src = url(
+        document.querySelector("#type").value,
+        selectedColor,
+      );
+      document
+        .querySelectorAll("[data-color]")
+        .forEach((b) =>
+          b.setAttribute("aria-pressed", b.dataset.color === selectedColor),
+        );
+    };
+    for (const t of types) {
+      const option = document.createElement("option");
+      option.textContent = t;
+      document.querySelector("#type").append(option);
+    }
+    for (const c of colors) {
+      const button = document.createElement("button");
+      button.dataset.color = c;
+      button.textContent = c;
+      button.style.borderBottom = "6px solid " + c;
+      button.onclick = () => {
+        selectedColor = c;
+        update();
+      };
+      document.querySelector("#colors").append(button);
+    }
+    Promise.all(
+      types.map(async (t) => {
+        svg[t] = await (await fetch(t + ".svg")).text();
+      }),
+    ).then(() => {
+      for (const t of types) {
+        const row = document.createElement("section");
+        row.className = "row";
+        row.dataset.type = t;
+        row.innerHTML = "<h2>" + t + '</h2><div class="cells"></div>';
+        for (const c of colors) {
+          const div = document.createElement("div");
+          div.className = "tile";
+          div.innerHTML =
+            '<img alt="' +
+            t +
+            " " +
+            c +
+            '" src="' +
+            url(t, c) +
+            '"><span>' +
+            c +
+            '</span><img class="small" alt="Marcador 40px" src="' +
+            url(t, c) +
+            '">';
+          row.querySelector(".cells").append(div);
+        }
+        document.querySelector("#grid").append(row);
+      }
+      update();
+      document.querySelector("#type").onchange = update;
+      window.previewReady = true;
+    });
+  </script>
+</html>

@@ -1,0 +1,18 @@
+[
+  {
+    "width": 1440,
+    "roleScopedAudit": true,
+    "urlFilters": true,
+    "csv": true,
+    "pdf": true,
+    "errors": []
+  },
+  {
+    "width": 375,
+    "roleScopedAudit": true,
+    "urlFilters": true,
+    "csv": true,
+    "pdf": true,
+    "errors": []
+  }
+]
