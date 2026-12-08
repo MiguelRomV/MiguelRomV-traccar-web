@@ -1,6 +1,0 @@
-const token=process.env.TRACCAR_SERVICE_TOKEN;
-const publicResponse=await fetch('https://vigilateh.duckdns.org/api/session',{headers:{Authorization:'Bearer '+token}});
-const value=await publicResponse.json();
-console.log('Public auth status',publicResponse.status,'known error', ['session_revoked','no_session','auth_check_failed','tenant_required','tenant_not_found'].includes(value.error)?value.error:'other');
-const native=await fetch((process.env.TRACCAR_URL||'http://127.0.0.1:8082')+'/api/session?token='+encodeURIComponent(token),{headers:{Authorization:'Bearer '+token}});
-console.log('Native service token valid:',native.status===200);

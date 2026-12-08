@@ -1,5 +1,0 @@
-/* Keep placeholder rules outside Emotion's Stylis prefixer pipeline. */
-.help-search-input::placeholder {
-  color: #64748b;
-  opacity: 1;
-}

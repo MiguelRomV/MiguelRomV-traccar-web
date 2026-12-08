@@ -1,7 +1,0 @@
-{
-  "/": 200,
-  "/api/server": 200,
-  "/api/super/tenants": 401,
-  "/api/app/version": 200,
-  "/apk/vigilateh-latest.apk": 200
-}

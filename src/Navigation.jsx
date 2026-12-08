@@ -1,105 +1,75 @@
-import ServiceGate from "./billing/ServiceGate";
-const AccountPage = lazy(() => import("./settings/v2/AccountPage"));
-const GeoroutesPage = lazy(() => import("./settings/v2/GeoroutesPage"));
-const GeofenceEditPage = lazy(() => import("./settings/v2/GeofencePage"));
-const AdminUsersPage = lazy(() => import("./settings/v2/UsersPage"));
-const AppearanceDevicesPage = lazy(() => import("./settings/v2/DevicesPage"));
-import { lazy, Suspense } from "react";
-import {
-  Navigate,
-  Route,
-  Routes,
-  useSearchParams,
-  useLocation,
-} from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import MainPage from "./main/MainPage";
-import App from "./App";
-import Loader from "./common/components/Loader";
-import { useAsyncTask } from "./reactHelper";
-import { devicesActions } from "./store";
-import { generateLoginToken } from "./common/components/NativeInterface";
-import { useLocalization } from "./common/components/LocalizationProvider";
-import fetchOrThrow from "./common/util/fetchOrThrow";
-import useCurrentRole from "./common/auth/useCurrentRole";
-import SettingsMenu from "./settings/components/SettingsMenu";
-import SectionLayout from "./common/components/v2/SectionLayout";
-import { ADMIN, MANAGER, SUPER_ADMIN, VIEWER } from "./common/auth/roles";
+import { lazy, Suspense } from 'react';
+import { Route, Routes, useSearchParams } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import MainPage from './main/MainPage';
+import App from './App';
+import Loader from './common/components/Loader';
+import { useAsyncTask } from './reactHelper';
+import { devicesActions } from './store';
+import { generateLoginToken } from './common/components/NativeInterface';
+import { useLocalization } from './common/components/LocalizationProvider';
+import fetchOrThrow from './common/util/fetchOrThrow';
 
-const PositionPage = lazy(() => import("./other/PositionPage"));
-const ForcedPasswordPage = lazy(() => import("./other/ForcedPasswordPage"));
-const SettingsPage = lazy(() => import("./settings/v2/SettingsPage"));
-const TenantsPage = lazy(() => import("./super/TenantsPage"));
-const NetworkPage = lazy(() => import("./other/NetworkPage"));
-const EventReportPage = lazy(() => import("./reports/EventReportPage"));
-const GeofenceReportPage = lazy(() => import("./reports/GeofenceReportPage"));
-const ReplayPage = lazy(() => import("./other/ReplayPage"));
-const TripReportPage = lazy(() => import("./reports/TripReportPage"));
-const LoginPage = lazy(() => import("./login/LoginPage"));
-const RegisterPage = lazy(() => import("./login/RegisterPage"));
-const ResetPasswordPage = lazy(() => import("./login/ResetPasswordPage"));
-const GeofencesPage = lazy(() => import("./other/GeofencesPage"));
-const EventPage = lazy(() => import("./other/EventPage"));
-const ChangeServerPage = lazy(() => import("./login/ChangeServerPage"));
-const EmulatorPage = lazy(() => import("./other/EmulatorPage"));
-const StreamPage = lazy(() => import("./other/StreamPage"));
-const NavigationCommandsPage = lazy(() => import("./pages/CommandsPage"));
-const BillingPage = lazy(() => import("./billing/BillingPage"));
-const ServicesPage = lazy(() => import("./services/ServicesPage"));
-const DeliveriesPage = lazy(() => import("./deliveries/DeliveriesPage"));
-const ExpensesPage = lazy(() => import("./expenses/ExpensesPage"));
-const PhotosPage = lazy(() => import("./photos/PhotosPage"));
-const VideoPage = lazy(() => import("./video/VideoPage"));
-const TenantWhatsappSettings = lazy(
-  () => import("./settings/v2/TenantWhatsappCard"),
-);
-const EmergencyCallBridges = lazy(
-  () => import("./settings/v2/EmergencyCallBridges"),
-);
-const ChatPage = lazy(() => import("./chat/ChatPage"));
-const HelpPage = lazy(() => import("./help/HelpPage"));
-const HelpEditor = lazy(() => import("./super/HelpEditor"));
-const MirrorViewPage = lazy(() => import("./mirror/MirrorViewPage"));
-const VehicleNotificationsPage = lazy(
-  () => import("./notifications/NotificationsPage"),
-);
-const WhatsAppConfig = lazy(() => import("./notifications/WhatsAppConfig"));
+const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
+const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
+const ServerPage = lazy(() => import('./settings/ServerPage'));
+const UsersPage = lazy(() => import('./settings/UsersPage'));
+const DevicePage = lazy(() => import('./settings/DevicePage'));
+const UserPage = lazy(() => import('./settings/UserPage'));
+const NotificationsPage = lazy(() => import('./settings/NotificationsPage'));
+const NotificationPage = lazy(() => import('./settings/NotificationPage'));
+const GroupsPage = lazy(() => import('./settings/GroupsPage'));
+const GroupPage = lazy(() => import('./settings/GroupPage'));
+const PositionPage = lazy(() => import('./other/PositionPage'));
+const NetworkPage = lazy(() => import('./other/NetworkPage'));
+const EventReportPage = lazy(() => import('./reports/EventReportPage'));
+const GeofenceReportPage = lazy(() => import('./reports/GeofenceReportPage'));
+const ReplayPage = lazy(() => import('./other/ReplayPage'));
+const TripReportPage = lazy(() => import('./reports/TripReportPage'));
+const StopReportPage = lazy(() => import('./reports/StopReportPage'));
+const SummaryReportPage = lazy(() => import('./reports/SummaryReportPage'));
+const ChartReportPage = lazy(() => import('./reports/ChartReportPage'));
+const DriversPage = lazy(() => import('./settings/DriversPage'));
+const DriverPage = lazy(() => import('./settings/DriverPage'));
+const CalendarsPage = lazy(() => import('./settings/CalendarsPage'));
+const CalendarPage = lazy(() => import('./settings/CalendarPage'));
+const ComputedAttributesPage = lazy(() => import('./settings/ComputedAttributesPage'));
+const ComputedAttributePage = lazy(() => import('./settings/ComputedAttributePage'));
+const MaintenancesPage = lazy(() => import('./settings/MaintenancesPage'));
+const MaintenancePage = lazy(() => import('./settings/MaintenancePage'));
+const CommandsPage = lazy(() => import('./settings/CommandsPage'));
+const CommandPage = lazy(() => import('./settings/CommandPage'));
+const StatisticsPage = lazy(() => import('./reports/StatisticsPage'));
+const LoginPage = lazy(() => import('./login/LoginPage'));
+const RegisterPage = lazy(() => import('./login/RegisterPage'));
+const ResetPasswordPage = lazy(() => import('./login/ResetPasswordPage'));
+const GeofencesPage = lazy(() => import('./other/GeofencesPage'));
+const GeofencePage = lazy(() => import('./settings/GeofencePage'));
+const EventPage = lazy(() => import('./other/EventPage'));
+const PreferencesPage = lazy(() => import('./settings/PreferencesPage'));
+const AccumulatorsPage = lazy(() => import('./settings/AccumulatorsPage'));
+const CommandDevicePage = lazy(() => import('./settings/CommandDevicePage'));
+const CommandGroupPage = lazy(() => import('./settings/CommandGroupPage'));
+const ChangeServerPage = lazy(() => import('./login/ChangeServerPage'));
+const DevicesPage = lazy(() => import('./settings/DevicesPage'));
+const ScheduledPage = lazy(() => import('./reports/ScheduledPage'));
+const DeviceConnectionsPage = lazy(() => import('./settings/DeviceConnectionsPage'));
+const GroupConnectionsPage = lazy(() => import('./settings/GroupConnectionsPage'));
+const UserConnectionsPage = lazy(() => import('./settings/UserConnectionsPage'));
+const LogsPage = lazy(() => import('./reports/LogsPage'));
+const SharePage = lazy(() => import('./settings/SharePage'));
+const AnnouncementPage = lazy(() => import('./settings/AnnouncementPage'));
+const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
+const StreamPage = lazy(() => import('./other/StreamPage'));
+const AuditPage = lazy(() => import('./reports/AuditPage'));
 
-const RoleRoute = ({ roles, children }) => {
-  const { role } = useCurrentRole();
-  return roles.includes(role) ||
-    (role === SUPER_ADMIN && roles.includes(ADMIN)) ? (
-    children
-  ) : (
-    <Navigate to="/" replace />
-  );
-};
-
-const AdminRoute = ({ children }) => {
-  const { isAdmin } = useCurrentRole();
-  return isAdmin ? children : <Navigate to="/" replace />;
-};
-const AuditRoute = ({ children }) => {
-  const { isAdmin } = useCurrentRole();
-  const support = useSelector(
-    (s) => s.session.user?.attributes?.audit_support === true,
-  );
-  return isAdmin || support ? children : <Navigate to="/" replace />;
-};
-const LegacyVideoRedirect = () => {
-  const location = useLocation();
-  return (
-    <Navigate to={`/settings${location.pathname}${location.search}`} replace />
-  );
-};
 const Navigation = () => {
   const dispatch = useDispatch();
-  const user = useSelector((state) => state.session.user);
   const { setLocalLanguage } = useLocalization();
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const hasQueryParams = ["locale", "token", "uniqueId", "openid"].some((key) =>
+  const hasQueryParams = ['locale', 'token', 'uniqueId', 'openid'].some((key) =>
     searchParams.has(key),
   );
 
@@ -111,36 +81,34 @@ const Navigation = () => {
 
       const newParams = new URLSearchParams(searchParams);
 
-      if (searchParams.has("locale")) {
-        setLocalLanguage(searchParams.get("locale"));
-        newParams.delete("locale");
+      if (searchParams.has('locale')) {
+        setLocalLanguage(searchParams.get('locale'));
+        newParams.delete('locale');
       }
 
-      if (searchParams.has("token")) {
-        const token = searchParams.get("token");
-        await fetch(`/api/session?token=${encodeURIComponent(token)}`, {
-          signal,
-        });
-        newParams.delete("token");
+      if (searchParams.has('token')) {
+        const token = searchParams.get('token');
+        await fetch(`/api/session?token=${encodeURIComponent(token)}`, { signal });
+        newParams.delete('token');
       }
 
-      if (searchParams.has("uniqueId")) {
+      if (searchParams.has('uniqueId')) {
         const response = await fetchOrThrow(
-          `/api/devices?uniqueId=${searchParams.get("uniqueId")}`,
+          `/api/devices?uniqueId=${searchParams.get('uniqueId')}`,
           { signal },
         );
         const items = await response.json();
         if (items.length > 0) {
           dispatch(devicesActions.selectId(items[0].id));
         }
-        newParams.delete("uniqueId");
+        newParams.delete('uniqueId');
       }
 
-      if (searchParams.has("openid")) {
-        if (searchParams.get("openid") === "success") {
+      if (searchParams.has('openid')) {
+        if (searchParams.get('openid') === 'success') {
           generateLoginToken();
         }
-        newParams.delete("openid");
+        newParams.delete('openid');
       }
 
       setSearchParams(newParams, { replace: true });
@@ -151,92 +119,15 @@ const Navigation = () => {
   if (hasQueryParams) {
     return <Loader />;
   }
-  if (user?.attributes?.force_password_change === true) {
-    return (
-      <Suspense fallback={<Loader />}>
-        <ServiceGate>
-          <ForcedPasswordPage />
-        </ServiceGate>
-      </Suspense>
-    );
-  }
   return (
     <Suspense fallback={<Loader />}>
       <Routes>
-        <Route path="/mirror/:token" element={<MirrorViewPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
-
-          <Route
-            path="super/tenants"
-            element={
-              <RoleRoute roles={[SUPER_ADMIN]}>
-                <Navigate to="/settings/tenants" replace />
-              </RoleRoute>
-            }
-          />
-          <Route path="dashboard" element={<Navigate to="/" replace />} />
-          <Route path="crm/*" element={<Navigate to="/" replace />} />
-          <Route
-            path="services"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <ServicesPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="deliveries"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <DeliveriesPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="expenses"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <ExpensesPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="photos"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <PhotosPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="video/*"
-            element={
-              <AdminRoute>
-                <LegacyVideoRedirect />
-              </AdminRoute>
-            }
-          />
-          <Route
-            path="chat"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER]}>
-                <ChatPage />
-              </RoleRoute>
-            }
-          />
-          <Route
-            path="help"
-            element={
-              <RoleRoute roles={[ADMIN, MANAGER, VIEWER]}>
-                <HelpPage />
-              </RoleRoute>
-            }
-          />
 
           <Route path="position/:id" element={<PositionPage />} />
           <Route path="network/:positionId" element={<NetworkPage />} />
@@ -245,207 +136,62 @@ const Navigation = () => {
           <Route path="geofences" element={<GeofencesPage />} />
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
-          <Route path="commands" element={<NavigationCommandsPage />} />
-          <Route
-            path="billing"
-            element={
-              <AdminRoute>
-                <Navigate to="/settings/billing" replace />
-              </AdminRoute>
-            }
-          />
-          <Route path="language" element={<Navigate to="/" replace />} />
-          <Route path="notifications" element={<VehicleNotificationsPage />} />
-          <Route path="notifications/whatsapp" element={<WhatsAppConfig />} />
 
           <Route path="settings">
-            <Route
-              path="georoutes"
-              element={
-                <RoleRoute roles={[ADMIN, MANAGER]}>
-                  <GeoroutesPage />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="geofence/:id?"
-              element={
-                <RoleRoute roles={[ADMIN, MANAGER]}>
-                  <GeofenceEditPage />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="global-devices"
-              element={
-                <RoleRoute roles={[SUPER_ADMIN]}>
-                  <AppearanceDevicesPage />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="companies"
-              element={<Navigate to="/settings/tenants" replace />}
-            />
-            <Route
-              path="tenant/me"
-              element={<Navigate to="/settings/company" replace />}
-            />
-            <Route
-              path="tenants"
-              element={
-                <RoleRoute roles={[SUPER_ADMIN]}>
-                  <TenantsPage />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="billing"
-              element={
-                <AdminRoute>
-                  {user?.attributes?.is_super_admin ? (
-                    <SettingsPage section="billing" />
-                  ) : (
-                    <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                      <BillingPage />
-                    </SectionLayout>
-                  )}
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="video/*"
-              element={
-                <AdminRoute>
-                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                    <VideoPage />
-                  </SectionLayout>
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="whatsapp"
-              element={
-                <AdminRoute>
-                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                    <div style={{ padding: 24 }}>
-                      <TenantWhatsappSettings />
-                    </div>
-                  </SectionLayout>
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="emergency-calls"
-              element={
-                <AdminRoute>
-                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                    <div style={{ padding: 24 }}>
-                      <EmergencyCallBridges />
-                    </div>
-                  </SectionLayout>
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="global-users"
-              element={
-                <RoleRoute roles={[SUPER_ADMIN]}>
-                  <SettingsPage section="users" />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="help"
-              element={
-                <RoleRoute roles={[SUPER_ADMIN]}>
-                  <SectionLayout title="Ajustes" menu={<SettingsMenu />}>
-                    <HelpEditor />
-                  </SectionLayout>
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="company"
-              element={
-                <AdminRoute>
-                  <SettingsPage section="company" />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="company-billing"
-              element={
-                <RoleRoute roles={[SUPER_ADMIN]}>
-                  <SettingsPage section="billing" />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="audit"
-              element={
-                <AuditRoute>
-                  <SettingsPage section="audit" />
-                </AuditRoute>
-              }
-            />
-            <Route
-              index
-              element={<Navigate to="/settings/account" replace />}
-            />
-            <Route path="account" element={<AccountPage />} />
-            <Route
-              path="devices"
-              element={
-                <RoleRoute roles={[ADMIN, MANAGER]}>
-                  <AppearanceDevicesPage />
-                </RoleRoute>
-              }
-            />
-            <Route
-              path="users"
-              element={
-                <AdminRoute>
-                  <AdminUsersPage />
-                </AdminRoute>
-              }
-            />
-            <Route
-              path="*"
-              element={<Navigate to="/settings/account" replace />}
-            />
+            <Route path=":type/:id/share" element={<SharePage />} />
+            <Route path="accumulators/:deviceId" element={<AccumulatorsPage />} />
+            <Route path="announcement" element={<AnnouncementPage />} />
+            <Route path="calendars" element={<CalendarsPage />} />
+            <Route path="calendar/:id" element={<CalendarPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="commands" element={<CommandsPage />} />
+            <Route path="command/:id" element={<CommandPage />} />
+            <Route path="command" element={<CommandPage />} />
+            <Route path="attributes" element={<ComputedAttributesPage />} />
+            <Route path="attribute/:id" element={<ComputedAttributePage />} />
+            <Route path="attribute" element={<ComputedAttributePage />} />
+            <Route path="devices" element={<DevicesPage />} />
+            <Route path="device/:id/connections" element={<DeviceConnectionsPage />} />
+            <Route path="device/:id/command" element={<CommandDevicePage />} />
+            <Route path="device/:id" element={<DevicePage />} />
+            <Route path="device" element={<DevicePage />} />
+            <Route path="drivers" element={<DriversPage />} />
+            <Route path="driver/:id" element={<DriverPage />} />
+            <Route path="driver" element={<DriverPage />} />
+            <Route path="geofence/:id" element={<GeofencePage />} />
+            <Route path="geofence" element={<GeofencePage />} />
+            <Route path="groups" element={<GroupsPage />} />
+            <Route path="group/:id/connections" element={<GroupConnectionsPage />} />
+            <Route path="group/:id/command" element={<CommandGroupPage />} />
+            <Route path="group/:id" element={<GroupPage />} />
+            <Route path="group" element={<GroupPage />} />
+            <Route path="maintenances" element={<MaintenancesPage />} />
+            <Route path="maintenance/:id" element={<MaintenancePage />} />
+            <Route path="maintenance" element={<MaintenancePage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="notification/:id" element={<NotificationPage />} />
+            <Route path="notification" element={<NotificationPage />} />
+            <Route path="preferences" element={<PreferencesPage />} />
+            <Route path="server" element={<ServerPage />} />
+            <Route path="users" element={<UsersPage />} />
+            <Route path="user/:id/connections" element={<UserConnectionsPage />} />
+            <Route path="user/:id" element={<UserPage />} />
+            <Route path="user" element={<UserPage />} />
           </Route>
 
-          <Route
-            path="events"
-            element={<Navigate to="/reports/events" replace />}
-          />
           <Route path="reports">
-            <Route index element={<Navigate to="/reports/events" replace />} />
-            <Route
-              path="combined"
-              element={<Navigate to="/reports" replace />}
-            />
-            <Route path="chart" element={<Navigate to="/reports" replace />} />
+            <Route path="combined" element={<CombinedReportPage />} />
+            <Route path="chart" element={<ChartReportPage />} />
             <Route path="events" element={<EventReportPage />} />
             <Route path="geofences" element={<GeofenceReportPage />} />
-            <Route path="route" element={<Navigate to="/replay" replace />} />
-            <Route path="stops" element={<Navigate to="/reports" replace />} />
-            <Route
-              path="summary"
-              element={<Navigate to="/reports" replace />}
-            />
+            <Route path="route" element={<PositionsReportPage />} />
+            <Route path="stops" element={<StopReportPage />} />
+            <Route path="summary" element={<SummaryReportPage />} />
             <Route path="trips" element={<TripReportPage />} />
-            <Route
-              path="scheduled"
-              element={<Navigate to="/reports" replace />}
-            />
-            <Route
-              path="statistics"
-              element={<Navigate to="/reports" replace />}
-            />
-            <Route path="audit" element={<Navigate to="/reports" replace />} />
-            <Route path="logs" element={<Navigate to="/reports" replace />} />
+            <Route path="scheduled" element={<ScheduledPage />} />
+            <Route path="statistics" element={<StatisticsPage />} />
+            <Route path="audit" element={<AuditPage />} />
+            <Route path="logs" element={<LogsPage />} />
           </Route>
         </Route>
       </Routes>

@@ -1,28 +1,26 @@
-import * as maplibregl from "maplibre-gl";
-import { useEffect, useRef } from "react";
-import { createRoot } from "react-dom/client";
-import { useTheme } from "@mui/material";
-import { makeStyles } from "tss-react/mui";
-import { mapControlButtonStyles } from "./MapControlStyles";
-import StraightenIcon from "@mui/icons-material/Straighten";
-import { map } from "../core/MapView";
-import { findFonts, toMapCoordinates } from "../core/mapUtil";
-import { useAttributePreference } from "../../common/util/preferences";
-import { formatDistance } from "../../common/util/formatter";
-import { useTranslation } from "../../common/components/LocalizationProvider";
+import * as maplibregl from 'maplibre-gl';
+import { useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { useTheme } from '@mui/material';
+import { makeStyles } from 'tss-react/mui';
+import StraightenIcon from '@mui/icons-material/Straighten';
+import { map } from '../core/MapView';
+import { findFonts, toMapCoordinates } from '../core/mapUtil';
+import { useAttributePreference } from '../../common/util/preferences';
+import { formatDistance } from '../../common/util/formatter';
+import { useTranslation } from '../../common/components/LocalizationProvider';
 
 const useStyles = makeStyles()(() => ({
   button: {
-    ...mapControlButtonStyles,
-    "&&": {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "inherit",
+    '&&': {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#333',
     },
-    "&.active": {
-      backgroundColor: "#EBF4FF",
-      borderRadius: "inherit",
+    '&.active': {
+      backgroundColor: '#e6e6e6',
+      borderRadius: 'inherit',
     },
   },
 }));
@@ -30,7 +28,7 @@ const useStyles = makeStyles()(() => ({
 const MapRuler = ({ positions, onActiveChange }) => {
   const theme = useTheme();
   const t = useTranslation();
-  const distanceUnit = useAttributePreference("distanceUnit");
+  const distanceUnit = useAttributePreference('distanceUnit');
   const { classes } = useStyles();
 
   const positionsRef = useRef(positions);
@@ -44,44 +42,40 @@ const MapRuler = ({ positions, onActiveChange }) => {
     const points = [];
     let active = false;
     let button;
-    let status;
-    let pointerStart;
-    let restoreDoubleClickZoom = false;
 
-    map.addSource("ruler", {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
+    map.addSource('ruler', {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
     });
     map.addLayer({
-      id: "ruler-line",
-      type: "line",
-      source: "ruler",
-      filter: ["==", "$type", "LineString"],
-      paint: { "line-color": color, "line-width": 2 },
+      id: 'ruler-line',
+      type: 'line',
+      source: 'ruler',
+      filter: ['==', '$type', 'LineString'],
+      paint: { 'line-color': color, 'line-width': 2 },
     });
     map.addLayer({
-      id: "ruler-point",
-      type: "circle",
-      source: "ruler",
-      filter: ["==", "$type", "Point"],
-      paint: { "circle-radius": 4, "circle-color": color },
+      id: 'ruler-point',
+      type: 'circle',
+      source: 'ruler',
+      filter: ['==', '$type', 'Point'],
+      paint: { 'circle-radius': 4, 'circle-color': color },
     });
-    if (map.getStyle()?.glyphs)
-      map.addLayer({
-        id: "ruler-label",
-        type: "symbol",
-        source: "ruler",
-        filter: ["has", "label"],
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": findFonts(map),
-          "text-size": 12,
-          "text-allow-overlap": true,
-          "text-anchor": "bottom",
-          "text-offset": [0, -0.8],
-        },
-        paint: { "text-halo-color": "white", "text-halo-width": 1 },
-      });
+    map.addLayer({
+      id: 'ruler-label',
+      type: 'symbol',
+      source: 'ruler',
+      filter: ['has', 'label'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': findFonts(map),
+        'text-size': 12,
+        'text-allow-overlap': true,
+        'text-anchor': 'bottom',
+        'text-offset': [0, -0.8],
+      },
+      paint: { 'text-halo-color': 'white', 'text-halo-width': 1 },
+    });
 
     const snap = (lngLat, pixel) => {
       for (const p of positionsRef.current) {
@@ -101,8 +95,8 @@ const MapRuler = ({ positions, onActiveChange }) => {
         );
       }
       const features = points.map((coord, i) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: coord },
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: coord },
         properties:
           i === points.length - 1 && points.length > 1
             ? { label: formatDistance(total, distanceUnit, t) }
@@ -110,63 +104,26 @@ const MapRuler = ({ positions, onActiveChange }) => {
       }));
       if (points.length > 1) {
         features.push({
-          type: "Feature",
-          geometry: { type: "LineString", coordinates: points },
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: points },
         });
       }
-      map.getSource("ruler")?.setData({ type: "FeatureCollection", features });
-      if (status)
-        status.textContent =
-          points.length > 1
-            ? formatDistance(total, distanceUnit, t)
-            : "Toca dos puntos en el mapa";
+      map.getSource('ruler')?.setData({ type: 'FeatureCollection', features });
     };
 
-    const canvas = map.getCanvas();
-    const onPointerDown = (event) => {
-      pointerStart =
-        event.isPrimary && event.button === 0
-          ? { id: event.pointerId, x: event.clientX, y: event.clientY }
-          : null;
-    };
-    const onPointerUp = (event) => {
-      const start = pointerStart;
-      pointerStart = null;
-      if (
-        !active ||
-        !start ||
-        start.id !== event.pointerId ||
-        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
-      )
-        return;
-      const bounds = canvas.getBoundingClientRect();
-      const pixel = {
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
-      };
-      points.push(snap(map.unproject([pixel.x, pixel.y]), pixel));
+    const onClick = (event) => {
+      points.push(snap(event.lngLat, event.point));
       render();
     };
-    const onPointerCancel = () => {
-      pointerStart = null;
-    };
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointerup", onPointerUp);
-    canvas.addEventListener("pointercancel", onPointerCancel);
 
     const toggle = () => {
       active = !active;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
+      button.classList.toggle('active', active);
       onActiveChangeRef.current(active);
-      status.hidden = !active;
-      canvas.style.cursor = active ? "crosshair" : "";
       if (active) {
-        restoreDoubleClickZoom = map.doubleClickZoom.isEnabled();
-        map.doubleClickZoom.disable();
-        render();
+        map.on('click', onClick);
       } else {
-        if (restoreDoubleClickZoom) map.doubleClickZoom.enable();
+        map.off('click', onClick);
         points.length = 0;
         render();
       }
@@ -176,22 +133,14 @@ const MapRuler = ({ positions, onActiveChange }) => {
     let root;
     const control = {
       onAdd: () => {
-        container = document.createElement("div");
-        container.className = "maplibregl-ctrl maplibregl-ctrl-group";
-        button = document.createElement("button");
-        button.type = "button";
-        button.title = t("sharedDistance");
-        button.setAttribute("aria-label", t("sharedDistance"));
-        button.setAttribute("aria-pressed", "false");
+        container = document.createElement('div');
+        container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+        button = document.createElement('button');
+        button.type = 'button';
+        button.title = t('sharedDistance');
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = toggle;
         container.appendChild(button);
-        status = document.createElement("output");
-        status.setAttribute("aria-live", "polite");
-        status.hidden = true;
-        status.style.cssText =
-          "max-width:170px;padding:6px;color:#243447;background:white;font-size:12px";
-        container.appendChild(status);
         root = createRoot(button);
         root.render(<StraightenIcon fontSize="small" />);
         return container;
@@ -201,28 +150,21 @@ const MapRuler = ({ positions, onActiveChange }) => {
         container.remove();
       },
     };
-    map.addControl(
-      control,
-      theme.direction === "rtl" ? "top-left" : "top-right",
-    );
+    map.addControl(control, theme.direction === 'rtl' ? 'top-left' : 'top-right');
 
     return () => {
       if (active) {
-        if (restoreDoubleClickZoom) map.doubleClickZoom.enable();
+        map.off('click', onClick);
         onActiveChangeRef.current(false);
       }
-      canvas.style.cursor = "";
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerCancel);
       map.removeControl(control);
-      ["ruler-label", "ruler-point", "ruler-line"].forEach((id) => {
+      ['ruler-label', 'ruler-point', 'ruler-line'].forEach((id) => {
         if (map.getLayer(id)) {
           map.removeLayer(id);
         }
       });
-      if (map.getSource("ruler")) {
-        map.removeSource("ruler");
+      if (map.getSource('ruler')) {
+        map.removeSource('ruler');
       }
     };
   }, [theme, t, distanceUnit, classes.button]);

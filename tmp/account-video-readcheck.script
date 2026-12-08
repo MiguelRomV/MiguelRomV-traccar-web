@@ -1,6 +1,0 @@
-import { Pool } from 'pg';
-const pool=new Pool({connectionString:process.env.DATABASE_URL});
-try {
- const {rows}=await pool.query("SELECT count(*)::int AS total FROM tc_bff_sessions WHERE expires_at>NOW()");
- console.log('Active registered sessions present:',rows[0].total>0);
-} finally { await pool.end(); }

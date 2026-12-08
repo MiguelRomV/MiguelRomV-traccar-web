@@ -1,8 +1,0 @@
-[Unit]
-Description=VigilaTeh daily service reminders
-After=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker exec vigilateh-whatsapp-crm-api-1 node service-job.js reminders
-TimeoutStartSec=90

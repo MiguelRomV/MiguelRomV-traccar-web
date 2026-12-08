@@ -1,8 +1,0 @@
-[Unit]
-Description=VigilaTeh queued service notifications
-After=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker exec vigilateh-whatsapp-crm-api-1 node service-job.js deliver
-TimeoutStartSec=90

@@ -1,8 +1,0 @@
-[Unit]
-Description=VigilaTeh audit alert detection and delivery
-After=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker exec vigilateh-whatsapp-crm-api-1 node audit-verify.js
-TimeoutStartSec=90

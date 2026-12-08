@@ -1,8 +1,0 @@
-[Unit]
-Description=VigilaTeh expected route verification and notification delivery
-After=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker exec vigilateh-whatsapp-crm-api-1 node georoute-job.js
-TimeoutStartSec=90
