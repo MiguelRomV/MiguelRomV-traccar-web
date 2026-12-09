@@ -34,15 +34,44 @@ const notification = (n) => ({
   commandId: n.commandid || null,
   attributes: parseAttributes(n.attributes),
 });
+
+export function createServiceCallWithSessionFallback(traccar, service) {
+  const credentials = new WeakMap();
+  return async (req, path, options) => {
+    let state = credentials.get(req);
+    if (!state) {
+      state = { headers: service(req) };
+      credentials.set(req, state);
+    }
+    try {
+      return await traccar(path, state.headers, options);
+    } catch (error) {
+      if (
+        error?.upstreamStatus !== 401 ||
+        state.headers === req.auth ||
+        !req.auth ||
+        !Object.keys(req.auth).length
+      )
+        throw error;
+      state.headers = req.auth;
+      return traccar(path, state.headers, options);
+    }
+  };
+}
+
 export function registerNotificationPreferences(
   app,
   { pool, access, authenticate, traccar, service, rate },
 ) {
+  const traccarWithService = createServiceCallWithSessionFallback(
+    traccar,
+    service,
+  );
   const available = async (req) => {
-    const devices = await traccar(
-      "/api/devices",
-      req.tenantContext.isSuperAdmin && service ? service(req) : req.auth,
-    );
+    const devices =
+      req.tenantContext.isSuperAdmin && service
+        ? await traccarWithService(req, "/api/devices")
+        : await traccar("/api/devices", req.auth);
     const assigned =
       req.tenantContext.role === "MANAGER" && !req.tenantContext.isSuperAdmin
         ? new Set(await access.assignedDeviceIds(req))
@@ -116,7 +145,7 @@ export function registerNotificationPreferences(
       undo = [];
     let locked = false;
     const call = (path, method, body) =>
-      traccar(path, service(req), {
+      traccarWithService(req, path, {
         method,
         headers: { "Content-Type": "application/json" },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
